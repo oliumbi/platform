@@ -6,5 +6,6 @@ Index for platform decisions, design, features and operations.
 - [design.md](design.md) — module map, persistence, API/error conventions, templates/session direction
 - [features.md](features.md) — implemented and planned capabilities/endpoints
 - [operations.md](operations.md) — local run, database/migrations, CI and environment contract
+- [assumptions.md](assumptions.md) — autonomous implementation assumptions, current boundaries and open gaps
 
 Related workspace docs: `../standards`, `../apps/assessment/`, `../apps/documentation/work/backend-platform-migration-plan.md`.
