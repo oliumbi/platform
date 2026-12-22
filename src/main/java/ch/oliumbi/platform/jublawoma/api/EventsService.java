@@ -29,12 +29,21 @@ public class EventsService {
         return new EventsResponse(items, result.hasNext() ? result.getNumber() + 1 : null);
     }
 
+    @Transactional(readOnly = true)
+    public EventSummary next() {
+        var result = events.findByEndsOnGreaterThanEqual(
+                LocalDate.now(),
+                PageRequest.of(0, 1, Sort.by("startsOn", "id")));
+        return result.isEmpty() ? null : summary(result.getContent().getFirst());
+    }
+
     private static EventSummary summary(EventEntity event) {
         return new EventSummary(
                 event.getId().toString(),
                 event.getName(),
                 event.getStartsOn().toString(),
                 event.getEndsOn().toString(),
-                event.getLocation());
+                event.getLocation(),
+                event.getImageId() == null ? null : event.getImageId().toString());
     }
 }

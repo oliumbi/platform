@@ -13,8 +13,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class EventsControllerTest {
 
     private final EventsService events = mock(EventsService.class);
+    private final HomeService home = mock(HomeService.class);
     private final MockMvc mvc = MockMvcBuilders
-            .standaloneSetup(new EventsController(events))
+            .standaloneSetup(new EventsController(events, home))
             .setControllerAdvice(new ApiExceptionHandler())
             .build();
 
@@ -27,5 +28,16 @@ class EventsControllerTest {
                 .andExpect(jsonPath("$.items").isArray())
                 .andExpect(jsonPath("$.items").isEmpty())
                 .andExpect(jsonPath("$.nextPage").doesNotExist());
+    }
+
+    @Test
+    void homeReadModelReturnsNextEventAndPromotions() throws Exception {
+        org.mockito.Mockito.when(home.home()).thenReturn(new HomeResponse(null, java.util.List.of()));
+
+        mvc.perform(get("/api/v1/public/jublawoma/home"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nextEvent").doesNotExist())
+                .andExpect(jsonPath("$.promotions").isArray())
+                .andExpect(jsonPath("$.promotions").isEmpty());
     }
 }

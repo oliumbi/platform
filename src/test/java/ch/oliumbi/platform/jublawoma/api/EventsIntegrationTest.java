@@ -43,13 +43,29 @@ class EventsIntegrationTest {
     void cleanEvents() {
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
         jdbc.update("DELETE FROM jublawoma.event");
+        jdbc.update("DELETE FROM jublawoma.promotion");
     }
 
     @Test
     void publishesTheCodeFirstOpenApiDocument() throws Exception {
         mvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/events']").exists());
+                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/events']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/home']").exists());
+    }
+
+    @Test
+    void homeReturnsNextEventAndActivePromotions() throws Exception {
+        var now = OffsetDateTime.now();
+        insertEvent("Next event", LocalDate.now().plusDays(2), LocalDate.now().plusDays(3), now);
+        insertPromotion("Active promotion", now.minusDays(1), now.plusDays(1), now);
+        insertPromotion("Expired promotion", now.minusDays(10), now.minusDays(9), now);
+
+        mvc.perform(get("/api/v1/public/jublawoma/home"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nextEvent.title").value("Next event"))
+                .andExpect(jsonPath("$.promotions.length()").value(1))
+                .andExpect(jsonPath("$.promotions[0].title").value("Active promotion"));
     }
 
     @Test
@@ -72,5 +88,12 @@ class EventsIntegrationTest {
                 INSERT INTO jublawoma.event (id, name, description, location, starts_on, ends_on, created_at, updated_at)
                 VALUES (?, ?, NULL, ?, ?, ?, ?, ?)
                 """, UUID.randomUUID(), name, "Club", startsOn, endsOn, now, now);
+    }
+
+    private void insertPromotion(String title, OffsetDateTime startsAt, OffsetDateTime endsAt, OffsetDateTime now) {
+        jdbc.update("""
+                INSERT INTO jublawoma.promotion (id, title, description, link, starts_at, ends_at, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, UUID.randomUUID(), title, "Description", "https://example.test", startsAt, endsAt, now, now);
     }
 }

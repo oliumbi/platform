@@ -42,9 +42,12 @@ Flyway migrations are copied from the current `apps` baseline (`V001`–`V017`) 
 
 ## Current walking-skeleton endpoints
 
-- `GET /api/v1/public/jublawoma/events?page=0` — first real aggregated read model: running/upcoming Jublawoma events ordered by start date, 30 per page, `{ items, nextPage }`.
+- `GET /api/v1/public/jublawoma/events?page=0` — running/upcoming Jublawoma events ordered by start date, 30 per page, `{ items, nextPage }`.
+- `GET /api/v1/public/jublawoma/home` — aggregated home read model: `{ nextEvent, promotions }` (active promotions, newest first).
 - `GET /actuator/health`
 - `GET /v3/api-docs` (OpenAPI, code-first via springdoc); Swagger UI at `/docs`
+
+Asset metadata/URLs are not yet included in the read models; the assets module is the next slice.
 
 ## Module structure
 

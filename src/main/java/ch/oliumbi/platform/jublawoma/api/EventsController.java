@@ -10,13 +10,20 @@ import org.springframework.web.bind.annotation.RestController;
 public class EventsController {
 
     private final EventsService events;
+    private final HomeService home;
 
-    public EventsController(EventsService events) {
+    public EventsController(EventsService events, HomeService home) {
         this.events = events;
+        this.home = home;
     }
 
     @GetMapping("/events")
     public EventsResponse events(@RequestParam(defaultValue = "0") int page) {
         return events.page(page);
+    }
+
+    @GetMapping("/home")
+    public HomeResponse home() {
+        return home.home();
     }
 }
