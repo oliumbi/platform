@@ -15,22 +15,22 @@ public class QueueMessageEntity {
     @Id
     private UUID id;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "text")
     private String site;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "text")
     private String type;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "text")
     private String sender;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "text")
     private String recipient;
 
-    @Column(name = "reply_to")
+    @Column(name = "reply_to", columnDefinition = "text")
     private String replyTo;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "text")
     private String subject;
 
     @Column(nullable = false, columnDefinition = "text")
@@ -39,13 +39,16 @@ public class QueueMessageEntity {
     @Column(columnDefinition = "text")
     private String html;
 
-    @Column(nullable = false)
+    @Column(name = "list_unsubscribe", columnDefinition = "text")
+    private String listUnsubscribe;
+
+    @Column(nullable = false, columnDefinition = "text")
     private String mailbox;
 
     @Column(name = "correlation_id")
     private UUID correlationId;
 
-    @Column(name = "created_at", nullable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     @Column(name = "updated_at", nullable = false)
@@ -64,9 +67,66 @@ public class QueueMessageEntity {
         this.subject = message.subject();
         this.text = message.text();
         this.html = message.html();
+        this.listUnsubscribe = message.listUnsubscribe();
         this.mailbox = message.mailbox() == null || message.mailbox().isBlank() ? "default" : message.mailbox();
         this.correlationId = message.correlationId();
         this.createdAt = now;
         this.updatedAt = now;
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public String getSite() {
+        return site;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public String getSender() {
+        return sender;
+    }
+
+    public String getRecipient() {
+        return recipient;
+    }
+
+    public String getReplyTo() {
+        return replyTo;
+    }
+
+    public String getSubject() {
+        return subject;
+    }
+
+    public String getText() {
+        return text;
+    }
+
+    public String getHtml() {
+        return html;
+    }
+
+    public String getListUnsubscribe() {
+        return listUnsubscribe;
+    }
+
+    public String getMailbox() {
+        return mailbox;
+    }
+
+    public UUID getCorrelationId() {
+        return correlationId;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
     }
 }

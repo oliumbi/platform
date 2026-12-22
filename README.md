@@ -46,9 +46,15 @@ Flyway migrations are copied from the current `apps` baseline (`V001`–`V017`) 
 - `GET /api/v1/public/jublawoma/home` — aggregated home read model: `{ nextEvent, promotions }` (active promotions, newest first).
 - `GET /api/v1/public/jublawoma/members` — ordered roster with leadership flag and public image metadata.
 - `GET /api/v1/public/jublawoma/stories?page=0` — published stories (published_on <= today), 30 per page, public image metadata.
+- `GET /api/v1/public/jublawoma/stories/{slug}` — published story detail, cover, body/author and gallery.
+- `GET /api/v1/public/jublawoma/donations` — active donation window and item availability with exact decimal remaining.
+- `POST /api/v1/public/jublawoma/donation-commitments` — idempotent donation commitment with item lock, exact decimal capacity/increment checks, honeypot, notification inbox/email and versioned template.
 - `GET /api/v1/public/unclet/showcases?page=0` — published showcases with bounded plain-text excerpt and public image metadata.
 - `GET /api/v1/public/unclet/showcases/{slug}` — showcase detail, body, public image and gallery descriptions.
 - `GET /api/v1/public/unclet/reviews?page=0` — visible reviews, newest first.
+- `POST /api/v1/public/unclet/inquiries` — idempotent public inquiry submission with honeypot, notification inbox/email and confirmation queue.
+- `POST /api/v1/public/unclet/reviews` — idempotent moderation-hidden review submission.
+- `GET /api/v1/messages`, `GET /api/v1/messages/{id}`, `GET /api/v1/messages/summary?correlationId=` — delivery history/detail/summary (session token + `studio.admin`).
 - `POST /api/v1/public/zelglihof/reservations` — transactional public reservation with row lock, submission idempotency, honeypot, stock decrement, notification inbox/queue emails and versioned templates.
 - `POST /api/v1/auth/sessions` — platform-issued opaque session token (`{ token, expiresAt, actor }`); TanStack holds the cookie only.
 - `GET /api/v1/auth/session` — validate Bearer token and return current actor/permissions.

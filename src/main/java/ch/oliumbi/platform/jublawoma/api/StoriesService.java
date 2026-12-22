@@ -1,13 +1,18 @@
 package ch.oliumbi.platform.jublawoma.api;
 
 import ch.oliumbi.platform.assets.AssetsService;
+import ch.oliumbi.platform.assets.ImageSummary;
+import ch.oliumbi.platform.shared.web.ApiException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.Objects;
+import java.util.UUID;
 
 @Service
 public class StoriesService {
@@ -15,10 +20,12 @@ public class StoriesService {
     private static final int PAGE_SIZE = 30;
 
     private final StoryRepository stories;
+    private final StoryImageRepository storyImages;
     private final AssetsService assets;
 
-    public StoriesService(StoryRepository stories, AssetsService assets) {
+    public StoriesService(StoryRepository stories, StoryImageRepository storyImages, AssetsService assets) {
         this.stories = stories;
+        this.storyImages = storyImages;
         this.assets = assets;
     }
 
@@ -36,7 +43,53 @@ public class StoriesService {
                 .toList(), result.hasNext() ? result.getNumber() + 1 : null);
     }
 
-    private static StorySummary summary(StoryEntity story, ch.oliumbi.platform.assets.ImageSummary image) {
+    @Transactional(readOnly = true)
+    public StoryDetail detail(String slug) {
+        var story = stories.findBySlugAndPublishedTrueAndPublishedOnLessThanEqual(slug, LocalDate.now())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "resource.not_found", "Story not found"));
+
+        // One gallery entry per image and the first row wins; the primary key
+        // already prevents duplicates, but the read stays defensive like the
+        // public story reference.
+        var descriptions = new LinkedHashMap<UUID, String>();
+        for (var attached : storyImages.findByIdStoryIdOrderByCreatedAtAscIdImageIdAsc(story.getId())) {
+            descriptions.putIfAbsent(attached.getId().getImageId(), attached.getDescription());
+        }
+
+        var candidateIds = new java.util.ArrayList<UUID>(descriptions.keySet());
+        if (story.getImageId() != null) {
+            candidateIds.add(story.getImageId());
+        }
+        var publicImages = assets.publicImages(candidateIds);
+
+        // Cover alt comes from the canonical public image; gallery alt comes
+        // from the story's own description. Non-public images are hidden.
+        var cover = assets.find(publicImages, story.getImageId());
+        var gallery = descriptions.entrySet().stream()
+                .filter(entry -> publicImages.containsKey(entry.getKey()))
+                .map(entry -> new ImageSummary(entry.getKey().toString(), entry.getValue()))
+                .toList();
+        if (cover == null && !gallery.isEmpty()) {
+            cover = gallery.getFirst();
+        }
+        var coverId = cover == null ? null : cover.id();
+        var remainingGallery = gallery.stream()
+                .filter(image -> !image.id().equals(coverId))
+                .toList();
+
+        return new StoryDetail(
+                story.getId().toString(),
+                story.getSlug(),
+                story.getTitle(),
+                story.getDescription(),
+                story.getPublishedOn() == null ? null : story.getPublishedOn().toString(),
+                cover,
+                story.getBody(),
+                story.getAuthor(),
+                remainingGallery);
+    }
+
+    private static StorySummary summary(StoryEntity story, ImageSummary image) {
         return new StorySummary(
                 story.getId().toString(),
                 story.getSlug(),

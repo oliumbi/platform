@@ -1,0 +1,10 @@
+Neue Eventanfrage
+
+Name: {{name}}
+E-Mail: {{email}}
+Telefon: {{phone}}
+Datum: {{date}}
+Ort: {{location}}
+Gäste: {{guests}}
+Notiz: {{note}}
+Referenz: {{reference}}

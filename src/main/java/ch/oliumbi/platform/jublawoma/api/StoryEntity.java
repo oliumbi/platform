@@ -65,6 +65,14 @@ public class StoryEntity {
         return description;
     }
 
+    public String getAuthor() {
+        return author;
+    }
+
+    public String getBody() {
+        return body;
+    }
+
     public UUID getImageId() {
         return imageId;
     }

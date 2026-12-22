@@ -1,0 +1,15 @@
+Neue Spenden-Zusage
+
+Aktion: {{donation}}
+
+Artikel: {{item}}
+
+Menge: {{quantity}} {{unit}}
+
+Name: {{name}}
+
+Telefon: {{phone}}
+
+Bemerkung: {{note}}
+
+Referenz: {{reference}}

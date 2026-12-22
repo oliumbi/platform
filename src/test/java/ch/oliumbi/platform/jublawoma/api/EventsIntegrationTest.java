@@ -70,7 +70,10 @@ class EventsIntegrationTest {
                 .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/events']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/home']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/members']").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/stories']").exists());
+                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/stories']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/stories/{slug}']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/donations']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/donation-commitments']").exists());
     }
 
     @Test
@@ -101,6 +104,73 @@ class EventsIntegrationTest {
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].slug").value("published-story"))
                 .andExpect(jsonPath("$.items[0].image.alt").value("Story alt"));
+    }
+
+    @Test
+    void storyDetailReturnsBodyAuthorCoverAndPublicGallery() throws Exception {
+        var now = OffsetDateTime.now();
+        var coverId = insertImage("Cover alt", true);
+        var galleryId = insertImage("Gallery canonical alt", true);
+        var privateGalleryId = insertImage("Private gallery alt", false);
+        var secondGalleryId = insertImage("Second gallery alt", true);
+        var storyId = insertStory("detail-story", "Detail", LocalDate.now(), true, coverId);
+        insertStoryImage(storyId, coverId, "Cover description", now.minusMinutes(4));
+        insertStoryImage(storyId, galleryId, "Gallery description", now.minusMinutes(3));
+        insertStoryImage(storyId, privateGalleryId, "Private description", now.minusMinutes(2));
+        insertStoryImage(storyId, secondGalleryId, "Second description", now.minusMinutes(1));
+
+        mvc.perform(get("/api/v1/public/jublawoma/stories/detail-story"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slug").value("detail-story"))
+                .andExpect(jsonPath("$.title").value("Detail"))
+                .andExpect(jsonPath("$.body").value("Body"))
+                .andExpect(jsonPath("$.author").value("Author"))
+                .andExpect(jsonPath("$.image.id").value(coverId.toString()))
+                .andExpect(jsonPath("$.image.alt").value("Cover alt"))
+                .andExpect(jsonPath("$.gallery.length()").value(2))
+                .andExpect(jsonPath("$.gallery[0].id").value(galleryId.toString()))
+                .andExpect(jsonPath("$.gallery[0].alt").value("Gallery description"))
+                .andExpect(jsonPath("$.gallery[1].id").value(secondGalleryId.toString()))
+                .andExpect(jsonPath("$.gallery[1].alt").value("Second description"));
+    }
+
+    @Test
+    void storyDetailFallsBackToFirstPublicGalleryImageAndHidesNonPublicImages() throws Exception {
+        var now = OffsetDateTime.now();
+        var privateCoverId = insertImage("Private cover alt", false);
+        var galleryId = insertImage("Gallery canonical alt", true);
+        var secondGalleryId = insertImage("Second gallery alt", true);
+        var storyId = insertStory("fallback-story", "Fallback", LocalDate.now(), true, privateCoverId);
+        insertStoryImage(storyId, galleryId, "First gallery description", now.minusMinutes(2));
+        insertStoryImage(storyId, secondGalleryId, "Second gallery description", now.minusMinutes(1));
+
+        mvc.perform(get("/api/v1/public/jublawoma/stories/fallback-story"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.image.id").value(galleryId.toString()))
+                .andExpect(jsonPath("$.image.alt").value("First gallery description"))
+                .andExpect(jsonPath("$.gallery.length()").value(1))
+                .andExpect(jsonPath("$.gallery[0].id").value(secondGalleryId.toString()))
+                .andExpect(jsonPath("$.gallery[0].alt").value("Second gallery description"));
+
+        var hiddenStoryId = insertStory("hidden-images", "Hidden", LocalDate.now(), true, privateCoverId);
+        insertStoryImage(hiddenStoryId, privateCoverId, "Hidden description", now);
+
+        mvc.perform(get("/api/v1/public/jublawoma/stories/hidden-images"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.image").doesNotExist())
+                .andExpect(jsonPath("$.gallery").isEmpty());
+    }
+
+    @Test
+    void storyDetailRejectsDraftFutureAndMissingStories() throws Exception {
+        insertStory("draft-story", "Draft", LocalDate.now().minusDays(1), false, null);
+        insertStory("future-story", "Future", LocalDate.now().plusDays(1), true, null);
+
+        for (var slug : java.util.List.of("draft-story", "future-story", "missing-story")) {
+            mvc.perform(get("/api/v1/public/jublawoma/stories/" + slug))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.error.code").value("resource.not_found"));
+        }
     }
 
     @Test
@@ -168,11 +238,20 @@ class EventsIntegrationTest {
                 """, UUID.randomUUID(), name, leadership, imageId, "Group", now, now);
     }
 
-    private void insertStory(String slug, String title, LocalDate publishedOn, boolean published, UUID imageId) {
+    private UUID insertStory(String slug, String title, LocalDate publishedOn, boolean published, UUID imageId) {
+        var id = UUID.randomUUID();
         var now = OffsetDateTime.now();
         jdbc.update("""
                 INSERT INTO jublawoma.story (id, slug, title, description, author, image_id, body, published, published_on, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, UUID.randomUUID(), slug, title, "Description", "Author", imageId, "Body", published, publishedOn, now, now);
+                """, id, slug, title, "Description", "Author", imageId, "Body", published, publishedOn, now, now);
+        return id;
+    }
+
+    private void insertStoryImage(UUID storyId, UUID imageId, String description, OffsetDateTime createdAt) {
+        jdbc.update("""
+                INSERT INTO jublawoma.story_image (story_id, image_id, description, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?)
+                """, storyId, imageId, description, createdAt, createdAt);
     }
 }

@@ -1,0 +1,5 @@
+Deine Anfrage bei Uncle-T
+
+Vielen Dank für deine Anfrage. Wir melden uns bei dir.
+
+Referenz: {{reference}}
