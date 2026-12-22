@@ -2,7 +2,7 @@
 
 Shared multi-project backend/API for OliUmbi projects.
 
-**Status:** Local split implementation — platform owns domain slices, persistence, sessions, assets, messaging/notifications, templates, analytics, audit and retention with PostgreSQL integration tests; `web` and `infrastructure` siblings consume the platform API/local stack. Production `apps` remains untouched at `2026.12.21.3`; schema stays frozen at the V017 baseline through the split.
+**Status:** Platform implementation owns domain slices, persistence, sessions, assets, messaging/notifications, templates, analytics, audit and retention with PostgreSQL integration tests; `web` and `infrastructure` siblings consume the platform API/local stack. Production `apps` remains untouched at `2026.12.21.3`; schema stays frozen at the V017 baseline through the split. The codebase is feature-complete for the migrated slices, but production infrastructure extraction, browser E2E, live SMTP verification and the restore drill remain cutover gates.
 
 ## What this repo owns
 
@@ -25,17 +25,23 @@ It does **not** own browser UI, site-specific presentation/translations, deploym
 .\mvnw.cmd clean test        # same from a clean target directory
 .\mvnw.cmd spotless:apply    # format Java with Palantir Java Format
 .\mvnw.cmd org.pitest:pitest-maven:mutationCoverage   # unit-test mutation report in target/pit-reports
-.\mvnw.cmd spring-boot:run   # requires a migrated PostgreSQL and env vars
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.arguments=--migrate  # one-shot Flyway migration, then exit
+.\mvnw.cmd spring-boot:run   # requires a migrated PostgreSQL and env vars (no startup migration)
 ```
 
 PostgreSQL-gated integration tests run when `PLATFORM_TEST_JDBC_URL` (plus `PLATFORM_TEST_DATABASE_USER`/`PLATFORM_TEST_DATABASE_PASSWORD`) is set; otherwise they are skipped locally. CI sets the URL and fails if any suite skips. The JaCoCo report is written to `target/site/jacoco/index.html`; the current review baseline and package structure are recorded in [documentation/quality-review.md](documentation/quality-review.md). The default PIT run mutates all production classes against the fast unit suite and excludes `*IntegrationTest`; for a slower integration-gated run set the PostgreSQL variables and override `-DexcludedTestClasses=` plus `-DtargetClasses=...`/`-DtargetTests=...`.
+
+Migrations are no longer applied by application startup by default: run the one-shot `--migrate` command (the Docker image accepts the same argument) before starting the app. Integration tests opt into startup Flyway through Maven Surefire so they continue to apply V001-V017 from zero.
 
 ## Configuration
 
 Environment variables (defaults for local development only):
 
 - `DATABASE_URL` — PostgreSQL URL without `jdbc:` prefix (e.g. `postgresql://localhost:5432/apps`)
-- `PLATFORM_DATABASE_USER` / `PLATFORM_DATABASE_PASSWORD`
+- `PLATFORM_DATABASE_USER` / `PLATFORM_DATABASE_PASSWORD` — the single platform database user (runtime and one-shot migration)
+- `PLATFORM_FLYWAY_ENABLED` — defaults to `false`; only tests/migration tooling opt in
+- `PLATFORM_RETENTION_ENABLED` — defaults to `true`; retention includes session purge
+- `SPRING_PROFILES_ACTIVE=dev` — enables `/v3/api-docs` and `/docs` locally; disabled by default in production
 
 Secrets never live in this repo; production values come from the infrastructure/vault contract.
 
@@ -43,7 +49,9 @@ Secrets never live in this repo; production values come from the infrastructure/
 
 Flyway migrations are copied from the current `apps` baseline (`V001`–`V017`) into `src/main/resources/db/migration`; schema stays frozen at this baseline through the web/platform split. The schema is still owned by this repo going forward; schema cleanup is a later project.
 
-## Current walking-skeleton endpoints
+Accepted database-role decision: **one platform database user** (`PLATFORM_DATABASE_USER`) owns/accesses all schemas; per-service/per-site runtime roles are not used. The NOLOGIN roles and RLS policies in V001/V013 remain legacy schema objects, not a per-site runtime isolation boundary — application authorization and tests enforce site scoping. If the platform user is not the schema owner/superuser, grant it schema/table privileges and `studio` role membership so `studio.notification_recipient` resolves every site. The one-shot `--migrate` command uses the same platform user and exits; app startup does not migrate by default.
+
+## Current API endpoints
 
 - `GET /api/v1/public/jublawoma/events?page=0` — running/upcoming Jublawoma events ordered by start date, 30 per page, `{ items, nextPage }`.
 - `GET /api/v1/public/jublawoma/home` — aggregated home read model: `{ nextEvent, promotions }` (active promotions, newest first).
@@ -77,7 +85,7 @@ Flyway migrations are copied from the current `apps` baseline (`V001`–`V017`) 
 - Admin assets/documents/slots under `/api/v1/studio/assets/...` (session token + site manager/studio.admin).
 - `GET /api/v1/studio/audit?site=&limit=` — append-only audit trail (session token + `studio.admin`); successful Studio mutations across identity, assets and site modules write audit rows.
 - `GET /actuator/health`
-- `GET /v3/api-docs` (OpenAPI, code-first via springdoc); Swagger UI at `/docs`; checked-in spec at `openapi/openapi-v1.json`
+- `GET /v3/api-docs` (OpenAPI, code-first via springdoc; dev profile only); Swagger UI at `/docs` (dev profile only); checked-in spec at `openapi/openapi-v1.json`
 - Messaging delivery worker claims queued rows, renders/attempts SMTP delivery per mailbox, retries/leases and records attempts/history; tests mock the SMTP transport (live Mailpit verification pending).
 
 ## Module and package structure
@@ -99,7 +107,7 @@ Modules are direct subpackages of `ch.oliumbi.platform`; each module uses meanin
 
 Studio endpoints live under `/api/v1/studio/...`; public endpoints under `/api/v1/public/...` (or `/api/v1/account/...` for self-service). Standard CRUD uses Spring Data JPA/Hibernate; `JdbcTemplate` is reserved for aggregate/read-model, locking, idempotent `ON CONFLICT`, bulk cleanup and other special queries with a nearby rationale comment.
 
-Rules: no cross-module repository/table access; cross-module imports only through named-interface packages (`identity.api`, `assets.api`, `messaging.api`, `notifications.api`, `shared.web`, `shared.studio`); module internals stay package-private where possible; Spring Modulith verification runs in tests.
+Rules: cross-module Java imports only through named-interface packages (`identity.api`, `assets.api`, `messaging.api`, `notifications.api`, `shared.web`, `shared.studio`); module internals stay package-private where possible; Spring Modulith verification runs in tests. Because Modulith only checks Java imports, cross-schema SQL is restricted to the declared read-model/retention/notification allowlist in `AssetUsageService`, `RetentionCleanupRepository`, `NotificationsService` and `CampaignRepository`, enforced by `ModuleTableOwnershipTest`.
 
 ## Contracts and decisions
 

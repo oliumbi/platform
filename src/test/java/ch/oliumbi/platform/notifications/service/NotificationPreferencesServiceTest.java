@@ -116,6 +116,30 @@ class NotificationPreferencesServiceTest {
     }
 
     @Test
+    void rejectsMissingChannelSwitches() {
+        assertThatThrownBy(() -> service.set(
+                        actor("studio.admin"),
+                        new NotificationPreferenceRequest(null, "jublawoma.donation", null, true)))
+                .isInstanceOfSatisfying(ApiException.class, exception -> {
+                    assertThat(exception.status()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(exception.code()).isEqualTo("validation.failed");
+                });
+        verifyNoInteractions(preferences);
+    }
+
+    @Test
+    void rejectsMissingEmailChannelSwitch() {
+        assertThatThrownBy(() -> service.set(
+                        actor("studio.admin"),
+                        new NotificationPreferenceRequest(null, "jublawoma.donation", true, null)))
+                .isInstanceOfSatisfying(ApiException.class, exception -> {
+                    assertThat(exception.status()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(exception.code()).isEqualTo("validation.failed");
+                });
+        verifyNoInteractions(preferences);
+    }
+
+    @Test
     void rejectsEventsOutsideTheActorsManagedSites() {
         assertThatThrownBy(() -> service.set(
                         actor("jublawoma.manage"),

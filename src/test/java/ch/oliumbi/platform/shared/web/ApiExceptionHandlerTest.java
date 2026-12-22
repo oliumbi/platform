@@ -1,15 +1,24 @@
 package ch.oliumbi.platform.shared.web;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 class ApiExceptionHandlerTest {
@@ -30,6 +39,49 @@ class ApiExceptionHandlerTest {
                 .andExpect(jsonPath("$.error.fields").isArray());
     }
 
+    @Test
+    void invalidJsonAndInvalidBodiesAreClientValidationErrors() throws Exception {
+        mvc.perform(post("/validate-body")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"))
+                .andExpect(jsonPath("$.error.fields[0].path").value("name"))
+                .andExpect(jsonPath("$.error.fields[0].code").value("validation.invalid"));
+
+        mvc.perform(post("/validate-body")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{not-json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"));
+    }
+
+    @Test
+    void missingParametersAndMalformedPathVariablesAreClientValidationErrors() throws Exception {
+        mvc.perform(get("/require-parameter"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"))
+                .andExpect(jsonPath("$.error.fields[0].path").value("site"));
+
+        mvc.perform(get("/uuid/not-a-uuid"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"))
+                .andExpect(jsonPath("$.error.fields[0].path").value("id"));
+    }
+
+    @Test
+    void unsupportedSortFieldsAndOversizedUploadsHaveDedicatedClientErrors() throws Exception {
+        mvc.perform(get("/unsupported-sort"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"))
+                .andExpect(jsonPath("$.error.fields[0].path").value("unknownField"));
+
+        mvc.perform(multipart("/upload-too-large"))
+                .andExpect(status().isContentTooLarge())
+                .andExpect(jsonPath("$.error.code").value("asset.upload_too_large"))
+                .andExpect(jsonPath("$.error.message").value("Upload exceeds the size limit"));
+    }
+
     @RestController
     static class FailingController {
 
@@ -37,5 +89,35 @@ class ApiExceptionHandlerTest {
         String boom() {
             throw new IllegalStateException("boom");
         }
+
+        @PostMapping("/validate-body")
+        String validateBody(@Valid @RequestBody Payload payload) {
+            return payload.name();
+        }
+
+        @GetMapping("/require-parameter")
+        String requireParameter(@RequestParam String site) {
+            return site;
+        }
+
+        @GetMapping("/uuid/{id}")
+        String uuid(@PathVariable UUID id) {
+            return id.toString();
+        }
+
+        @GetMapping("/unsupported-sort")
+        String unsupportedSort() {
+            throw new org.springframework.data.core.PropertyReferenceException(
+                    "unknownField",
+                    org.springframework.data.core.TypeInformation.of(Payload.class),
+                    java.util.List.of());
+        }
+
+        @PostMapping("/upload-too-large")
+        String uploadTooLarge() {
+            throw new org.springframework.web.multipart.MaxUploadSizeExceededException(50L * 1024 * 1024);
+        }
     }
+
+    record Payload(@NotBlank String name) {}
 }

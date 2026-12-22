@@ -88,6 +88,17 @@ class AccountAdministrationIntegrationTest {
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.page.totalElements").value(2))
                 .andExpect(jsonPath("$.page.totalPages").value(2));
+        mvc.perform(get("/api/v1/studio/accounts")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .param("size", "101"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page.size").value(100));
+        mvc.perform(get("/api/v1/studio/accounts")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .param("sort", "unknownField,asc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"))
+                .andExpect(jsonPath("$.error.fields[0].path").value("unknownField"));
 
         mvc.perform(get("/api/v1/studio/accounts/" + accountId).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())

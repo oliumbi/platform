@@ -21,6 +21,7 @@ class RetentionServiceTest {
         var days = properties.getDays();
         days.setQueue(31);
         days.setMessage(181);
+        days.setSession(31);
         days.setNotification(182);
         days.setAudit(549);
         days.setAnalytics(761);
@@ -29,6 +30,7 @@ class RetentionServiceTest {
         days.setUnsubscribedSubscriber(366);
         when(cleanup.deleteQueueMessages(31)).thenReturn(1);
         when(cleanup.deleteMessages(181)).thenReturn(2);
+        when(cleanup.deleteSessions(31)).thenReturn(12);
         when(cleanup.deleteAuditEvents(549)).thenReturn(3);
         when(cleanup.deleteNotifications(182)).thenReturn(4);
         when(cleanup.deleteAnalyticsRows(761)).thenReturn(5);
@@ -41,11 +43,12 @@ class RetentionServiceTest {
 
         var result = service.run();
 
-        assertThat(result).isEqualTo(new RetentionResult(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11));
+        assertThat(result).isEqualTo(new RetentionResult(1, 2, 12, 3, 4, 5, 6, 7, 8, 9, 10, 11));
         InOrder order = inOrder(cleanup);
         order.verify(cleanup).lock();
         order.verify(cleanup).deleteQueueMessages(31);
         order.verify(cleanup).deleteMessages(181);
+        order.verify(cleanup).deleteSessions(31);
         order.verify(cleanup).deleteAuditEvents(549);
         order.verify(cleanup).deleteNotifications(182);
         order.verify(cleanup).deleteAnalyticsRows(761);
@@ -63,6 +66,7 @@ class RetentionServiceTest {
 
         verify(cleanup).deleteQueueMessages(30);
         verify(cleanup).deleteMessages(180);
+        verify(cleanup).deleteSessions(30);
         verify(cleanup).deleteAuditEvents(548);
         verify(cleanup).deleteNotifications(180);
         verify(cleanup).deleteAnalyticsRows(760);

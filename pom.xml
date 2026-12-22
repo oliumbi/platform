@@ -125,6 +125,15 @@
         <finalName>platform</finalName>
         <plugins>
             <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <PLATFORM_FLYWAY_ENABLED>true</PLATFORM_FLYWAY_ENABLED>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+            <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
@@ -206,6 +215,9 @@
                     </dependency>
                 </dependencies>
                 <configuration>
+                    <systemPropertyVariables>
+                        <PLATFORM_FLYWAY_ENABLED>true</PLATFORM_FLYWAY_ENABLED>
+                    </systemPropertyVariables>
                     <targetClasses>
                         <param>ch.oliumbi.platform.*</param>
                     </targetClasses>

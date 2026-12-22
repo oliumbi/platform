@@ -19,6 +19,7 @@ import java.time.format.DateTimeParseException;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -36,13 +37,22 @@ public class UncletSubmissionService {
     private final NotificationsService notifications;
     private final QueueService queue;
     private final TemplateService templates;
+    private final String inbox;
+    private final String sender;
 
     public UncletSubmissionService(
-            JdbcTemplate jdbc, NotificationsService notifications, QueueService queue, TemplateService templates) {
+            JdbcTemplate jdbc,
+            NotificationsService notifications,
+            QueueService queue,
+            TemplateService templates,
+            @Value("${UNCLET_REQUESTS_EMAIL:info@uncle-t.ch}") String inbox,
+            @Value("${MESSAGING_SENDER_EMAIL:}") String sender) {
         this.jdbc = jdbc;
         this.notifications = notifications;
         this.queue = queue;
         this.templates = templates;
+        this.inbox = inbox == null || inbox.isBlank() ? "info@uncle-t.ch" : inbox.trim();
+        this.sender = sender == null || sender.isBlank() ? this.inbox : sender.trim();
     }
 
     @Transactional
@@ -113,8 +123,6 @@ public class UncletSubmissionService {
     }
 
     private void notifyInquiry(InquirySubmissionRequest request, UUID inquiryId, String reference) {
-        var inbox = env("UNCLET_REQUESTS_EMAIL", "info@uncle-t.ch");
-        var sender = env("MESSAGING_SENDER_EMAIL", inbox);
         var values = inquiryValues(request, reference);
         var notificationText = templates.render("unclet.inquiry.notification@v1", values);
         notifications.dispatch(
@@ -194,11 +202,6 @@ public class UncletSubmissionService {
 
     private static String blankToEmpty(String value) {
         return value == null ? "" : value.trim();
-    }
-
-    private static String env(String name, String fallback) {
-        var value = System.getenv(name);
-        return value == null || value.isBlank() ? fallback : value;
     }
 
     private static String html(String text) {

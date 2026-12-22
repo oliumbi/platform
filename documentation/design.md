@@ -17,18 +17,20 @@ Base package `ch.oliumbi.platform`; direct subpackages are modules, each split i
 - `unclet` - feature packages `showcases`, `reviews`, `inquiries`, `service`; public/Studio controllers and JPA Studio services per feature; public submission idempotency keeps documented `ON CONFLICT` SQL.
 - `zelglihof` - feature packages `publicread`, `products`, `articles`, `promotions`, `reservations`, `inquiries`, `newsletter/subscriber`, `newsletter/campaign`; Studio CRUD uses JPA; campaign/subscriber locking/consent/delivery and public read models keep documented special SQL.
 
-Rules: no cross-module repository/table access; cross-module imports only through named-interface packages (`identity.api`, `assets.api`, `messaging.api`, `notifications.api`, `shared.web`, `shared.studio`); Spring Modulith verification runs in tests. Studio endpoints live under `/api/v1/studio/...`, public endpoints under `/api/v1/public/...`.
+Rules: cross-module Java imports only through named-interface packages (`identity.api`, `assets.api`, `messaging.api`, `notifications.api`, `shared.web`, `shared.studio`); Spring Modulith verification runs in tests. Spring Modulith only verifies Java imports, so cross-schema SQL is restricted to the declared read-model/retention/notification allowlist (`AssetUsageService`, `RetentionCleanupRepository`, `NotificationsService`, `CampaignRepository`) enforced by `ModuleTableOwnershipTest`. Studio endpoints live under `/api/v1/studio/...`, public endpoints under `/api/v1/public/...`.
 
 ## Persistence and schema
 
-- PostgreSQL; Flyway migrations in `src/main/resources/db/migration` (V001-V017 baseline copied from `apps`).
+- PostgreSQL; Flyway migrations in `src/main/resources/db/migration` (V001-V017 baseline copied from `apps`). The one-shot `--migrate` command applies migrations before app startup; startup migration is disabled by default (`PLATFORM_FLYWAY_ENABLED` false, tests opt in).
 - JPA/Hibernate with `ddl-auto: validate`; entities map to existing schema; Flyway is the schema source of truth. Standard Studio CRUD and preferences use Spring Data JPA repositories with pessimistic locks and optimistic `updatedAt` checks; `JdbcTemplate` is reserved for aggregate/read-model queries, `ON CONFLICT` idempotency, stock/donation locks, bulk retention cleanup and cross-module usage reads, each with a nearby rationale comment.
-- Runtime/migration role separation is planned; current local/test config uses a single Postgres URL/user.
+- One platform database user with access to all schemas is the accepted role model (runtime + migration); legacy NOLOGIN roles/RLS in V001/V013 remain frozen schema objects and are not a per-site runtime isolation boundary. Application authorization and tests enforce site scoping. If the platform user is not the owner/superuser, grant all schema/table privileges plus `studio` membership for `studio.notification_recipient`.
+- Retention is enabled by default (`PLATFORM_RETENTION_ENABLED` opt-out) and includes expired-session purge (`identity.account_session` past `expires_at + 30 days`).
 - Schema is frozen through the web/platform split.
 
 ## API and errors
 
-- Base path `/api/v1`; code-first OpenAPI via springdoc (`/v3/api-docs`, Swagger UI `/docs`); checked-in spec `openapi/openapi-v1.json`; generated web client types.
+- Base path `/api/v1`; code-first OpenAPI via springdoc (`/v3/api-docs`, Swagger UI `/docs`; both enabled only in the `dev` profile); checked-in spec `openapi/openapi-v1.json`; generated web client types; `OpenApiContractIntegrationTest` fails on spec drift in CI.
+- Malformed client input (validation, type mismatch, missing parameter, unreadable JSON, unknown sort) maps to `400 validation.failed`; oversized uploads map to `413 asset.upload_too_large`. Pageable requests are capped at 100.
 - Studio endpoints live under `/api/v1/studio/...` with `*StudioController` classes; public endpoints under `/api/v1/public/...` with `*Controller` classes; self-service account endpoints under `/api/v1/account/...`.
 - Read models are use-case oriented; e.g. `GET /api/v1/public/jublawoma/events?page=0`, `GET /api/v1/public/jublawoma/home`.
 - Error envelope: `{ error: { code, message, requestId, fields[], details } }`; stable codes include `auth.unauthorized`, `auth.forbidden`, `validation.failed`, `identity.not_found`, `identity.conflict`, `resource.not_found`, `resource.conflict`, `conflict.stale`, `asset.in_use`, `internal.unexpected`.

@@ -1,16 +1,26 @@
 package ch.oliumbi.platform.shared.web;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.method.ParameterErrors;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -28,11 +38,87 @@ public class ApiExceptionHandler {
     public ResponseEntity<ErrorResponse> handleValidation(
             MethodArgumentNotValidException exception, HttpServletRequest request) {
         var fields = exception.getBindingResult().getFieldErrors().stream()
-                .map(error -> new ErrorResponse.FieldError(error.getField(), "validation.invalid", Map.of()))
+                .map(error -> fieldError(error.getField(), "validation.invalid"))
                 .toList();
-        return ResponseEntity.badRequest()
+        return validation(request, fields, "Request failed validation");
+    }
+
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ErrorResponse> handleMethodValidation(
+            HandlerMethodValidationException exception, HttpServletRequest request) {
+        var fields = new ArrayList<ErrorResponse.FieldError>();
+        for (var result : exception.getParameterValidationResults()) {
+            if (result instanceof ParameterErrors errors) {
+                errors.getFieldErrors()
+                        .forEach(error -> fields.add(fieldError(error.getField(), "validation.invalid")));
+                continue;
+            }
+            var name = result.getMethodParameter().getParameterName();
+            var path = name == null ? "" : name;
+            if (result.getResolvableErrors().isEmpty()) {
+                fields.add(fieldError(path, "validation.invalid"));
+            } else {
+                result.getResolvableErrors().forEach(error -> fields.add(fieldError(path, "validation.invalid")));
+            }
+        }
+        exception
+                .getCrossParameterValidationResults()
+                .forEach(error -> fields.add(fieldError("", "validation.invalid")));
+        return validation(request, List.copyOf(fields), "Request failed validation");
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ErrorResponse> handleMissingParameter(
+            MissingServletRequestParameterException exception, HttpServletRequest request) {
+        return validation(
+                request,
+                List.of(fieldError(exception.getParameterName(), "validation.invalid")),
+                "Request failed validation");
+    }
+
+    @ExceptionHandler(ServletRequestBindingException.class)
+    public ResponseEntity<ErrorResponse> handleBindingException(
+            ServletRequestBindingException exception, HttpServletRequest request) {
+        return validation(request, List.of(), "Request is missing required parameters");
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(
+            MethodArgumentTypeMismatchException exception, HttpServletRequest request) {
+        return validation(
+                request, List.of(fieldError(exception.getName(), "validation.invalid")), "Request failed validation");
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleUnreadableBody(
+            HttpMessageNotReadableException exception, HttpServletRequest request) {
+        return validation(request, List.of(), "Request body is invalid or missing");
+    }
+
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ResponseEntity<ErrorResponse> handlePropertyReference(
+            PropertyReferenceException exception, HttpServletRequest request) {
+        return validation(
+                request,
+                List.of(fieldError(exception.getPropertyName(), "validation.invalid")),
+                "Unsupported sort or filter field");
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleUploadTooLarge(
+            MaxUploadSizeExceededException exception, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
                 .body(ErrorResponse.of(
-                        "validation.failed", "Request failed validation", requestId(request), fields, Map.of()));
+                        "asset.upload_too_large",
+                        "Upload exceeds the size limit",
+                        requestId(request),
+                        List.of(),
+                        Map.of()));
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<ErrorResponse> handleMultipart(MultipartException exception, HttpServletRequest request) {
+        return validation(request, List.of(), "Multipart request is invalid");
     }
 
     @ExceptionHandler(Exception.class)
@@ -41,6 +127,16 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ErrorResponse.of(
                         "internal.unexpected", "Unexpected error", requestId(request), List.of(), Map.of()));
+    }
+
+    private static ResponseEntity<ErrorResponse> validation(
+            HttpServletRequest request, List<ErrorResponse.FieldError> fields, String message) {
+        return ResponseEntity.badRequest()
+                .body(ErrorResponse.of("validation.failed", message, requestId(request), fields, Map.of()));
+    }
+
+    private static ErrorResponse.FieldError fieldError(String path, String code) {
+        return new ErrorResponse.FieldError(path, code, Map.of());
     }
 
     private static String requestId(HttpServletRequest request) {

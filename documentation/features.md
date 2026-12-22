@@ -16,9 +16,9 @@
 - **Templates** — platform-owned versioned template resources (`<project>.<domain>.<event>@v<major>`) for reservation, inquiry, newsletter/campaign and donation emails.
 - **Analytics/traffic** — anonymous view counter upsert and zero-filled traffic summary (30-day window, top routes, remaining bucket, peak/today/last7/previous) with site-scoped Studio access.
 - **Audit** - append-only audit record service (failure-swallowing, `REQUIRES_NEW`) and Studio list/filter/limit API. Successful Studio mutations write audit rows after commit: identity account CRUD/password and permission grant/revoke; asset upload/visibility/alt/delete and document-slot assign/clear; Jublawoma, Uncle-T and Zelglihof content CRUD; Zelglihof inquiry/reservation status and cancel/delete, campaign CRUD/send/test and subscriber request-confirmation/delete/unsubscribe/correct-email. Action/entity/summary strings follow the Studio TS audit calls where present (`account.*`, `permission.*`, `asset.visibility`, `asset.delete`, `document_slot.assign`, `review.update`, `inquiry.update`, `reservation.update`, `reservation.cancel`, `product-variant.archive`, `product.archive`, `campaign.send`, `campaign.test`, `subscriber.unsubscribe`, `subscriber.correct-email`). Reads, public/anonymous submissions and failed mutations write no audit row.
-- **Retention** — platform-owned transactional retention job with advisory lock, configurable windows and optional scheduler (disabled by default).
+- **Retention** — platform-owned transactional retention job with advisory lock, configurable windows and scheduler enabled by default (`PLATFORM_RETENTION_ENABLED` opt-out); includes expired-session purge (expiresAt + 30 days).
 - **Shared Studio support** - shared.studio.StudioSupport paging/sort/parsing/validation helpers and ArchiveRequest; IdentityAuthorization.requireManager site/Studio authorization.
-- **Shared API/OpenAPI** — request-ID filter, structured error envelope, code-first `/v3/api-docs`, Swagger UI `/docs`; Flyway V001–V017 baseline applied from zero in integration tests.
+- **Shared API/OpenAPI** — request-ID filter, structured error envelope, code-first `/v3/api-docs`, Swagger UI `/docs` (dev profile only); Flyway V001–V017 baseline applied from zero in integration tests; one-shot `--migrate` command.
 
 ## Remaining slices / gaps
 
@@ -26,4 +26,4 @@
 - Campaign HTML/Markdown parity and full email frame parity; live SMTP/Mailpit verification.
 - Notification email templates and template preview/abuse-limit workflow.
 - Contract/parity E2E and browser verification are still manual/local; `web` consumes the checked-in OpenAPI spec with generated types and local runtime validators.
-- Retention role separation: retention needs DELETE privilege on audit_event (migration/owner role, not the restricted studio runtime role).
+- Single platform database user is the accepted role model; legacy NOLOGIN roles/RLS remain in the frozen baseline and should be cleaned up only in a later schema-cleanup project. Retention needs DELETE on audit_event via that platform user.

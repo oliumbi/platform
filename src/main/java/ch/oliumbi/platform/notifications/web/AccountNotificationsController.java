@@ -7,6 +7,7 @@ import ch.oliumbi.platform.notifications.api.NotificationResponse;
 import ch.oliumbi.platform.notifications.data.NotificationRepository;
 import ch.oliumbi.platform.notifications.service.NotificationAccess;
 import ch.oliumbi.platform.notifications.service.NotificationPreferencesService;
+import jakarta.validation.Valid;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -98,7 +99,7 @@ public class AccountNotificationsController {
     @PutMapping("/notification-preferences")
     public ResponseEntity<Void> setPreference(
             @RequestHeader(value = "Authorization", required = false) String authorization,
-            @RequestBody NotificationPreferenceRequest request) {
+            @Valid @RequestBody NotificationPreferenceRequest request) {
         var actor = this.authorization.requireActor(authorization);
         preferences.set(actor, request);
         return ResponseEntity.noContent().build();

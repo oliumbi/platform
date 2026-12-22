@@ -9,7 +9,7 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties(prefix = "platform.retention")
 public class RetentionProperties {
 
-    private boolean enabled;
+    private boolean enabled = true;
     private String cron = "0 0 4 * * SUN";
 
     @Valid
@@ -44,6 +44,9 @@ public class RetentionProperties {
         private int message = 180;
 
         @Min(1)
+        private int session = 30;
+
+        @Min(1)
         private int notification = 180;
 
         @Min(1)
@@ -75,6 +78,14 @@ public class RetentionProperties {
 
         public void setMessage(int message) {
             this.message = message;
+        }
+
+        public int getSession() {
+            return session;
+        }
+
+        public void setSession(int session) {
+            this.session = session;
         }
 
         public int getNotification() {

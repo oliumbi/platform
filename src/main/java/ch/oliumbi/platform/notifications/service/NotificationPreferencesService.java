@@ -50,6 +50,11 @@ public class NotificationPreferencesService {
         if (!NotificationAccess.isKnownEvent(request.event())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation.failed", "Unknown notification event");
         }
+        var inApp = request.inApp();
+        var email = request.email();
+        if (inApp == null || email == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "validation.failed", "Notification channels are required");
+        }
         var target = request.accountId() == null ? actor.id() : request.accountId();
         var targetPermissions = targetPermissions(actor, target);
         if (!NotificationAccess.canManage(targetPermissions, NotificationAccess.eventSite(request.event()))) {
@@ -60,11 +65,10 @@ public class NotificationPreferencesService {
         var preference = preferences
                 .findById(id)
                 .map(existing -> {
-                    existing.update(request.inApp(), request.email(), now);
+                    existing.update(inApp, email, now);
                     return existing;
                 })
-                .orElseGet(() ->
-                        new AccountNotificationEntity(target, request.event(), request.inApp(), request.email(), now));
+                .orElseGet(() -> new AccountNotificationEntity(target, request.event(), inApp, email, now));
         preferences.save(preference);
     }
 

@@ -105,6 +105,15 @@ class NotificationsIntegrationTest {
         mvc.perform(put("/api/v1/account/notification-preferences")
                         .header("Authorization", "Bearer " + userToken)
                         .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"event\":\"jublawoma.donation\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"))
+                .andExpect(jsonPath("$.error.fields[?(@.path == 'inApp')]").exists())
+                .andExpect(jsonPath("$.error.fields[?(@.path == 'email')]").exists());
+
+        mvc.perform(put("/api/v1/account/notification-preferences")
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"accountId\":\"" + user
                                 + "\",\"event\":\"jublawoma.donation\",\"inApp\":false,\"email\":true}"))
                 .andExpect(status().isNoContent());

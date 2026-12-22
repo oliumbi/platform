@@ -1,4 +1,6 @@
 # Base images are pinned as tag@digest; bump tag and digest together.
+# Run the image with `--migrate` as a one-shot job before starting the service;
+# application startup Flyway is disabled by default.
 FROM maven:3.10.0-eclipse-temurin-25-alpine@sha256:908342738213796918a85cffc2065924ba82e4a9ab87d2756073e01da6b05d78 AS build
 WORKDIR /workspace
 COPY pom.xml checkstyle.xml ./

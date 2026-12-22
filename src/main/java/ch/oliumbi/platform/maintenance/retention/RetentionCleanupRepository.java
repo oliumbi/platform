@@ -44,6 +44,15 @@ public class RetentionCleanupRepository {
                 """, days);
     }
 
+    public int deleteSessions(int days) {
+        // Matches the legacy identity SessionPurgeService rule: expired sessions
+        // (revoked or not) are removed once they are past expiresAt + retention.
+        return jdbc.update("""
+                DELETE FROM identity.account_session
+                WHERE expires_at < now() - make_interval(days => ?)
+                """, days);
+    }
+
     public int deleteAuditEvents(int days) {
         return jdbc.update("""
                 DELETE FROM studio.audit_event

@@ -13,7 +13,14 @@ spring:
       ddl-auto: validate
     open-in-view: false
   flyway:
-    enabled: true
+    # Production runs the one-shot --migrate command before startup; local tests
+    # opt in through the Maven surefire system property.
+    enabled: ${PLATFORM_FLYWAY_ENABLED:false}
+  data:
+    web:
+      pageable:
+        default-page-size: 30
+        max-page-size: 100
 server:
   port: 8080
   shutdown: graceful
@@ -24,7 +31,21 @@ management:
         include: health,prometheus
 springdoc:
   api-docs:
-    enabled: true
+    enabled: false
   swagger-ui:
     path: /docs
+    enabled: false
+platform:
+  retention:
+    enabled: ${PLATFORM_RETENTION_ENABLED:true}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
     enabled: true

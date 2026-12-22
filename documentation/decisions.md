@@ -21,7 +21,7 @@ Accepted direction for this repo. Detailed migration ADRs live in `../apps/asses
 
 - Schema is frozen at the V001–V017 baseline through the web/platform split; no schema redesign yet.
 - Database migrations are owned in `src/main/resources/db/migration` (Flyway default) from the copied baseline.
-- Walking-skeleton read models return image metadata `{ id, alt }` from the `assets` module; public URL construction remains a web/asset contract decision.
+- Read models return image metadata `{ id, alt }` from the `assets` module; public URL construction remains a web/asset contract decision.
 - Documentation folder is mandatory for every project (decisions, design, features, operations).
 - Studio is the product name for the authenticated administration surface: Studio endpoints live under `/api/v1/studio/...`, controllers are named `*StudioController` and live in their domain feature package; public controllers are named `*Controller` in the same feature package.
 - Cross-cutting Studio validation/paging/formatting helpers live in `shared.studio.StudioSupport`; Studio authorization uses `identity.api.IdentityAuthorization.requireManager(authorization, site)`.
@@ -29,3 +29,11 @@ Accepted direction for this repo. Detailed migration ADRs live in `../apps/asses
 - Java formatting is owned by Spotless + Palantir Java Format (120 columns, four-space indent, close to IntelliJ default); `spotless:check` runs in Maven `validate`.
 - Low-noise static analysis is Checkstyle + PMD default ruleset minus `UnusedPrivateMethod` (JPA callbacks); SpotBugs is evaluated ad hoc, not a build gate, and no nullness annotation framework is imposed.
 - Mutation testing uses PIT over all production classes with the unit suite by default; integration-gated mutation runs are explicit/local, not a CI gate.
+- Database access uses one platform database user (`PLATFORM_DATABASE_USER`) with access to all schemas for runtime and migration; per-service/per-site runtime role splitting is rejected as low value. Existing NOLOGIN roles/RLS in V001/V013 remain legacy schema objects; application authorization and tests enforce site scoping. Non-owner deployments must grant schema/table privileges plus `studio` membership for `studio.notification_recipient`.
+- Migrations run through a one-shot `--migrate` command (same platform user) before app startup; `spring.flyway.enabled` defaults to false and tests opt in. Production deploys trigger the migration job and gate rollout on it.
+- Retention is enabled by default (`PLATFORM_RETENTION_ENABLED` opt-out) and includes expired-session purge (`identity.account_session` where `expires_at < now() - 30 days`), matching the legacy SessionPurgeService rule.
+- Modulith verifies Java imports; cross-schema SQL is additionally restricted by `ModuleTableOwnershipTest` to declared read-model/retention/notification files (`AssetUsageService`, `RetentionCleanupRepository`, `NotificationsService`, `CampaignRepository`).
+- Springdoc `/v3/api-docs` and `/docs` are disabled by default and enabled only in the `dev` profile. Platform CI runs `OpenApiContractIntegrationTest` against PostgreSQL so the checked-in spec cannot drift; web CI checks generated client freshness.
+- Malformed client requests map to `400 validation.failed` (including validation/type/missing parameter/unreadable JSON/unknown sort), oversized uploads map to `413 asset.upload_too_large`; Pageable requests are capped at 100 (`spring.data.web.pageable.max-page-size`).
+- OpenAPI spec changes that alter the contract require syncing `../web/packages/platform-client/openapi-v1.json` and regenerating the web client; a breaking-change gate (e.g. oasdiff) remains open work.
+- Local workspace entry point is `../infrastructure/compose.local.yaml`; `standards` stays the handbook and no separate bootstrap/workspace repo is introduced for now (closes the ADR-010 workspace question pragmatically).

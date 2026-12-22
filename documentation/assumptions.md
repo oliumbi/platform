@@ -7,7 +7,7 @@ Assumptions made while starting Phase 3 autonomously; review and adjust as neede
 - `apps` remains the live production system. No production deployment, database cutover or schema change has been made.
 - Schema is frozen at the V001–V017 baseline copied from `apps`; platform migrations are the same baseline and Flyway owns future changes.
 - Restore drill remains a prerequisite before any production database cutover/schema cleanup.
-- New repos (`standards`, `platform`, `web`, `infrastructure`) are siblings; `standards` acts as the workspace hub until a separate workspace/dev entry point is chosen.
+- New repos (`standards`, `platform`, `web`, `infrastructure`) are siblings; `standards` remains the handbook, and `infrastructure/compose.local.yaml` is the local workspace entry point for now (no separate workspace/bootstrap repo).
 - Release tags use `vMAJOR.MINOR.PATCH`; no release tags have been created yet for the new repos.
 
 ## Current implementation boundaries
@@ -19,7 +19,7 @@ Assumptions made while starting Phase 3 autonomously; review and adjust as neede
   - `unclet`: public reads/submissions plus Studio content CRUD with audit writes; Studio CRUD uses JPA, public submission idempotency keeps documented `ON CONFLICT` SQL.
   - `zelglihof`: public reads/reservation/inquiry/newsletter, Studio subscriber/campaign flows and Studio content CRUD (promotions/articles/products/variants/reservations/inquiries) with audit writes; Studio CRUD uses JPA, newsletter locking/consent/delivery and public read models keep documented special SQL.
   - `studio`: JPA-backed append-only audit service implementing the `identity.AuditRecorder` port and Studio list/filter API; audit rows are written by controllers after successful mutations, in `REQUIRES_NEW`, with failures swallowed so audit cannot fail a mutation.
-  - `maintenance`: transactional retention job with advisory lock, configurable windows and optional scheduler. Retention requires DELETE on studio.audit_event via owner/migration role, not the restricted studio runtime role.
+  - `maintenance`: transactional retention job with advisory lock, configurable windows and scheduler enabled by default; includes queue/message/audit/notification/analytics/subscriber/inquiry/reservation/commitment cleanup plus expired-session purge (`expires_at < now() - 30 days`). Single platform database user owns/accesses all schemas, so retention deletes directly across module schemas.
   - `messaging`: full queue intake/claim/lease/retry/attempt worker, per-mailbox SMTP transports and message history API under `/api/v1/studio/messages`. Tests use mocked JavaMailSender; live SMTP/Mailpit verification is still needed.
   - `notifications`: recipient resolution/inbox inserts/email queue dispatch plus account inbox/preferences API; account preferences use JPA, recipient view resolution keeps documented read-model SQL.
   - `analytics`: anonymous view counter and Studio traffic summary (aggregate SQL read model).
@@ -37,11 +37,12 @@ Assumptions made while starting Phase 3 autonomously; review and adjust as neede
 - CI sets those variables with a Postgres 18 service and fails if the integration suite is missing or skipped.
 - Local verification runs against a disposable PostgreSQL 18 container matching CI.
 - Checkstyle runs in Maven validate; Spring Modulith `ApplicationModules.verify()` runs as a test; JaCoCo generates `target/site/jacoco/index.html`.
-- Current self-review baseline: 347 tests, 95.3% line / 80.1% branch coverage, Spotless/Checkstyle/PMD clean; structure and remaining debt are recorded in `documentation/quality-review.md`.
+- Current self-review baseline: 355 tests, 95.0% line / 79.6% branch coverage, Spotless/Checkstyle/PMD clean; structure and remaining debt are recorded in `documentation/quality-review.md`.
 - Static analysis is intentionally low-noise: Spotless (Palantir Java Format) + Checkstyle + PMD default ruleset without `UnusedPrivateMethod`; SpotBugs/nullness tools are not CI gates. PIT mutation testing is configured for local/periodic runs (unit suite by default, explicit integration-gated runs when needed).
 
 ## Security/operations assumptions
 
 - Platform-issued tokens are opaque bearer tokens; TanStack will hold the `__Host-studio_session` cookie and forward the token. No TanStack session store.
-- Platform runtime/migration role separation and backup/monitoring/migration exception roles are accepted direction but not yet implemented in deployment config.
-- No secrets or production personal data are committed; tests use synthetic data.
+- Platform runtime and one-shot migration share one platform database user with access to all schemas; backup/monitoring remain explicit deployment exceptions. Production values come from the infrastructure/vault contract; no secrets or production personal data are committed, and tests use synthetic data.
+- Malformed client requests are client errors (`400 validation.failed`; oversized uploads `413 asset.upload_too_large`), not unhandled 500s; Springdoc is disabled outside the `dev` profile; Pageable max size is 100.
+- Modulith verifies Java imports; `ModuleTableOwnershipTest` enforces the declared cross-schema SQL allowlist. Production cutover still requires restore drill, infrastructure extraction, browser E2E and live SMTP verification.

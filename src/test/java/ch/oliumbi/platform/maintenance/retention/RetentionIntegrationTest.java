@@ -59,8 +59,8 @@ class RetentionIntegrationTest {
     }
 
     @Test
-    void schedulerIsDisabledByDefault() {
-        assertThat(context.getBeansOfType(RetentionScheduler.class)).isEmpty();
+    void schedulerIsEnabledByDefault() {
+        assertThat(context.getBeansOfType(RetentionScheduler.class)).hasSize(1);
     }
 
     @Test
@@ -88,6 +88,9 @@ class RetentionIntegrationTest {
         var accountId = insertRetentionAccount("retention-test-account");
         var oldNotification = insertNotification(accountId, "retention-test-old", now.minusDays(200));
         var newNotification = insertNotification(accountId, "retention-test-new", now.minusDays(10));
+        var oldSession = insertSession(accountId, now.minusDays(31));
+        var retainedSession = insertSession(accountId, now.minusDays(30).plusMinutes(1));
+        var liveSession = insertSession(accountId, now.minusDays(1));
 
         insertView("zelglihof", LocalDate.now().minusDays(800), "/retention-test-old");
         insertView("zelglihof", LocalDate.now().minusDays(760), "/retention-test-boundary");
@@ -152,6 +155,7 @@ class RetentionIntegrationTest {
 
         assertThat(result.queueMessages()).isEqualTo(3);
         assertThat(result.messages()).isEqualTo(2);
+        assertThat(result.sessions()).isEqualTo(1);
         assertThat(result.auditEvents()).isEqualTo(1);
         assertThat(result.notifications()).isEqualTo(1);
         assertThat(result.analyticsRows()).isEqualTo(1);
@@ -183,6 +187,9 @@ class RetentionIntegrationTest {
         assertThat(rows("studio.audit_event", newAudit)).isEqualTo(1);
         assertThat(rows("studio.notification", oldNotification)).isZero();
         assertThat(rows("studio.notification", newNotification)).isEqualTo(1);
+        assertThat(rows("identity.account_session", oldSession)).isZero();
+        assertThat(rows("identity.account_session", retainedSession)).isEqualTo(1);
+        assertThat(rows("identity.account_session", liveSession)).isEqualTo(1);
 
         assertThat(count("SELECT count(*) FROM analytics.view_daily WHERE route = '/retention-test-old'"))
                 .isZero();
@@ -228,7 +235,7 @@ class RetentionIntegrationTest {
         assertThat(rows("zelglihof.campaign", campaignId)).isEqualTo(1);
 
         var second = retention.run();
-        assertThat(second).isEqualTo(new RetentionResult(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+        assertThat(second).isEqualTo(new RetentionResult(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
         assertThat(rows("messaging.message", m1)).isEqualTo(1);
         assertThat(rows("studio.audit_event", newAudit)).isEqualTo(1);
     }
@@ -282,6 +289,17 @@ class RetentionIntegrationTest {
                 INSERT INTO identity.account (id, name, email, password_hash, enabled, created_at, updated_at)
                 VALUES (?, ?, ?, 'x', true, ?, ?)
                 """, id, name, name + "@example.test", now, now);
+        return id;
+    }
+
+    private UUID insertSession(UUID accountId, OffsetDateTime expiresAt) {
+        var id = UUID.randomUUID();
+        var now = OffsetDateTime.now();
+        jdbc.update("""
+                INSERT INTO identity.account_session (id, account_id, token_hash, expires_at, last_seen_at,
+                    created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, id, accountId, "retention-test-" + id, expiresAt, now, now, now);
         return id;
     }
 

@@ -9069,7 +9069,8 @@
             "format": "uuid"
           },
           "event": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "inApp": {
             "type": "boolean"
@@ -9077,7 +9078,12 @@
           "email": {
             "type": "boolean"
           }
-        }
+        },
+        "required": [
+          "email",
+          "event",
+          "inApp"
+        ]
       },
       "UnsubscribeResponse": {
         "type": "object",

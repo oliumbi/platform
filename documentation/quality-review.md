@@ -8,14 +8,16 @@
 
 | Check | Result |
 | --- | --- |
-| Maven test suite | **347 tests, 0 failures, 0 errors, 0 skipped** |
-| Spotless (Palantir Java Format) | **clean** (454 files) |
+| Maven test suite | **355 tests, 0 failures, 0 errors, 0 skipped** |
+| Spotless (Palantir Java Format) | **clean** (457 files) |
 | Checkstyle | **0 violations** |
 | PMD (low-noise default ruleset) | **0 violations** |
 | Spring Modulith verification | **passed** |
-| Flyway baseline | V001–V017 applied from zero on PostgreSQL 18 |
-| JaCoCo line coverage | **95.3%** (6103 / 6401 lines) |
-| JaCoCo branch coverage | **80.1%** (1171 / 1462 branches) |
+| Module table ownership fitness | **passed** (`ModuleTableOwnershipTest`) |
+| OpenAPI drift gate | **passed** (`OpenApiContractIntegrationTest`) |
+| Flyway baseline | V001–V017 applied from zero on PostgreSQL 18; one-shot `--migrate` idempotent |
+| JaCoCo line coverage | **95.0%** (6134 / 6459 lines) |
+| JaCoCo branch coverage | **79.6%** (1179 / 1482 branches) |
 | OpenAPI | checked in at `openapi/openapi-v1.json`; web client regenerated from it |
 
 JaCoCo report: `target/site/jacoco/index.html` after `mvn test`.
@@ -40,7 +42,10 @@ JaCoCo report: `target/site/jacoco/index.html` after `mvn test`.
   `newsletter/subscriber`, `newsletter/campaign`.
 - **Cross-module boundary:** only named-interface packages are imported across
   modules (`identity.api`, `assets.api`, `messaging.api`, `notifications.api`,
-  `shared.web`, `shared.studio`).
+  `shared.web`, `shared.studio`). Modulith checks Java imports only;
+  `ModuleTableOwnershipTest` restricts cross-schema SQL to the declared
+  `AssetUsageService`, `RetentionCleanupRepository`, `NotificationsService` and
+  `CampaignRepository` read-model/retention allowlist.
 - **Duplication reduced:** `JublawomaAdminSupport`, `UncletAdminSupport` and
   `ZelglihofAdminSupport` were replaced by one `shared.studio.StudioSupport` with
   unit-tested paging/parsing/validation/link/integrity helpers. Site-specific
@@ -90,6 +95,12 @@ notification preferences and audit rows also use JPA.
 - Added focused tests from mutation survivors and review gaps: `RequestIdFilterTest`,
   `ProductEntityTest`, dimension-limit rejection, bounded orphan-cleanup resume/fresh
   directory behavior, entity-to-response mapping assertions and parsing/link boundaries.
+- Counter-review fixes: structural `ApiExceptionHandler` mappings for malformed
+  requests/validation/type mismatch/unknown sort/oversized uploads; one-shot `--migrate`
+  command with startup Flyway disabled by default; retention enabled by default with
+  expired-session purge; Pageable max size 100; validated notification preference
+  request; Unclet mail config through Spring properties; springdoc dev-profile only;
+  OpenAPI drift gate; module table ownership fitness test.
 - PIT mutation testing runs locally/periodically over all production classes against the
   fast unit suite; integration-gated classes are sampled with targeted integration runs
   when needed.
@@ -103,7 +114,7 @@ notification preferences and audit rows also use JPA.
   some null/forbidden branches remain.
 - Storage edge cases in `LocalBlobStorage`, `StorageFiles` and `OrphanCleanup` cover main
   flows and bounded cleanup, but not link/permission failure paths.
-- Branch coverage is 80.1% vs 95.3% line coverage; remaining gaps are mostly defensive
+- Branch coverage is 79.6% vs 95.0% line coverage; remaining gaps are mostly defensive
   error branches. Mutation survivors concentrate in integration-gated classes not run by
   the fast unit suite, JPA entity getter/mapping boilerplate and image-encoder quality
   retry branches.
@@ -131,9 +142,9 @@ notification preferences and audit rows also use JPA.
   pure helpers; splitting it further by concern (paging/parsing/integrity) is optional.
 - **Remaining functional gaps:** template registry/preview/abuse limits, notification
   email templates, full campaign HTML/Markdown parity, live SMTP/Mailpit delivery
-  verification, retention role separation (DELETE on audit via owner/migration role),
-  browser E2E automation against the live platform, and production infrastructure
-  extraction. Recorded in `features.md` and `assumptions.md`.
+  verification, browser E2E automation against the live platform, production
+  infrastructure extraction and restore drill. Recorded in `features.md`,
+  `assumptions.md` and `work/open-work.md`.
 
 ## Low-noise static analysis and mutation testing
 
@@ -159,8 +170,8 @@ The project intentionally avoids a large annotation-heavy analysis stack:
   classes. Default `mvn org.pitest:pitest-maven:mutationCoverage` uses unit tests and
   excludes `*IntegrationTest` for a ~2 minute run; report at `target/pit-reports`.
   Mutation testing is a periodic/local review tool, not a CI gate. Current unit-only
-  baseline (2026-12-22): 2,547 mutations, 928 detected (927 killed + 1 timed out),
-  107 survived, 1,512 no coverage; test strength 89.7% on covered mutations. The run
+  baseline (2026-12-22): 2,568 mutations, 940 detected (939 killed + 1 timed out),
+  107 survived, 1,521 no coverage; test strength 89.8% on covered mutations. The run
   leaves integration-gated classes (newsletter, donations, reservations, identity
   services, repositories, controllers) with no coverage; a targeted integration run on
   `CampaignService` (58 mutations, 41 killed = 71%) showed the integration suites do

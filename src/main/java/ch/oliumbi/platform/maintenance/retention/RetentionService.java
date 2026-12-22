@@ -27,6 +27,7 @@ public class RetentionService {
         var result = new RetentionResult(
                 cleanup.deleteQueueMessages(days.getQueue()),
                 cleanup.deleteMessages(days.getMessage()),
+                cleanup.deleteSessions(days.getSession()),
                 cleanup.deleteAuditEvents(days.getAudit()),
                 cleanup.deleteNotifications(days.getNotification()),
                 cleanup.deleteAnalyticsRows(days.getAnalytics()),

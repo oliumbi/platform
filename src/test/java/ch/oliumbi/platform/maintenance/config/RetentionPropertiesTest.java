@@ -10,10 +10,11 @@ class RetentionPropertiesTest {
     void defaultsMatchHousekeepingPolicy() {
         var properties = new RetentionProperties();
 
-        assertThat(properties.isEnabled()).isFalse();
+        assertThat(properties.isEnabled()).isTrue();
         assertThat(properties.getCron()).isEqualTo("0 0 4 * * SUN");
         assertThat(properties.getDays().getQueue()).isEqualTo(30);
         assertThat(properties.getDays().getMessage()).isEqualTo(180);
+        assertThat(properties.getDays().getSession()).isEqualTo(30);
         assertThat(properties.getDays().getNotification()).isEqualTo(180);
         assertThat(properties.getDays().getAudit()).isEqualTo(548);
         assertThat(properties.getDays().getAnalytics()).isEqualTo(760);
@@ -30,6 +31,7 @@ class RetentionPropertiesTest {
         var days = properties.getDays();
         days.setQueue(31);
         days.setMessage(181);
+        days.setSession(31);
         days.setNotification(182);
         days.setAudit(549);
         days.setAnalytics(761);
@@ -41,6 +43,7 @@ class RetentionPropertiesTest {
         assertThat(properties.getCron()).isEqualTo("0 1 2 * * *");
         assertThat(days.getQueue()).isEqualTo(31);
         assertThat(days.getMessage()).isEqualTo(181);
+        assertThat(days.getSession()).isEqualTo(31);
         assertThat(days.getNotification()).isEqualTo(182);
         assertThat(days.getAudit()).isEqualTo(549);
         assertThat(days.getAnalytics()).isEqualTo(761);
