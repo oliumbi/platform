@@ -75,6 +75,23 @@ public class ProductReservationEntity {
     protected ProductReservationEntity() {
     }
 
+    public void updateStatus(String status, OffsetDateTime updatedAt) {
+        this.status = status;
+        this.updatedAt = updatedAt;
+    }
+
+    public void cancel(String actor,
+                       String reason,
+                       boolean restoredStock,
+                       OffsetDateTime timestamp) {
+        this.status = "cancelled";
+        this.cancelledAt = timestamp;
+        this.cancelledBy = actor;
+        this.cancellationReason = reason;
+        this.stockRestored = restoredStock;
+        this.updatedAt = timestamp;
+    }
+
     public UUID getId() {
         return id;
     }
@@ -93,6 +110,10 @@ public class ProductReservationEntity {
 
     public String getVariantName() {
         return variantName;
+    }
+
+    public String getVariantDescription() {
+        return variantDescription;
     }
 
     public Integer getVariantQuantity() {
@@ -127,7 +148,31 @@ public class ProductReservationEntity {
         return status;
     }
 
+    public OffsetDateTime getCancelledAt() {
+        return cancelledAt;
+    }
+
+    public String getCancelledBy() {
+        return cancelledBy;
+    }
+
+    public String getCancellationReason() {
+        return cancellationReason;
+    }
+
+    public boolean isStockRestored() {
+        return stockRestored;
+    }
+
     public UUID getSubmissionId() {
         return submissionId;
+    }
+
+    public OffsetDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public OffsetDateTime getUpdatedAt() {
+        return updatedAt;
     }
 }

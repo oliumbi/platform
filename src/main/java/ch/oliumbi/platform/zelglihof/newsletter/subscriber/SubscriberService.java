@@ -1,6 +1,7 @@
 package ch.oliumbi.platform.zelglihof.newsletter.subscriber;
 
 import ch.oliumbi.platform.messaging.api.QueueService;
+import ch.oliumbi.platform.shared.studio.StudioSupport;
 import ch.oliumbi.platform.shared.web.ApiException;
 import ch.oliumbi.platform.zelglihof.publicread.PageResponse;
 import java.time.Instant;
@@ -32,16 +33,17 @@ public class SubscriberService {
     @Transactional(readOnly = true)
     public PageResponse<SubscriberResponse> list(int page, int size, String search, String status) {
         if (page < 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "validation.failed", "page must not be negative");
+            throw validation("page must not be negative");
         }
-        if (size < 1 || size > 100) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "validation.failed", "size must be between 1 and 100");
+        if (size < 1 || size > StudioSupport.MAX_PAGE_SIZE) {
+            throw validation("size must be between 1 and " + StudioSupport.MAX_PAGE_SIZE);
         }
         var normalizedStatus = status == null || status.isBlank() ? null : status.trim().toLowerCase(Locale.ROOT);
         if (normalizedStatus != null && !STATUSES.contains(normalizedStatus)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "validation.failed", "status is invalid");
+            throw validation("status is invalid");
         }
-        var rows = subscribers.list(page, size, size + 1, search, normalizedStatus);
+        var searchValue = StudioSupport.search(search);
+        var rows = subscribers.list(page, size, size + 1, searchValue, normalizedStatus);
         var nextPage = rows.size() > size ? page + 1 : null;
         var items = rows.subList(0, Math.min(rows.size(), size));
         return new PageResponse<>(items.stream().map(SubscriberResponse::from).toList(), nextPage);
@@ -67,7 +69,7 @@ public class SubscriberService {
     public CorrectionResponse correctEmail(UUID id, String email) {
         var normalized = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
         if (normalized.isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "validation.failed", "E-Mail is required");
+            throw validation("E-Mail is required");
         }
         try {
             // The advisory lock serializes every writer of this address, so the
@@ -84,18 +86,26 @@ public class SubscriberService {
             if (subscriber.email().equals(normalized)) {
                 return new CorrectionResponse("corrected");
             }
-            var now = Instant.now();
-            if (!"unsubscribed".equals(subscriber.status())) {
-                var token = NewsletterTokens.newToken();
-                subscribers.restartConfirmation(id, normalized, NewsletterTokens.hash(token), now);
-                queue.enqueue(emails.confirmation(normalized, token));
-            } else {
-                subscribers.changeEmail(id, normalized, now);
-            }
+            applyCorrection(id, normalized, subscriber);
             return new CorrectionResponse("corrected");
         } catch (DataIntegrityViolationException conflict) {
             return new CorrectionResponse("conflict");
         }
+    }
+
+    private void applyCorrection(UUID id, String normalized, SubscriberRepository.SubscriberRow subscriber) {
+        var now = Instant.now();
+        if ("unsubscribed".equals(subscriber.status())) {
+            subscribers.changeEmail(id, normalized, now);
+            return;
+        }
+        var token = NewsletterTokens.newToken();
+        subscribers.restartConfirmation(id, normalized, NewsletterTokens.hash(token), now);
+        queue.enqueue(emails.confirmation(normalized, token));
+    }
+
+    private static ApiException validation(String message) {
+        return new ApiException(HttpStatus.BAD_REQUEST, "validation.failed", message);
     }
 
     private static ApiException notFound() {

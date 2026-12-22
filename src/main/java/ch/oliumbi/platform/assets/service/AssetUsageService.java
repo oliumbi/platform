@@ -22,6 +22,8 @@ public class AssetUsageService {
 
     @Transactional(readOnly = true)
     public List<AssetUsageEntry> imageUsage(UUID imageId) {
+        // Usage lookup spans every site module's image references; a cross-module
+        // read-model query on JdbcTemplate avoids leaking site repositories into assets.
         var entries = new ArrayList<AssetUsageEntry>();
         collect(entries, "jublawoma", "jublawoma.promotion", "image",
                 "SELECT id::text, title FROM jublawoma.promotion WHERE image_id = ?", imageId);

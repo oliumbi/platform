@@ -10,6 +10,9 @@ import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+// JdbcTemplate stays for the advisory email lock, consent-chain upsert and
+// FOR UPDATE row locks that serialize subscription, confirmation and
+// unsubscribe races; these are locking/upsert operations, not plain CRUD.
 @Repository
 public class SubscriberRepository {
 

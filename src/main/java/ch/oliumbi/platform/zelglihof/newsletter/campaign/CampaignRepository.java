@@ -12,6 +12,9 @@ import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+// JdbcTemplate stays for the draft row lock (FOR UPDATE), the optimistic
+// update token, keyset recipient batches and the messaging delivery read
+// model; these are locking/read-model queries rather than plain CRUD.
 @Repository
 public class CampaignRepository {
 
@@ -193,6 +196,10 @@ public class CampaignRepository {
     }
 
     public record DeliveryCounts(long pending, long processing, long sent, long failed) {
+
+        long total() {
+            return sent + failed + pending + processing;
+        }
     }
 
     public record FailedMessageRow(UUID id, String recipient, String subject, int attemptCount, Instant finishedAt) {

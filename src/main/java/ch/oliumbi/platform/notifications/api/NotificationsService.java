@@ -2,6 +2,9 @@ package ch.oliumbi.platform.notifications.api;
 
 import ch.oliumbi.platform.messaging.api.EmailMessage;
 import ch.oliumbi.platform.messaging.api.QueueService;
+import ch.oliumbi.platform.notifications.data.AccountNotificationRepository;
+import ch.oliumbi.platform.notifications.data.NotificationEntity;
+import ch.oliumbi.platform.notifications.data.NotificationRepository;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -22,10 +25,15 @@ public class NotificationsService {
 
     private final JdbcTemplate jdbc;
     private final QueueService queue;
+    private final NotificationRepository notifications;
+    private final AccountNotificationRepository preferences;
 
-    public NotificationsService(JdbcTemplate jdbc, QueueService queue) {
+    public NotificationsService(JdbcTemplate jdbc, QueueService queue, NotificationRepository notifications,
+                                AccountNotificationRepository preferences) {
         this.jdbc = jdbc;
         this.queue = queue;
+        this.notifications = notifications;
+        this.preferences = preferences;
     }
 
     @Transactional
@@ -41,11 +49,8 @@ public class NotificationsService {
         var now = OffsetDateTime.now();
         for (var recipient : recipients) {
             if (recipient.inApp()) {
-                jdbc.update("""
-                        INSERT INTO studio.notification (id, account_id, site, event, entity, entity_id, title, body, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        """, UUID.randomUUID(), recipient.accountId(), content.site(), content.event(), content.entity(),
-                        content.entityId(), title, body, now);
+                notifications.save(new NotificationEntity(recipient.accountId(), content.site(), content.event(),
+                        content.entity(), content.entityId(), title, body, now));
             }
             if (recipient.emailEnabled()) {
                 queue.enqueue(emailFactory.apply(recipient));
@@ -54,18 +59,17 @@ public class NotificationsService {
     }
 
     private List<NotificationRecipient> recipients(NotificationContent content) {
-        var preferences = new HashMap<UUID, boolean[]>();
-        jdbc.query("select account_id, in_app, email from studio.account_notification where event = ?",
-                statement -> statement.setString(1, content.event()),
-                resultSet -> {
-                    preferences.put(
-                            resultSet.getObject("account_id", UUID.class),
-                            new boolean[]{resultSet.getBoolean("in_app"), resultSet.getBoolean("email")});
-                });
+        var preferenceRows = new HashMap<UUID, boolean[]>();
+        for (var preference : preferences.findByEvent(content.event())) {
+            preferenceRows.put(preference.getAccountId(),
+                    new boolean[]{preference.isInApp(), preference.isEmailEnabled()});
+        }
+        // The security-definer notification_recipient view resolves effective
+        // site recipients under row-level security; keep that read model in SQL.
         return jdbc.query("select account_id, name, email from studio.notification_recipient where site = ? order by account_id",
                 (resultSet, row) -> {
                     var accountId = resultSet.getObject("account_id", UUID.class);
-                    var preference = preferences.getOrDefault(accountId, new boolean[]{true, true});
+                    var preference = preferenceRows.getOrDefault(accountId, new boolean[]{true, true});
                     return new NotificationRecipient(accountId, resultSet.getString("name"), resultSet.getString("email"),
                             preference[0], preference[1]);
                 }, content.site());
@@ -76,6 +80,6 @@ public class NotificationsService {
         if (characters.length <= max) {
             return value;
         }
-        return new String(characters, 0, max - 1) + "…";
+        return new String(characters, 0, max - 1) + "\u2026";
     }
 }

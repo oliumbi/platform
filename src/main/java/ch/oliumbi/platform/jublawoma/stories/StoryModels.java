@@ -1,6 +1,6 @@
 package ch.oliumbi.platform.jublawoma.stories;
 
-import ch.oliumbi.platform.jublawoma.admin.JublawomaAdminSupport;
+import ch.oliumbi.platform.shared.studio.StudioSupport;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -24,12 +24,12 @@ public final class StoryModels {
             @Pattern(regexp = "^\\d{4}-\\d{2}-\\d{2}$") String publishedOn) {
 
         public StoryInput {
-            title = JublawomaAdminSupport.trim(title);
-            description = JublawomaAdminSupport.trim(description);
-            author = JublawomaAdminSupport.trim(author);
-            imageId = JublawomaAdminSupport.trim(imageId);
-            body = JublawomaAdminSupport.trim(body);
-            publishedOn = JublawomaAdminSupport.trim(publishedOn);
+            title = StudioSupport.trim(title);
+            description = StudioSupport.trim(description);
+            author = StudioSupport.trim(author);
+            imageId = StudioSupport.trim(imageId);
+            body = StudioSupport.trim(body);
+            publishedOn = StudioSupport.trim(publishedOn);
         }
     }
 
@@ -38,7 +38,7 @@ public final class StoryModels {
             @NotBlank @Size(max = 64) String updatedAt) {
 
         public StoryUpdate {
-            updatedAt = JublawomaAdminSupport.trim(updatedAt);
+            updatedAt = StudioSupport.trim(updatedAt);
         }
     }
 

@@ -1,6 +1,6 @@
 package ch.oliumbi.platform.jublawoma.promotions;
 
-import ch.oliumbi.platform.jublawoma.admin.JublawomaAdminSupport;
+import ch.oliumbi.platform.shared.studio.StudioSupport;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -20,12 +20,12 @@ public final class PromotionModels {
             @NotBlank @Size(max = 64) String endsAt) {
 
         public PromotionInput {
-            title = JublawomaAdminSupport.trim(title);
-            description = JublawomaAdminSupport.trim(description);
-            link = JublawomaAdminSupport.trim(link);
-            imageId = JublawomaAdminSupport.trim(imageId);
-            startsAt = JublawomaAdminSupport.trim(startsAt);
-            endsAt = JublawomaAdminSupport.trim(endsAt);
+            title = StudioSupport.trim(title);
+            description = StudioSupport.trim(description);
+            link = StudioSupport.trim(link);
+            imageId = StudioSupport.trim(imageId);
+            startsAt = StudioSupport.trim(startsAt);
+            endsAt = StudioSupport.trim(endsAt);
         }
     }
 
@@ -34,7 +34,7 @@ public final class PromotionModels {
             @NotBlank @Size(max = 64) String updatedAt) {
 
         public PromotionUpdate {
-            updatedAt = JublawomaAdminSupport.trim(updatedAt);
+            updatedAt = StudioSupport.trim(updatedAt);
         }
     }
 

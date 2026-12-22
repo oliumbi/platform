@@ -43,7 +43,7 @@ public class DonationCommitmentService {
 
         // Honeypot: a filled hidden field marks a scripted submit. Return the
         // success shape without writes, capacity checks or notification.
-        if (input.website() != null && !input.website().isEmpty()) {
+        if (isHoneypot(input)) {
             return committed;
         }
 
@@ -57,11 +57,9 @@ public class DonationCommitmentService {
         if (item == null) {
             return DonationCommitmentResponse.outcome("not-found");
         }
-        if (!item.active()) {
-            return DonationCommitmentResponse.outcome("inactive");
-        }
-        if (!DonationDecimals.validIncrement(input.quantity(), item.step().toPlainString())) {
-            return DonationCommitmentResponse.outcome("invalid-increment");
+        var rejection = rejection(input, item);
+        if (rejection != null) {
+            return DonationCommitmentResponse.outcome(rejection);
         }
 
         var quantity = new BigDecimal(input.quantity());
@@ -78,6 +76,28 @@ public class DonationCommitmentService {
             return committed;
         }
 
+        dispatchNotification(commitmentId, input, item, reference);
+        return committed;
+    }
+
+    private static boolean isHoneypot(DonationCommitmentRequest input) {
+        return input.website() != null && !input.website().isEmpty();
+    }
+
+    private static String rejection(DonationCommitmentRequest input, DonationItemLock item) {
+        if (!item.active()) {
+            return "inactive";
+        }
+        if (!DonationDecimals.validIncrement(input.quantity(), item.step().toPlainString())) {
+            return "invalid-increment";
+        }
+        return null;
+    }
+
+    private void dispatchNotification(UUID commitmentId,
+                                      DonationCommitmentRequest input,
+                                      DonationItemLock item,
+                                      String reference) {
         notifications.dispatch(
                 new NotificationContent(
                         NOTIFICATION_EVENT,
@@ -94,7 +114,6 @@ public class DonationCommitmentService {
                         reference,
                         recipient.email(),
                         senderEmail));
-        return committed;
     }
 
     private DonationItemLock lockItem(DonationCommitmentRequest input) {

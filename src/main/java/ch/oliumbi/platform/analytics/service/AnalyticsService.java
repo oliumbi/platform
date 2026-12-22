@@ -28,6 +28,8 @@ public class AnalyticsService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation.failed", "Invalid route");
         }
         try {
+            // Daily view counts are an upsert aggregate; PostgreSQL handles the
+            // conflict atomically without a read-modify-write race.
             jdbc.update("""
                     INSERT INTO analytics.view_daily (site, day, route, views)
                     VALUES (?, current_date, ?, 1)
@@ -41,9 +43,11 @@ public class AnalyticsService {
 
     public TrafficSummary summary(String site, int days, int topRoutes) {
         validateSite(site);
-        var windowDays = Math.max(1, Math.min(days, 365));
-        var limit = Math.max(1, topRoutes);
+        var windowDays = clampDays(days);
+        var limit = clampTopRoutes(topRoutes);
 
+        // Traffic reporting uses generate_series to zero-fill days and PostgreSQL
+        // interval arithmetic for the previous window; this read model stays SQL.
         var filledDays = jdbc.query("""
                 SELECT to_char(series.day, 'YYYY-MM-DD') AS day,
                        coalesce(sum(v.views), 0)::int AS views
@@ -76,6 +80,19 @@ public class AnalyticsService {
                 """, (resultSet, row) -> new TrafficRoute(resultSet.getString("route"), resultSet.getInt("views")),
                 site, windowDays - 1);
 
+        return summarize(filledDays, routeRows, previousTotal, limit);
+    }
+
+    static int clampDays(int days) {
+        return Math.max(1, Math.min(days, 365));
+    }
+
+    static int clampTopRoutes(int topRoutes) {
+        return Math.max(1, topRoutes);
+    }
+
+    static TrafficSummary summarize(List<TrafficDay> filledDays, List<TrafficRoute> routeRows,
+                                    int previousTotal, int limit) {
         var routes = routeRows.stream().limit(limit).toList();
         var rest = routeRows.stream().skip(limit).toList();
         TrafficRemaining remaining = rest.isEmpty()

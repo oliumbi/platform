@@ -18,6 +18,14 @@ public class DonationsService {
 
     @Transactional(readOnly = true)
     public DonationsResponse current() {
+        var donation = currentDonation();
+        if (donation == null) {
+            return new DonationsResponse(null, List.of());
+        }
+        return new DonationsResponse(summary(donation), items(donation.id()));
+    }
+
+    private DonationRow currentDonation() {
         // The database clock is the single authority for the active window,
         // matching the commitment write path and the public reference.
         var donations = jdbc.query("""
@@ -33,12 +41,13 @@ public class DonationsService {
                 resultSet.getString("contact"),
                 resultSet.getObject("starts_at", OffsetDateTime.class),
                 resultSet.getObject("ends_at", OffsetDateTime.class)));
-        if (donations.isEmpty()) {
-            return new DonationsResponse(null, List.of());
-        }
+        return donations.isEmpty() ? null : donations.getFirst();
+    }
 
-        var donation = donations.getFirst();
-        var items = jdbc.query("""
+    private List<DonationItemAvailability> items(UUID donationId) {
+        // Availability is an aggregate over commitments with exact numeric text
+        // so scale and remaining quantities stay consistent with the write path.
+        return jdbc.query("""
                 SELECT i.id,
                        i.name,
                        i.detail,
@@ -61,17 +70,17 @@ public class DonationsService {
                 DonationDecimals.remaining(
                         resultSet.getString("quantity"),
                         resultSet.getString("committed"))),
-                donation.id());
+                donationId);
+    }
 
-        return new DonationsResponse(
-                new DonationSummary(
-                        donation.id().toString(),
-                        donation.title(),
-                        donation.description(),
-                        donation.contact(),
-                        donation.startsAt().toString(),
-                        donation.endsAt().toString()),
-                items);
+    private static DonationSummary summary(DonationRow donation) {
+        return new DonationSummary(
+                donation.id().toString(),
+                donation.title(),
+                donation.description(),
+                donation.contact(),
+                donation.startsAt().toString(),
+                donation.endsAt().toString());
     }
 
     private record DonationRow(

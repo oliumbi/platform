@@ -2,6 +2,8 @@ package ch.oliumbi.platform.notifications.data;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.OffsetDateTime;
@@ -12,6 +14,7 @@ import java.util.UUID;
 public class NotificationEntity {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Column(name = "account_id", nullable = false)
@@ -42,6 +45,18 @@ public class NotificationEntity {
     private OffsetDateTime readAt;
 
     protected NotificationEntity() {
+    }
+
+    public NotificationEntity(UUID accountId, String site, String event, String entity, UUID entityId,
+                              String title, String body, OffsetDateTime createdAt) {
+        this.accountId = accountId;
+        this.site = site;
+        this.event = event;
+        this.entity = entity;
+        this.entityId = entityId;
+        this.title = title;
+        this.body = body;
+        this.createdAt = createdAt;
     }
 
     public UUID getId() {

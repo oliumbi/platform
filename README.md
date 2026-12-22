@@ -55,25 +55,25 @@ Flyway migrations are copied from the current `apps` baseline (`V001`–`V017`) 
 - `GET /api/v1/public/unclet/reviews?page=0` — visible reviews, newest first.
 - `POST /api/v1/public/unclet/inquiries` — idempotent public inquiry submission with honeypot, notification inbox/email and confirmation queue.
 - `POST /api/v1/public/unclet/reviews` — idempotent moderation-hidden review submission.
-- `GET /api/v1/messages`, `GET /api/v1/messages/{id}`, `GET /api/v1/messages/summary?correlationId=` — delivery history/detail/summary (session token + `studio.admin`).
-- `POST /api/v1/public/analytics/views` — anonymous page-view counter upsert; `GET /api/v1/admin/traffic?site=&days=` — zero-filled traffic summary (site manager/admin).
+- `GET /api/v1/studio/messages`, `GET /api/v1/studio/messages/{id}`, `GET /api/v1/studio/messages/summary?correlationId=` — delivery history/detail/summary (session token + `studio.admin`).
+- `POST /api/v1/public/analytics/views` — anonymous page-view counter upsert; `GET /api/v1/studio/traffic?site=&days=` — zero-filled traffic summary (site manager/admin).
 - `GET /api/v1/account/notifications`, `/summary`, `POST /{id}/read`, `POST /read-all`, `GET/PUT /api/v1/account/notification-preferences` — account inbox and channel preferences (site-permission scoped).
 - `POST /api/v1/public/zelglihof/reservations` — transactional public reservation with row lock, submission idempotency, honeypot, stock decrement, notification inbox/queue emails and versioned templates.
 - `GET /api/v1/public/zelglihof/products`, `/products/{id}`, `/promotions`, `/latest`, `/latest/{slug}` — public product availability/variants, active promotions, published articles/gallery.
 - `POST /api/v1/public/zelglihof/inquiries` — contact inquiry submission with idempotency/honeypot/notification.
 - `POST /api/v1/public/zelglihof/newsletter/subscriptions`, `/confirmations/{token}`, `/unsubscribes/{token}` — subscriber confirmation/welcome/unsubscribe flows with versioned templates and newsletter mailbox.
-- Admin Zelglihof subscribers/campaigns under `/api/v1/admin/zelglihof/...`; Jublawoma/Unclet content CRUD under `/api/v1/admin/{jublawoma,unclet}/...` (session token + site manager/studio.admin).
+- Admin Zelglihof subscribers/campaigns under `/api/v1/studio/zelglihof/...`; Jublawoma/Unclet content CRUD under `/api/v1/studio/{jublawoma,unclet}/...` (session token + site manager/studio.admin).
 - `POST /api/v1/auth/sessions` — platform-issued opaque session token (`{ token, expiresAt, actor }`); TanStack holds the cookie only.
 - `GET /api/v1/auth/session` — validate Bearer token and return current actor/permissions.
 - `DELETE /api/v1/auth/session` — revoke the current session token (idempotent).
-- `GET/POST /api/v1/admin/accounts`, `GET/PUT/DELETE /api/v1/admin/accounts/{id}` — admin account management (requires `studio.admin`); includes password reset and permission grant/revoke endpoints.
+- `GET/POST /api/v1/studio/accounts`, `GET/PUT/DELETE /api/v1/studio/accounts/{id}` — admin account management (requires `studio.admin`); includes password reset and permission grant/revoke endpoints.
 - `GET/PUT /api/v1/account/profile`, `PUT /api/v1/account/password` — self-service profile/password for any authenticated account; profile cannot change `enabled`.
 - `GET /api/v1/public/assets/images/{id}?size=xl` — public image content with visibility enforcement.
 - `GET /api/v1/public/assets/image-meta?ids=...` — public image alt metadata.
 - `GET /api/v1/public/assets/documents/{id}` — public document content.
 - `GET /api/v1/public/jublawoma/documents/{slot}` — stable document slot resolution/proxy.
-- Admin assets/documents/slots under `/api/v1/admin/assets/...` (session token + site manager/studio.admin).
-- `GET /api/v1/admin/audit?site=&limit=` — append-only audit trail (session token + `studio.admin`); successful admin mutations across identity, assets and site modules write audit rows.
+- Admin assets/documents/slots under `/api/v1/studio/assets/...` (session token + site manager/studio.admin).
+- `GET /api/v1/studio/audit?site=&limit=` — append-only audit trail (session token + `studio.admin`); successful Studio mutations across identity, assets and site modules write audit rows.
 - `GET /actuator/health`
 - `GET /v3/api-docs` (OpenAPI, code-first via springdoc); Swagger UI at `/docs`; checked-in spec at `openapi/openapi-v1.json`; checked-in spec at `openapi/openapi-v1.json`
 - Messaging delivery worker claims queued rows, renders/attempts SMTP delivery per mailbox, retries/leases and records attempts/history; tests mock the SMTP transport (live Mailpit verification pending).
@@ -83,18 +83,21 @@ Flyway migrations are copied from the current `apps` baseline (`V001`–`V017`) 
 Modules are direct subpackages of `ch.oliumbi.platform`; each module uses meaningful subpackages instead of a flat package.
 
 - `shared/web` - request ID, error envelope and API error handling (named interface `web`).
-- `identity` - `api` (public accounts/sessions/permissions contract + DTOs, named interface `api`), `web` (controllers), `data` (entities/repositories), `security` (password/token policy), `domain` (input normalization), `config`.
-- `assets` - `api` (public `AssetsService`/`ImageSummary` + asset DTOs, named interface `api`), `web` (controllers/content response), `service` (document/slot/deletion/usage services), `image` (processing/decoding/sizing), `storage` (local blob storage, path safety, orphan cleanup), `data` (entities/repositories), `config`.
-- `messaging` - `api` (public queue/template/email contract, named interface `api`), `web` (controller), `service` (history/detail service), `config`, `data`, `delivery`, `domain`, `intake`, `metrics`, `processing`.
-- `notifications` - `api` (public dispatch contract + response/preference DTOs, named interface `api`), `data` (entity/repository), `web` (controller).
-- `analytics` - `api`, `service`, `web`.
-- `studio` - `api`, `audit`, `web`.
+- `shared/studio` - shared Studio paging/parsing/validation helpers (`StudioSupport`, `ArchiveRequest`, named interface `studio`).
+- `identity` - `api` (public accounts/sessions/permissions contract + DTOs, named interface `api`), `web` (`ProfileController`, `SessionController`, `StudioAccountController`, `StudioPermissionController`), `data` (entities/repositories), `security` (password/token policy), `domain` (input normalization), `config`.
+- `assets` - `api` (public `AssetsService`/`ImageSummary` + asset DTOs, named interface `api`), `web` (split `Public*Controller`/`Studio*Controller` + content response), `service` (document/slot/deletion/usage services), `image` (processing/decoding/sizing), `storage` (local blob storage, path safety, orphan cleanup), `data` (entities/repositories), `config`.
+- `messaging` - `api` (public queue/template/email contract, named interface `api`), `web` (`StudioMessageController`), `service` (history/detail service), `config`, `data`, `delivery`, `domain`, `intake`, `metrics`, `processing`.
+- `notifications` - `api` (public dispatch contract + response/preference DTOs, named interface `api`), `data` (entities/repositories incl. JPA preferences), `service` (preference/access services), `web` (`AccountNotificationsController`).
+- `analytics` - `api`, `service`, `web` (`PublicAnalyticsController`, `StudioTrafficController`).
+- `studio` - `api`, `audit` (JPA-backed append-only audit service implementing `identity.api.AuditRecorder`), `web` (`StudioAuditController`).
 - `maintenance` - `config`, `retention`.
-- `jublawoma` - feature packages `admin`, `events`, `home`, `promotions`, `members`, `stories`, `donations`.
-- `unclet` - feature packages `admin`, `showcases`, `reviews`, `inquiries`, `service`, `web`.
-- `zelglihof` - feature packages `admin`, `publicread`, `products`, `articles`, `promotions`, `reservations`, `inquiries`, `newsletter/subscriber`, `newsletter/campaign`.
+- `jublawoma` - feature packages `events`, `home`, `promotions`, `members`, `stories`, `donations`; public `*Controller` and domain `*StudioController`/`*StudioService` classes live in each feature package.
+- `unclet` - feature packages `showcases`, `reviews`, `inquiries`, `service`.
+- `zelglihof` - feature packages `publicread`, `products`, `articles`, `promotions`, `reservations`, `inquiries`, `newsletter/subscriber`, `newsletter/campaign`.
 
-Rules: no cross-module repository/table access; cross-module imports only through named-interface `api` packages (or `shared.web`); module internals stay package-private where possible; Spring Modulith verification runs in tests.
+Studio endpoints live under `/api/v1/studio/...`; public endpoints under `/api/v1/public/...` (or `/api/v1/account/...` for self-service). Standard CRUD uses Spring Data JPA/Hibernate; `JdbcTemplate` is reserved for aggregate/read-model, locking, idempotent `ON CONFLICT`, bulk cleanup and other special queries with a nearby rationale comment.
+
+Rules: no cross-module repository/table access; cross-module imports only through named-interface packages (`identity.api`, `assets.api`, `messaging.api`, `notifications.api`, `shared.web`, `shared.studio`); module internals stay package-private where possible; Spring Modulith verification runs in tests.
 
 ## Contracts and decisions
 

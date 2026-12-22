@@ -1,6 +1,6 @@
 package ch.oliumbi.platform.jublawoma.members;
 
-import ch.oliumbi.platform.jublawoma.admin.JublawomaAdminSupport;
+import ch.oliumbi.platform.shared.studio.StudioSupport;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -18,9 +18,9 @@ public final class MemberModels {
             @NotNull Boolean leadership) {
 
         public MemberInput {
-            name = JublawomaAdminSupport.trim(name);
-            imageId = JublawomaAdminSupport.trim(imageId);
-            groupName = JublawomaAdminSupport.trim(groupName);
+            name = StudioSupport.trim(name);
+            imageId = StudioSupport.trim(imageId);
+            groupName = StudioSupport.trim(groupName);
         }
     }
 
@@ -29,7 +29,7 @@ public final class MemberModels {
             @NotBlank @Size(max = 64) String updatedAt) {
 
         public MemberUpdate {
-            updatedAt = JublawomaAdminSupport.trim(updatedAt);
+            updatedAt = StudioSupport.trim(updatedAt);
         }
     }
 

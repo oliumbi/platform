@@ -18,6 +18,11 @@ public class ShowcaseImageId implements Serializable {
     protected ShowcaseImageId() {
     }
 
+    public ShowcaseImageId(UUID showcaseId, UUID imageId) {
+        this.showcaseId = showcaseId;
+        this.imageId = imageId;
+    }
+
     public UUID getShowcaseId() {
         return showcaseId;
     }

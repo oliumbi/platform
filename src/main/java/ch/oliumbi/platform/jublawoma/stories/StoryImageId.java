@@ -18,6 +18,11 @@ public class StoryImageId implements Serializable {
     protected StoryImageId() {
     }
 
+    public StoryImageId(UUID storyId, UUID imageId) {
+        this.storyId = storyId;
+        this.imageId = imageId;
+    }
+
     public UUID getStoryId() {
         return storyId;
     }

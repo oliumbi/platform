@@ -1,6 +1,6 @@
 package ch.oliumbi.platform.jublawoma.events;
 
-import ch.oliumbi.platform.jublawoma.admin.JublawomaAdminSupport;
+import ch.oliumbi.platform.shared.studio.StudioSupport;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -21,12 +21,12 @@ public final class EventModels {
             @NotBlank @Pattern(regexp = "^\\d{4}-\\d{2}-\\d{2}$") String endsOn) {
 
         public EventInput {
-            name = JublawomaAdminSupport.trim(name);
-            description = JublawomaAdminSupport.trim(description);
-            location = JublawomaAdminSupport.trim(location);
-            imageId = JublawomaAdminSupport.trim(imageId);
-            startsOn = JublawomaAdminSupport.trim(startsOn);
-            endsOn = JublawomaAdminSupport.trim(endsOn);
+            name = StudioSupport.trim(name);
+            description = StudioSupport.trim(description);
+            location = StudioSupport.trim(location);
+            imageId = StudioSupport.trim(imageId);
+            startsOn = StudioSupport.trim(startsOn);
+            endsOn = StudioSupport.trim(endsOn);
         }
     }
 
@@ -35,7 +35,7 @@ public final class EventModels {
             @NotBlank @Size(max = 64) String updatedAt) {
 
         public EventUpdate {
-            updatedAt = JublawomaAdminSupport.trim(updatedAt);
+            updatedAt = StudioSupport.trim(updatedAt);
         }
     }
 

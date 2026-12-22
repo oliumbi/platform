@@ -1,6 +1,7 @@
 package ch.oliumbi.platform.identity.api;
 
 import ch.oliumbi.platform.shared.web.ApiException;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -24,6 +25,21 @@ public class IdentityAuthorization {
         if (actor.permissions() == null || !actor.permissions().contains(ADMIN_PERMISSION)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "auth.forbidden",
                     "Missing required permission: " + ADMIN_PERMISSION);
+        }
+        return actor;
+    }
+
+    /**
+     * Studio authorization for a site manager or the cross-site Studio admin.
+     */
+    public ActorResponse requireManager(String authorization, String site) {
+        var actor = requireActor(authorization);
+        var normalizedSite = site == null ? "" : site.trim();
+        var sitePermission = normalizedSite + ".manage";
+        var permissions = actor.permissions() == null ? List.<String>of() : actor.permissions();
+        if (!permissions.contains(ADMIN_PERMISSION) && !permissions.contains(sitePermission)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "auth.forbidden",
+                    "Missing required permission: " + sitePermission + " or " + ADMIN_PERMISSION);
         }
         return actor;
     }

@@ -4,7 +4,10 @@ import ch.oliumbi.platform.assets.api.AssetsService;
 import ch.oliumbi.platform.assets.api.ImageSummary;
 import ch.oliumbi.platform.shared.web.ApiException;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
@@ -46,36 +49,14 @@ public class StoriesService {
     public StoryDetail detail(String slug) {
         var story = stories.findBySlugAndPublishedTrueAndPublishedOnLessThanEqual(slug, LocalDate.now())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "resource.not_found", "Story not found"));
-
-        // One gallery entry per image and the first row wins; the primary key
-        // already prevents duplicates, but the read stays defensive like the
-        // public story reference.
-        var descriptions = new LinkedHashMap<UUID, String>();
-        for (var attached : storyImages.findByIdStoryIdOrderByCreatedAtAscIdImageIdAsc(story.getId())) {
-            descriptions.putIfAbsent(attached.getId().getImageId(), attached.getDescription());
-        }
-
-        var candidateIds = new java.util.ArrayList<UUID>(descriptions.keySet());
-        if (story.getImageId() != null) {
-            candidateIds.add(story.getImageId());
-        }
-        var publicImages = assets.publicImages(candidateIds);
-
-        // Cover alt comes from the canonical public image; gallery alt comes
-        // from the story's own description. Non-public images are hidden.
-        var cover = assets.find(publicImages, story.getImageId());
-        var gallery = descriptions.entrySet().stream()
-                .filter(entry -> publicImages.containsKey(entry.getKey()))
-                .map(entry -> new ImageSummary(entry.getKey().toString(), entry.getValue()))
-                .toList();
-        if (cover == null && !gallery.isEmpty()) {
-            cover = gallery.getFirst();
-        }
+        var descriptions = galleryDescriptions(story.getId());
+        var publicImages = assets.publicImages(candidateImageIds(story, descriptions));
+        var gallery = gallery(descriptions, publicImages);
+        var cover = coverImage(story, publicImages, gallery);
         var coverId = cover == null ? null : cover.id();
         var remainingGallery = gallery.stream()
                 .filter(image -> !image.id().equals(coverId))
                 .toList();
-
         return new StoryDetail(
                 story.getId().toString(),
                 story.getSlug(),
@@ -86,6 +67,45 @@ public class StoriesService {
                 story.getBody(),
                 story.getAuthor(),
                 remainingGallery);
+    }
+
+    private LinkedHashMap<UUID, String> galleryDescriptions(UUID storyId) {
+        // One gallery entry per image and the first row wins; the primary key
+        // already prevents duplicates, but the read stays defensive like the
+        // public story reference.
+        var descriptions = new LinkedHashMap<UUID, String>();
+        for (var attached : storyImages.findByIdStoryIdOrderByCreatedAtAscIdImageIdAsc(storyId)) {
+            descriptions.putIfAbsent(attached.getId().getImageId(), attached.getDescription());
+        }
+        return descriptions;
+    }
+
+    private static List<UUID> candidateImageIds(StoryEntity story, Map<UUID, String> descriptions) {
+        var candidateIds = new ArrayList<UUID>(descriptions.keySet());
+        if (story.getImageId() != null) {
+            candidateIds.add(story.getImageId());
+        }
+        return candidateIds;
+    }
+
+    private static List<ImageSummary> gallery(Map<UUID, String> descriptions,
+                                              Map<UUID, ImageSummary> publicImages) {
+        // Cover alt comes from the canonical public image; gallery alt comes
+        // from the story's own description. Non-public images are hidden.
+        return descriptions.entrySet().stream()
+                .filter(entry -> publicImages.containsKey(entry.getKey()))
+                .map(entry -> new ImageSummary(entry.getKey().toString(), entry.getValue()))
+                .toList();
+    }
+
+    private ImageSummary coverImage(StoryEntity story,
+                                    Map<UUID, ImageSummary> publicImages,
+                                    List<ImageSummary> gallery) {
+        var cover = assets.find(publicImages, story.getImageId());
+        if (cover == null && !gallery.isEmpty()) {
+            return gallery.getFirst();
+        }
+        return cover;
     }
 
     private static StorySummary summary(StoryEntity story, ImageSummary image) {

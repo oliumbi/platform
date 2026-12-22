@@ -23,3 +23,6 @@ Accepted direction for this repo. Detailed migration ADRs live in `../apps/asses
 - Database migrations are owned in `src/main/resources/db/migration` (Flyway default) from the copied baseline.
 - Walking-skeleton read models return image metadata `{ id, alt }` from the `assets` module; public URL construction remains a web/asset contract decision.
 - Documentation folder is mandatory for every project (decisions, design, features, operations).
+- Studio is the product name for the authenticated administration surface: Studio endpoints live under `/api/v1/studio/...`, controllers are named `*StudioController` and live in their domain feature package; public controllers are named `*Controller` in the same feature package.
+- Cross-cutting Studio validation/paging/formatting helpers live in `shared.studio.StudioSupport`; Studio authorization uses `identity.api.IdentityAuthorization.requireManager(authorization, site)`.
+- Standard CRUD uses Spring Data JPA/Hibernate entities and repositories; `JdbcTemplate` is reserved for aggregate/read-model, locking, bulk cleanup and other special queries with a nearby rationale comment.

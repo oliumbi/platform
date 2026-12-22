@@ -7,7 +7,7 @@ public final class DonationCommitmentModels {
     private DonationCommitmentModels() {
     }
 
-    @Schema(name = "JublawomaAdminDonationCommitmentResponse")
+    @Schema(name = "JublawomaStudioDonationCommitmentResponse")
     public record DonationCommitmentResponse(
             String id,
             String donationId,

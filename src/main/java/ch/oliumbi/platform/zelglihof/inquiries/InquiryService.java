@@ -17,6 +17,8 @@ public class InquiryService {
     private static final String NOTIFICATION_EVENT = "zelglihof.inquiry";
     private static final String NOTIFICATION_ENTITY = "inquiry";
 
+    // The Studio CRUD path uses InquiryRepository; this JdbcTemplate stays
+    // only for the ON CONFLICT (submission_id) idempotent insert.
     private final JdbcTemplate jdbc;
     private final NotificationsService notifications;
     private final InquiryEmails emails;

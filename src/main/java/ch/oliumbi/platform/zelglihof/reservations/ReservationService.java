@@ -27,6 +27,8 @@ public class ReservationService {
     private final ProductRepository products;
     private final ProductVariantRepository variants;
     private final ProductReservationRepository reservations;
+    // JdbcTemplate stays only for the ON CONFLICT (submission_id) reservation
+    // insert and the conditional stock decrement in this public write path.
     private final JdbcTemplate jdbc;
     private final NotificationsService notifications;
     private final QueueService queue;

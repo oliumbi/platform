@@ -5,29 +5,31 @@
 Base package `ch.oliumbi.platform`; direct subpackages are modules, each split into meaningful subpackages (no flat module packages):
 
 - `shared.web` - request ID filter, error envelope, API exception handling (named interface `web`).
-- `identity` - `api` public contract: accounts/permissions/sessions (`AccountService`, `PermissionService`, `SessionService`, `IdentityAuthorization`, `AuditRecorder`, `ActorResponse`, DTOs); `web` controllers; `data` entities/repositories; `security` BCrypt/token/password policy; `domain` input normalization; `config`.
-- `assets` - `api` public contract (`AssetsService`, `ImageSummary`, asset DTOs); `web` controllers/content response; `service` document/slot/deletion/usage services; `image` image processing/decoding/sizing; `storage` local blob storage, path safety and orphan cleanup; `data` entities/repositories; `config`.
-- `messaging` - `api` public queue/template/email contract (`QueueService`, `TemplateService`, `EmailMessage`); `web` history controller; `service` history/detail service; `config`, `data`, `delivery`, `domain`, `intake`, `metrics`, `processing`.
-- `notifications` - `api` public dispatch contract (`NotificationsService`, `NotificationContent`, `NotificationRecipient`, DTOs); `data` entity/repository; `web` controller.
-- `analytics` - `api` request DTO, `service` traffic/view logic, `web` controller.
-- `studio` - `api` audit DTO, `audit` service implementing `identity.api.AuditRecorder` (failure-swallowing, `REQUIRES_NEW`), `web` audit controller.
-- `maintenance` - `config` retention properties/configuration, `retention` service/scheduler/result.
-- `jublawoma` - feature packages `admin`, `events`, `home`, `promotions`, `members`, `stories`, `donations`.
-- `unclet` - feature packages `admin`, `showcases`, `reviews`, `inquiries`, `service`, `web`.
-- `zelglihof` - feature packages `admin`, `publicread`, `products`, `articles`, `promotions`, `reservations`, `inquiries`, `newsletter/subscriber`, `newsletter/campaign`.
+- `shared.studio` - shared Studio paging/sort/parsing/validation helpers and archive request (named interface `studio`).
+- `identity` - `api` public contract: accounts/permissions/sessions (`AccountService`, `PermissionService`, `SessionService`, `IdentityAuthorization`, `AuditRecorder`, `ActorResponse`, DTOs); `web` controllers (`ProfileController`, `SessionController`, `StudioAccountController`, `StudioPermissionController`); `data` entities/repositories; `security` BCrypt/token/password policy; `domain` input normalization; `config`.
+- `assets` - `api` public contract (`AssetsService`, `ImageSummary`, asset DTOs); `web` split public/Studio controllers (`Public*Controller`, `Studio*Controller`) and content response; `service` document/slot/deletion/usage services; `image` image processing/decoding/sizing; `storage` local blob storage, path safety and orphan cleanup; `data` entities/repositories; `config`.
+- `messaging` - `api` public queue/template/email contract (`QueueService`, `TemplateService`, `EmailMessage`); `web` `StudioMessageController`; `service` history/detail service; `config`, `data`, `delivery`, `domain`, `intake`, `metrics`, `processing`.
+- `notifications` - `api` public dispatch contract (`NotificationsService`, `NotificationContent`, `NotificationRecipient`, DTOs); `data` entities/repositories incl. JPA account preferences; `service` preference/access services; `web` `AccountNotificationsController`.
+- `analytics` - `api` request DTO, `service` traffic/view logic (aggregate SQL read model), `web` `PublicAnalyticsController` + `StudioTrafficController`.
+- `studio` - `api` audit DTO, `audit` JPA-backed append-only audit service implementing `identity.api.AuditRecorder` (failure-swallowing, `REQUIRES_NEW`), `web` `StudioAuditController`.
+- `maintenance` - `config` retention properties/configuration, `retention` service/repository/scheduler/result (bulk cleanup SQL).
+- `jublawoma` - feature packages `events`, `home`, `promotions`, `members`, `stories`, `donations`; public `*Controller` and domain `*StudioController`/`*StudioService` classes are co-located per feature; standard Studio CRUD uses JPA, public aggregate/submission flows keep documented special SQL.
+- `unclet` - feature packages `showcases`, `reviews`, `inquiries`, `service`; public/Studio controllers and JPA Studio services per feature; public submission idempotency keeps documented `ON CONFLICT` SQL.
+- `zelglihof` - feature packages `publicread`, `products`, `articles`, `promotions`, `reservations`, `inquiries`, `newsletter/subscriber`, `newsletter/campaign`; Studio CRUD uses JPA; campaign/subscriber locking/consent/delivery and public read models keep documented special SQL.
 
-Rules: no cross-module repository/table access; cross-module imports only through named-interface `api` packages (`identity.api`, `assets.api`, `messaging.api`, `notifications.api`, `shared.web`); Spring Modulith verification runs in tests.
+Rules: no cross-module repository/table access; cross-module imports only through named-interface packages (`identity.api`, `assets.api`, `messaging.api`, `notifications.api`, `shared.web`, `shared.studio`); Spring Modulith verification runs in tests. Studio endpoints live under `/api/v1/studio/...`, public endpoints under `/api/v1/public/...`.
 
 ## Persistence and schema
 
 - PostgreSQL; Flyway migrations in `src/main/resources/db/migration` (V001-V017 baseline copied from `apps`).
-- JPA/Hibernate with `ddl-auto: validate`; entities map to existing schema; Flyway is the schema source of truth.
+- JPA/Hibernate with `ddl-auto: validate`; entities map to existing schema; Flyway is the schema source of truth. Standard Studio CRUD and preferences use Spring Data JPA repositories with pessimistic locks and optimistic `updatedAt` checks; `JdbcTemplate` is reserved for aggregate/read-model queries, `ON CONFLICT` idempotency, stock/donation locks, bulk retention cleanup and cross-module usage reads, each with a nearby rationale comment.
 - Runtime/migration role separation is planned; current local/test config uses a single Postgres URL/user.
 - Schema is frozen through the web/platform split.
 
 ## API and errors
 
 - Base path `/api/v1`; code-first OpenAPI via springdoc (`/v3/api-docs`, Swagger UI `/docs`); checked-in spec `openapi/openapi-v1.json`; generated web client types.
+- Studio endpoints live under `/api/v1/studio/...` with `*StudioController` classes; public endpoints under `/api/v1/public/...` with `*Controller` classes; self-service account endpoints under `/api/v1/account/...`.
 - Read models are use-case oriented; e.g. `GET /api/v1/public/jublawoma/events?page=0`, `GET /api/v1/public/jublawoma/home`.
 - Error envelope: `{ error: { code, message, requestId, fields[], details } }`; stable codes include `auth.unauthorized`, `auth.forbidden`, `validation.failed`, `identity.not_found`, `identity.conflict`, `resource.not_found`, `resource.conflict`, `conflict.stale`, `asset.in_use`, `internal.unexpected`.
 - Request ID filter sets/returns `X-Request-Id` and request attribute.

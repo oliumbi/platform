@@ -24,6 +24,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Public form intake for Uncle-T. JdbcTemplate stays here because the writes
+ * depend on PostgreSQL {@code ON CONFLICT DO NOTHING} for race-safe idempotency
+ * inside the same transaction as the notification enqueue.
+ */
 @Service
 public class UncletSubmissionService {
 
@@ -44,58 +49,22 @@ public class UncletSubmissionService {
 
     @Transactional
     public InquirySubmissionResponse submitInquiry(InquirySubmissionRequest request) {
-        var date = validateDate(request.date());
+        var date = validateDate(request.date(), LocalDate.now());
         var reference = referenceFor(request.submissionId());
-        if (request.website() != null && !request.website().isBlank()) {
-            return new InquirySubmissionResponse("accepted", reference);
+        if (isHoneypot(request.website()) || inquiryExists(request.submissionId())) {
+            return acceptedInquiry(reference);
         }
-        var existing = jdbc.query("select id from unclet.inquiry where submission_id = ?",
-                (resultSet, row) -> resultSet.getObject("id", UUID.class), request.submissionId());
-        if (!existing.isEmpty()) {
-            return new InquirySubmissionResponse("accepted", reference);
-        }
-
         var inquiryId = UUID.randomUUID();
-        var now = OffsetDateTime.now();
-        var inserted = jdbc.update("""
-                INSERT INTO unclet.inquiry (id, status, name, email, phone, event_on, location, guest_count, note, submission_id, created_at, updated_at)
-                VALUES (?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT (submission_id) DO NOTHING
-                """, inquiryId, request.name().trim(), request.email().trim().toLowerCase(), request.phone().trim(),
-                date, blankToNull(request.location()), request.guests(), blankToNull(request.note()),
-                request.submissionId(), now, now);
-        if (inserted == 0) {
-            return new InquirySubmissionResponse("accepted", reference);
+        if (!insertInquiry(request, date, inquiryId)) {
+            return acceptedInquiry(reference);
         }
-
-        var inbox = env("UNCLET_REQUESTS_EMAIL", "info@uncle-t.ch");
-        var sender = env("MESSAGING_SENDER_EMAIL", inbox);
-        var values = Map.<String, Object>of(
-                "name", request.name().trim(),
-                "email", request.email().trim(),
-                "phone", request.phone().trim(),
-                "date", request.date() == null ? "" : request.date(),
-                "location", blankToEmpty(request.location()),
-                "guests", request.guests(),
-                "note", blankToEmpty(request.note()),
-                "reference", reference);
-        var notificationText = templates.render("unclet.inquiry.notification@v1", values);
-        notifications.dispatch(
-                new NotificationContent("unclet.inquiry", "unclet", "inquiry", inquiryId, "Neue Eventanfrage", notificationText),
-                recipient -> new EmailMessage(
-                        "unclet", sender, recipient.email(), blankToNull(request.email()),
-                        "Neue Eventanfrage", notificationText, html(notificationText), "default", null));
-
-        var confirmationText = templates.render("unclet.inquiry.confirmation@v1", values);
-        queue.enqueue(new EmailMessage(
-                "unclet", sender, request.email().trim(), inbox,
-                "Deine Anfrage bei Uncle-T", confirmationText, html(confirmationText), "default", null));
-        return new InquirySubmissionResponse("accepted", reference);
+        notifyInquiry(request, inquiryId, reference);
+        return acceptedInquiry(reference);
     }
 
     @Transactional
     public ReviewSubmissionResponse submitReview(ReviewSubmissionRequest request) {
-        if (request.website() != null && !request.website().isBlank()) {
+        if (isHoneypot(request.website())) {
             return new ReviewSubmissionResponse("accepted");
         }
         var now = OffsetDateTime.now();
@@ -108,13 +77,67 @@ public class UncletSubmissionService {
         return new ReviewSubmissionResponse("accepted");
     }
 
-    private static LocalDate validateDate(String date) {
+    private boolean inquiryExists(UUID submissionId) {
+        return !jdbc.query("select id from unclet.inquiry where submission_id = ?",
+                (resultSet, row) -> resultSet.getObject("id", UUID.class), submissionId).isEmpty();
+    }
+
+    private boolean insertInquiry(InquirySubmissionRequest request, LocalDate date, UUID inquiryId) {
+        var now = OffsetDateTime.now();
+        var inserted = jdbc.update("""
+                INSERT INTO unclet.inquiry (id, status, name, email, phone, event_on, location, guest_count, note, submission_id, created_at, updated_at)
+                VALUES (?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (submission_id) DO NOTHING
+                """, inquiryId, request.name().trim(), request.email().trim().toLowerCase(), request.phone().trim(),
+                date, blankToNull(request.location()), request.guests(), blankToNull(request.note()),
+                request.submissionId(), now, now);
+        return inserted != 0;
+    }
+
+    private void notifyInquiry(InquirySubmissionRequest request, UUID inquiryId, String reference) {
+        var inbox = env("UNCLET_REQUESTS_EMAIL", "info@uncle-t.ch");
+        var sender = env("MESSAGING_SENDER_EMAIL", inbox);
+        var values = inquiryValues(request, reference);
+        var notificationText = templates.render("unclet.inquiry.notification@v1", values);
+        notifications.dispatch(
+                new NotificationContent("unclet.inquiry", "unclet", "inquiry", inquiryId,
+                        "Neue Eventanfrage", notificationText),
+                recipient -> new EmailMessage(
+                        "unclet", sender, recipient.email(), blankToNull(request.email()),
+                        "Neue Eventanfrage", notificationText, html(notificationText), "default", null));
+        var confirmationText = templates.render("unclet.inquiry.confirmation@v1", values);
+        queue.enqueue(new EmailMessage(
+                "unclet", sender, request.email().trim(), inbox,
+                "Deine Anfrage bei Uncle-T", confirmationText, html(confirmationText), "default", null));
+    }
+
+    private static InquirySubmissionResponse acceptedInquiry(String reference) {
+        return new InquirySubmissionResponse("accepted", reference);
+    }
+
+    static boolean isHoneypot(String website) {
+        return website != null && !website.isBlank();
+    }
+
+    static Map<String, Object> inquiryValues(InquirySubmissionRequest request, String reference) {
+        return Map.of(
+                "name", request.name().trim(),
+                "email", request.email().trim(),
+                "phone", request.phone().trim(),
+                "date", request.date() == null ? "" : request.date(),
+                "location", blankToEmpty(request.location()),
+                "guests", request.guests(),
+                "note", blankToEmpty(request.note()),
+                "reference", reference);
+    }
+
+    static LocalDate validateDate(String date, LocalDate today) {
         if (date == null || date.isBlank()) {
             return null;
         }
         try {
             var parsed = LocalDate.parse(date);
-            if (parsed.isBefore(LocalDate.now())) {
+            if (parsed.isBefore(today)) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "validation.failed", "Date must not be in the past");
             }
             return parsed;

@@ -1,6 +1,7 @@
 package ch.oliumbi.platform.zelglihof.newsletter.campaign;
 
 import ch.oliumbi.platform.messaging.api.QueueService;
+import ch.oliumbi.platform.shared.studio.StudioSupport;
 import ch.oliumbi.platform.shared.web.ApiException;
 import ch.oliumbi.platform.zelglihof.newsletter.subscriber.NewsletterEmails;
 import ch.oliumbi.platform.zelglihof.publicread.PageResponse;
@@ -33,20 +34,34 @@ public class CampaignService {
 
     @Transactional(readOnly = true)
     public PageResponse<CampaignResponse> list(int page, int size, String search, String status) {
-        if (page < 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "validation.failed", "page must not be negative");
-        }
-        if (size < 1 || size > 100) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "validation.failed", "size must be between 1 and 100");
-        }
-        var normalizedStatus = status == null || status.isBlank() ? null : status.trim().toLowerCase(Locale.ROOT);
-        if (normalizedStatus != null && !"draft".equals(normalizedStatus) && !"queued".equals(normalizedStatus)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "validation.failed", "status is invalid");
-        }
-        var rows = campaigns.list(page, size, size + 1, search, normalizedStatus);
+        validatePage(page);
+        validateSize(size);
+        var normalizedStatus = normalizeStatus(status);
+        var searchValue = StudioSupport.search(search);
+        var rows = campaigns.list(page, size, size + 1, searchValue, normalizedStatus);
         var nextPage = rows.size() > size ? page + 1 : null;
         var items = rows.subList(0, Math.min(rows.size(), size));
         return new PageResponse<>(items.stream().map(CampaignResponse::from).toList(), nextPage);
+    }
+
+    private static void validatePage(int page) {
+        if (page < 0) {
+            throw validation("page must not be negative");
+        }
+    }
+
+    private static void validateSize(int size) {
+        if (size < 1 || size > StudioSupport.MAX_PAGE_SIZE) {
+            throw validation("size must be between 1 and " + StudioSupport.MAX_PAGE_SIZE);
+        }
+    }
+
+    private static String normalizeStatus(String status) {
+        var normalized = status == null || status.isBlank() ? null : status.trim().toLowerCase(Locale.ROOT);
+        if (normalized != null && !"draft".equals(normalized) && !"queued".equals(normalized)) {
+            throw validation("status is invalid");
+        }
+        return normalized;
     }
 
     @Transactional(readOnly = true)
@@ -147,11 +162,8 @@ public class CampaignService {
             throw notFound();
         }
         var summary = campaigns.deliveryCounts(id);
-        List<FailedMessageResponse> failedMessages = campaigns.failedMessages(id, 20).stream()
-                .map(CampaignService::failedMessage)
-                .toList();
-        var total = Math.max(campaign.recipientCount(),
-                summary.sent() + summary.failed() + summary.pending() + summary.processing());
+        var failedMessages = failedMessages(id);
+        var total = Math.max(campaign.recipientCount(), summary.total());
         var pending = Math.max(0, total - summary.sent() - summary.failed());
         return new CampaignDeliveryResponse(
                 total,
@@ -160,6 +172,12 @@ public class CampaignService {
                 pending,
                 failedMessages,
                 canViewMessages);
+    }
+
+    private List<FailedMessageResponse> failedMessages(UUID id) {
+        return campaigns.failedMessages(id, 20).stream()
+                .map(CampaignService::failedMessage)
+                .toList();
     }
 
     private int queueRecipients(CampaignRepository.CampaignRow campaign) {
@@ -197,5 +215,9 @@ public class CampaignService {
 
     private static ApiException notFound() {
         return new ApiException(HttpStatus.NOT_FOUND, "resource.not_found", "Campaign not found");
+    }
+
+    private static ApiException validation(String message) {
+        return new ApiException(HttpStatus.BAD_REQUEST, "validation.failed", message);
     }
 }

@@ -1,6 +1,6 @@
 package ch.oliumbi.platform.jublawoma.donations;
 
-import ch.oliumbi.platform.jublawoma.admin.JublawomaAdminSupport;
+import ch.oliumbi.platform.shared.studio.StudioSupport;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -19,11 +19,11 @@ public final class DonationModels {
             @NotBlank @Size(max = 64) String endsAt) {
 
         public DonationInput {
-            title = JublawomaAdminSupport.trim(title);
-            description = JublawomaAdminSupport.trim(description);
-            contact = JublawomaAdminSupport.trim(contact);
-            startsAt = JublawomaAdminSupport.trim(startsAt);
-            endsAt = JublawomaAdminSupport.trim(endsAt);
+            title = StudioSupport.trim(title);
+            description = StudioSupport.trim(description);
+            contact = StudioSupport.trim(contact);
+            startsAt = StudioSupport.trim(startsAt);
+            endsAt = StudioSupport.trim(endsAt);
         }
     }
 
@@ -32,7 +32,7 @@ public final class DonationModels {
             @NotBlank @Size(max = 64) String updatedAt) {
 
         public DonationUpdate {
-            updatedAt = JublawomaAdminSupport.trim(updatedAt);
+            updatedAt = StudioSupport.trim(updatedAt);
         }
     }
 

@@ -1,6 +1,6 @@
 package ch.oliumbi.platform.jublawoma.stories;
 
-import ch.oliumbi.platform.jublawoma.admin.JublawomaAdminSupport;
+import ch.oliumbi.platform.shared.studio.StudioSupport;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -17,9 +17,9 @@ public final class StoryImageModels {
             @NotBlank @Size(max = 240) String description) {
 
         public StoryImageInput {
-            storyId = JublawomaAdminSupport.trim(storyId);
-            imageId = JublawomaAdminSupport.trim(imageId);
-            description = JublawomaAdminSupport.trim(description);
+            storyId = StudioSupport.trim(storyId);
+            imageId = StudioSupport.trim(imageId);
+            description = StudioSupport.trim(description);
         }
     }
 
@@ -28,7 +28,7 @@ public final class StoryImageModels {
             @NotBlank @Size(max = 64) String updatedAt) {
 
         public StoryImageUpdate {
-            updatedAt = JublawomaAdminSupport.trim(updatedAt);
+            updatedAt = StudioSupport.trim(updatedAt);
         }
     }
 

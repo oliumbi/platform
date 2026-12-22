@@ -4,12 +4,14 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.time.OffsetDateTime;
 import java.util.UUID;
+import org.springframework.data.domain.Persistable;
 
 @Entity
 @Table(name = "promotion", schema = "jublawoma")
-public class PromotionEntity {
+public class PromotionEntity implements Persistable<UUID> {
 
     @Id
     private UUID id;
@@ -38,7 +40,52 @@ public class PromotionEntity {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
+    @Transient
+    private boolean newEntity;
+
     protected PromotionEntity() {
+    }
+
+    public PromotionEntity(UUID id,
+                           String title,
+                           String description,
+                           String link,
+                           UUID imageId,
+                           OffsetDateTime startsAt,
+                           OffsetDateTime endsAt,
+                           OffsetDateTime createdAt,
+                           OffsetDateTime updatedAt) {
+        this.id = id;
+        this.title = title;
+        this.description = description;
+        this.link = link;
+        this.imageId = imageId;
+        this.startsAt = startsAt;
+        this.endsAt = endsAt;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+        this.newEntity = true;
+    }
+
+    @Override
+    public boolean isNew() {
+        return newEntity;
+    }
+
+    public void update(String title,
+                       String description,
+                       String link,
+                       UUID imageId,
+                       OffsetDateTime startsAt,
+                       OffsetDateTime endsAt,
+                       OffsetDateTime updatedAt) {
+        this.title = title;
+        this.description = description;
+        this.link = link;
+        this.imageId = imageId;
+        this.startsAt = startsAt;
+        this.endsAt = endsAt;
+        this.updatedAt = updatedAt;
     }
 
     public UUID getId() {
@@ -71,5 +118,9 @@ public class PromotionEntity {
 
     public OffsetDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public OffsetDateTime getUpdatedAt() {
+        return updatedAt;
     }
 }
