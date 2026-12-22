@@ -1,7 +1,6 @@
 package ch.oliumbi.platform.messaging.data;
 
 import ch.oliumbi.platform.messaging.domain.FailureDetail;
-
 import java.time.Instant;
 import java.util.Locale;
 

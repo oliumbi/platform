@@ -1,5 +1,6 @@
 package ch.oliumbi.platform.messaging;
 
+import ch.oliumbi.platform.messaging.api.EmailMessage;
 import ch.oliumbi.platform.messaging.data.MessageAttemptEntity;
 import ch.oliumbi.platform.messaging.data.MessageAttemptRepository;
 import ch.oliumbi.platform.messaging.data.MessageAttemptResponse;
@@ -7,22 +8,22 @@ import ch.oliumbi.platform.messaging.data.MessageDetailResponse;
 import ch.oliumbi.platform.messaging.data.MessageEntity;
 import ch.oliumbi.platform.messaging.data.MessageRepository;
 import ch.oliumbi.platform.messaging.data.MessageResponse;
+import ch.oliumbi.platform.messaging.data.QueueMessageEntity;
 import ch.oliumbi.platform.messaging.domain.AttemptOutcome;
 import ch.oliumbi.platform.messaging.domain.DeliveryState;
 import ch.oliumbi.platform.messaging.domain.FailureDetail;
 import ch.oliumbi.platform.messaging.domain.MessageStatus;
+import ch.oliumbi.platform.messaging.service.MessageService;
 import ch.oliumbi.platform.shared.web.ApiException;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
-
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;

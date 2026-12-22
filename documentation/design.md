@@ -2,21 +2,21 @@
 
 ## Modules (Spring Modulith)
 
-Base package `ch.oliumbi.platform`; direct subpackages are modules:
+Base package `ch.oliumbi.platform`; direct subpackages are modules, each split into meaningful subpackages (no flat module packages):
 
-- `shared` - request ID filter, error envelope, API exception handling.
-- `identity` - accounts/permissions/sessions (`AccountEntity`, `AccountPermissionEntity`, `AccountSessionEntity`, repositories, `PasswordService`, `TokenService`, `SessionService`, `SessionController`, account/permission controllers/services, password validator). Platform-issued opaque tokens, BCrypt login, permission lookup on validation, admin account management, self-service profile/password and the `AuditRecorder` port.
-- `assets` - full image/document asset slice: image processing/variants/storage, documents, public content/meta routes, admin upload/visibility/alt/usage/delete, Jublawoma document slots and restrictive deletion guards; image usage queries read site tables via a contained service until cross-module usage APIs exist.
-- `messaging` - queue intake, versioned template rendering, full delivery worker/claim/lease/retry/attempt state machine, per-mailbox SMTP transports (`default`, `zelglihof-newsletter`), message history/detail/summary API and Prometheus metrics. Default worker initial delay 30s to avoid background delivery during tests; configure `messaging.worker.initial-delay-ms` as needed.
-- `notifications` - recipient resolution from `studio.notification_recipient`, notification inbox inserts/read state/preferences API and email queue dispatch.
-- `analytics` - anonymous view counter upsert and traffic summary queries.
-- `studio` - append-only audit event service implementing `identity.AuditRecorder` (failure-swallowing, `REQUIRES_NEW`) and admin audit list API.
-- `maintenance` - platform-owned retention job (`RetentionService`, configurable `RetentionProperties`, optional scheduler).
-- `jublawoma` - public events/home/promotions/members/stories/donations reads and donation commitment submission; Studio admin CRUD with site-scoped authorization, optimistic `updatedAt` conflicts and audit writes.
-- `unclet` - public showcases/reviews reads and inquiry/review submissions; Studio admin CRUD with audit writes.
-- `zelglihof` - public product/promotion/article reads, reservation/inquiry/newsletter flows; admin subscriber/campaign flows and Studio content CRUD with audit writes; versioned template resources.
+- `shared.web` - request ID filter, error envelope, API exception handling (named interface `web`).
+- `identity` - `api` public contract: accounts/permissions/sessions (`AccountService`, `PermissionService`, `SessionService`, `IdentityAuthorization`, `AuditRecorder`, `ActorResponse`, DTOs); `web` controllers; `data` entities/repositories; `security` BCrypt/token/password policy; `domain` input normalization; `config`.
+- `assets` - `api` public contract (`AssetsService`, `ImageSummary`, asset DTOs); `web` controllers/content response; `service` document/slot/deletion/usage services; `image` image processing/decoding/sizing; `storage` local blob storage, path safety and orphan cleanup; `data` entities/repositories; `config`.
+- `messaging` - `api` public queue/template/email contract (`QueueService`, `TemplateService`, `EmailMessage`); `web` history controller; `service` history/detail service; `config`, `data`, `delivery`, `domain`, `intake`, `metrics`, `processing`.
+- `notifications` - `api` public dispatch contract (`NotificationsService`, `NotificationContent`, `NotificationRecipient`, DTOs); `data` entity/repository; `web` controller.
+- `analytics` - `api` request DTO, `service` traffic/view logic, `web` controller.
+- `studio` - `api` audit DTO, `audit` service implementing `identity.api.AuditRecorder` (failure-swallowing, `REQUIRES_NEW`), `web` audit controller.
+- `maintenance` - `config` retention properties/configuration, `retention` service/scheduler/result.
+- `jublawoma` - feature packages `admin`, `events`, `home`, `promotions`, `members`, `stories`, `donations`.
+- `unclet` - feature packages `admin`, `showcases`, `reviews`, `inquiries`, `service`, `web`.
+- `zelglihof` - feature packages `admin`, `publicread`, `products`, `articles`, `promotions`, `reservations`, `inquiries`, `newsletter/subscriber`, `newsletter/campaign`.
 
-Rules: no cross-module repository/table access; public module APIs/read models only; Spring Modulith verification runs in tests.
+Rules: no cross-module repository/table access; cross-module imports only through named-interface `api` packages (`identity.api`, `assets.api`, `messaging.api`, `notifications.api`, `shared.web`); Spring Modulith verification runs in tests.
 
 ## Persistence and schema
 

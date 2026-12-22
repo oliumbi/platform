@@ -1,11 +1,10 @@
 package ch.oliumbi.platform.messaging.config;
 
+import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.core.env.Environment;
-
-import java.time.Clock;
 
 @Configuration
 public class MessagingConfiguration {

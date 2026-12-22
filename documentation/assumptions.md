@@ -35,7 +35,8 @@ Assumptions made while starting Phase 3 autonomously; review and adjust as neede
 - Local PostgreSQL-gated tests require `PLATFORM_TEST_JDBC_URL`, `PLATFORM_TEST_DATABASE_USER`, `PLATFORM_TEST_DATABASE_PASSWORD`; without them integration suites skip locally.
 - CI sets those variables with a Postgres 18 service and fails if the integration suite is missing or skipped.
 - Local verification runs against a disposable PostgreSQL 18 container matching CI.
-- Checkstyle runs in Maven validate; Spring Modulith `ApplicationModules.verify()` runs as a test.
+- Checkstyle runs in Maven validate; Spring Modulith `ApplicationModules.verify()` runs as a test; JaCoCo generates `target/site/jacoco/index.html`.
+- Current self-review baseline: 221 tests, 90.6% line / 70.1% branch coverage; structure and remaining debt are recorded in `documentation/quality-review.md`.
 
 ## Security/operations assumptions
 

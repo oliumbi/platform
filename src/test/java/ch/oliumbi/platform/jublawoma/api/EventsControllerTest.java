@@ -1,10 +1,14 @@
 package ch.oliumbi.platform.jublawoma.api;
 
+import ch.oliumbi.platform.jublawoma.events.EventsController;
+import ch.oliumbi.platform.jublawoma.events.EventsResponse;
+import ch.oliumbi.platform.jublawoma.events.EventsService;
+import ch.oliumbi.platform.jublawoma.home.HomeResponse;
+import ch.oliumbi.platform.jublawoma.home.HomeService;
 import ch.oliumbi.platform.shared.web.ApiExceptionHandler;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-
 import static org.mockito.Mockito.mock;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;

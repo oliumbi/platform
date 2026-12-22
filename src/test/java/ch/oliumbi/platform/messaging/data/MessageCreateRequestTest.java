@@ -3,12 +3,10 @@ package ch.oliumbi.platform.messaging.data;
 import ch.oliumbi.platform.messaging.domain.DeliveryClaim;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
-import org.junit.jupiter.api.Test;
-
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
+import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class MessageCreateRequestTest {

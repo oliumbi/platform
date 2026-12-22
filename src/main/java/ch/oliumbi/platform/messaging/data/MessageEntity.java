@@ -1,6 +1,5 @@
 package ch.oliumbi.platform.messaging.data;
 
-import ch.oliumbi.platform.messaging.QueueMessageEntity;
 import ch.oliumbi.platform.messaging.domain.DeliveryClaim;
 import ch.oliumbi.platform.messaging.domain.DeliveryState;
 import ch.oliumbi.platform.messaging.domain.MessageStatus;
@@ -12,11 +11,10 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
-
 import java.time.Instant;
 import java.util.UUID;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 @Entity
 @Table(name = "message", schema = "messaging")

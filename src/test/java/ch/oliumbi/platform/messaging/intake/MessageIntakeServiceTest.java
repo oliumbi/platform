@@ -1,19 +1,17 @@
 package ch.oliumbi.platform.messaging.intake;
 
-import ch.oliumbi.platform.messaging.QueueMessageEntity;
-import ch.oliumbi.platform.messaging.QueueMessageRepository;
 import ch.oliumbi.platform.messaging.data.MessageEntity;
 import ch.oliumbi.platform.messaging.data.MessageRepository;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-
+import ch.oliumbi.platform.messaging.data.QueueMessageEntity;
+import ch.oliumbi.platform.messaging.data.QueueMessageRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.UUID;
-
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;

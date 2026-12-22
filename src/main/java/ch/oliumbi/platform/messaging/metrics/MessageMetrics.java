@@ -1,13 +1,12 @@
 package ch.oliumbi.platform.messaging.metrics;
 
-import ch.oliumbi.platform.messaging.QueueMessageRepository;
 import ch.oliumbi.platform.messaging.data.MessageRepository;
+import ch.oliumbi.platform.messaging.data.QueueMessageRepository;
 import ch.oliumbi.platform.messaging.domain.MessageStatus;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
-import org.springframework.stereotype.Component;
-
 import java.util.Locale;
+import org.springframework.stereotype.Component;
 
 /**
  * Queue gauges for Prometheus. Each value is read from the database when

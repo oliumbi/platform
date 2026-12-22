@@ -5,15 +5,13 @@ import ch.oliumbi.platform.messaging.delivery.EmailDelivery;
 import ch.oliumbi.platform.messaging.domain.DeliveryClaim;
 import ch.oliumbi.platform.messaging.domain.DeliveryResult;
 import ch.oliumbi.platform.messaging.intake.MessageIntakeService;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.springframework.scheduling.annotation.Scheduled;
-
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.scheduling.annotation.Scheduled;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;

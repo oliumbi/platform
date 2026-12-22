@@ -1,14 +1,14 @@
 package ch.oliumbi.platform.assets;
 
+import ch.oliumbi.platform.assets.api.AssetContent;
+import ch.oliumbi.platform.assets.web.ContentResponse;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.ServletWebRequest;
-
-import java.nio.file.Path;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ContentResponseTest {

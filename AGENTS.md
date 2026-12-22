@@ -12,8 +12,9 @@ This repo owns the shared platform backend/API, database/migrations, domain logi
 - No secrets in source/docs/logs; no production data in dev.
 - Follow accepted ADRs in `../apps/assessment/adrs/`: Spring Modulith modules, no generic content module, SOLID; JPA default with clear-benefit escape hatches (JdbcClient preferred over jOOQ), code-first OpenAPI, structured error contract, versioned platform-owned templates, platform-issued opaque sessions.
 - Schema is frozen during the web/platform split; no schema redesign or unapproved migration changes.
-- Module boundaries: no cross-module repository/table access; shared data via public interfaces or deliberate read models.
+- Module boundaries: no cross-module repository/table access; shared data via public interfaces or deliberate read models. Each module uses meaningful subpackages (layered for platform modules, feature-based for site modules); cross-module imports go through `*.api` `@NamedInterface` packages only (`identity.api`, `assets.api`, `messaging.api`, `notifications.api`, `shared.web`). Do not add new flat packages directly under a module.
 - Release tags use `vMAJOR.MINOR.PATCH`, never date tags.
-- Verification: `.\mvnw.cmd test` (Maven + checkstyle + Modulith verification). Report failures; do not hide skipped suites.
-- Record decisions/work/follow-ups in `documentation/`; keep decisions, design, features and operations current; no TODO/FIXME markers.
+- Verification: `.\mvnw.cmd clean test` (Maven + Checkstyle + Modulith verification + JaCoCo report). Integration suites require `PLATFORM_TEST_JDBC_URL`, `PLATFORM_TEST_DATABASE_USER`, `PLATFORM_TEST_DATABASE_PASSWORD`; CI uses PostgreSQL 18 and fails if suites skip. Report failures; do not hide skipped suites.
+- Coverage: JaCoCo report at `target/site/jacoco/index.html`; keep overall line coverage above the majority baseline and add tests for changed behavior (current review metrics in `documentation/quality-review.md`).
+- Record decisions/work/follow-ups in `documentation/`; keep decisions, design, features, operations, assumptions and the quality review current; no TODO/FIXME markers.
 - Stop and propose when a contract/security/auth decision is unresolved.

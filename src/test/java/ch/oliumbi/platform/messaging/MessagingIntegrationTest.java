@@ -1,12 +1,18 @@
 package ch.oliumbi.platform.messaging;
 
-import ch.oliumbi.platform.identity.SessionCreateRequest;
-import ch.oliumbi.platform.identity.SessionService;
+import ch.oliumbi.platform.identity.api.SessionCreateRequest;
+import ch.oliumbi.platform.identity.api.SessionService;
+import ch.oliumbi.platform.messaging.api.EmailMessage;
+import ch.oliumbi.platform.messaging.api.QueueService;
 import ch.oliumbi.platform.messaging.delivery.MailboxSenders;
 import ch.oliumbi.platform.messaging.processing.MessageWorker;
 import jakarta.mail.MessagingException;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
+import java.time.OffsetDateTime;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -24,12 +30,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-
-import java.time.OffsetDateTime;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;

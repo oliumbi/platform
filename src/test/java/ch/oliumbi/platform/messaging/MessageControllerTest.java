@@ -1,14 +1,19 @@
 package ch.oliumbi.platform.messaging;
 
-import ch.oliumbi.platform.identity.ActorResponse;
-import ch.oliumbi.platform.identity.IdentityAuthorization;
-import ch.oliumbi.platform.identity.SessionService;
+import ch.oliumbi.platform.identity.api.ActorResponse;
+import ch.oliumbi.platform.identity.api.IdentityAuthorization;
+import ch.oliumbi.platform.identity.api.SessionService;
 import ch.oliumbi.platform.messaging.data.MessageAttemptResponse;
 import ch.oliumbi.platform.messaging.data.MessageDetailResponse;
 import ch.oliumbi.platform.messaging.data.MessageResponse;
 import ch.oliumbi.platform.messaging.data.MessageSummaryResponse;
+import ch.oliumbi.platform.messaging.service.MessageService;
+import ch.oliumbi.platform.messaging.web.MessageController;
 import ch.oliumbi.platform.shared.web.ApiException;
 import ch.oliumbi.platform.shared.web.ApiExceptionHandler;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
@@ -18,11 +23,6 @@ import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
-
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;

@@ -10,18 +10,17 @@ import ch.oliumbi.platform.messaging.domain.DeliveryResult;
 import ch.oliumbi.platform.messaging.domain.DeliveryState;
 import ch.oliumbi.platform.messaging.domain.DeliveryStateMachine;
 import ch.oliumbi.platform.messaging.domain.FailureDetail;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Applies state-machine decisions and attempt history in one transaction.

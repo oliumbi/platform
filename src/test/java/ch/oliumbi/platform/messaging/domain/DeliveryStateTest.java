@@ -1,9 +1,7 @@
 package ch.oliumbi.platform.messaging.domain;
 
-import org.junit.jupiter.api.Test;
-
 import java.time.Instant;
-
+import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DeliveryStateTest {

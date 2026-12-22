@@ -1,11 +1,9 @@
 package ch.oliumbi.platform.messaging.delivery;
 
 import ch.oliumbi.platform.messaging.config.MessagingProperties;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
-
-import java.util.Map;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 

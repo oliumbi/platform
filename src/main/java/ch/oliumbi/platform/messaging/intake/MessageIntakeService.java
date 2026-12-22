@@ -1,17 +1,16 @@
 package ch.oliumbi.platform.messaging.intake;
 
-import ch.oliumbi.platform.messaging.QueueMessageRepository;
 import ch.oliumbi.platform.messaging.data.MessageEntity;
 import ch.oliumbi.platform.messaging.data.MessageRepository;
+import ch.oliumbi.platform.messaging.data.QueueMessageRepository;
 import ch.oliumbi.platform.messaging.domain.DeliveryState;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Clock;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class MessageIntakeService {

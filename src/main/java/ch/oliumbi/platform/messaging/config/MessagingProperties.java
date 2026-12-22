@@ -1,9 +1,8 @@
 package ch.oliumbi.platform.messaging.config;
 
-import org.springframework.core.env.Environment;
-
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.springframework.core.env.Environment;
 
 public record MessagingProperties(Map<String, Mailbox> mailboxes) {
 

@@ -1,20 +1,17 @@
 package ch.oliumbi.platform.messaging.processing;
 
-import ch.oliumbi.platform.messaging.EmailMessage;
-import ch.oliumbi.platform.messaging.QueueMessageEntity;
+import ch.oliumbi.platform.messaging.api.EmailMessage;
 import ch.oliumbi.platform.messaging.data.MessageAttemptEntity;
 import ch.oliumbi.platform.messaging.data.MessageAttemptRepository;
 import ch.oliumbi.platform.messaging.data.MessageEntity;
 import ch.oliumbi.platform.messaging.data.MessageRepository;
+import ch.oliumbi.platform.messaging.data.QueueMessageEntity;
 import ch.oliumbi.platform.messaging.domain.AttemptOutcome;
 import ch.oliumbi.platform.messaging.domain.DeliveryClaim;
 import ch.oliumbi.platform.messaging.domain.DeliveryResult;
 import ch.oliumbi.platform.messaging.domain.DeliveryState;
 import ch.oliumbi.platform.messaging.domain.DeliveryStateMachine;
 import ch.oliumbi.platform.messaging.domain.FailureDetail;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -24,7 +21,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;

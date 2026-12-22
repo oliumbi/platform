@@ -21,11 +21,12 @@ It does **not** own browser UI, site-specific presentation/translations, deploym
 ## Commands
 
 ```powershell
-.\mvnw.cmd test          # compile, checkstyle, Modulith verification, tests
+.\mvnw.cmd test          # compile, Checkstyle, Modulith verification, tests, JaCoCo report
+.\mvnw.cmd clean test    # same from a clean target directory
 .\mvnw.cmd spring-boot:run   # requires a migrated PostgreSQL and env vars
 ```
 
-PostgreSQL-gated integration tests run when `PLATFORM_TEST_JDBC_URL` (plus `PLATFORM_TEST_DATABASE_USER`/`PLATFORM_TEST_DATABASE_PASSWORD`) is set; otherwise they are skipped locally. CI must set the URL and fail if any suite skips.
+PostgreSQL-gated integration tests run when `PLATFORM_TEST_JDBC_URL` (plus `PLATFORM_TEST_DATABASE_USER`/`PLATFORM_TEST_DATABASE_PASSWORD`) is set; otherwise they are skipped locally. CI sets the URL and fails if any suite skips. The JaCoCo report is written to `target/site/jacoco/index.html`; the current review baseline and package structure are recorded in [documentation/quality-review.md](documentation/quality-review.md).
 
 ## Configuration
 
@@ -77,17 +78,23 @@ Flyway migrations are copied from the current `apps` baseline (`V001`–`V017`) 
 - `GET /v3/api-docs` (OpenAPI, code-first via springdoc); Swagger UI at `/docs`; checked-in spec at `openapi/openapi-v1.json`; checked-in spec at `openapi/openapi-v1.json`
 - Messaging delivery worker claims queued rows, renders/attempts SMTP delivery per mailbox, retries/leases and records attempts/history; tests mock the SMTP transport (live Mailpit verification pending).
 
-## Module structure
+## Module and package structure
 
-- `shared` - request ID, error envelope and API error handling shared infrastructure.
-- `identity` - sessions, account administration, permissions, profile/password; owns the `AuditRecorder` port.
-- `studio` - audit service implementation (`AuditService`, `REQUIRES_NEW`, failure-swallowing) and admin audit list API.
-- `assets` - image/document processing, storage, slots, public/admin endpoints, usage/delete guards and audit writes.
-- `jublawoma` - public reads/submissions plus Studio content CRUD with audit writes.
-- `unclet` - public reads/submissions plus Studio content CRUD with audit writes.
-- `zelglihof` - public flows, admin newsletter/campaigns and Studio content CRUD with audit writes.
-- `messaging`, `notifications`, `analytics`, `maintenance` - queue/delivery, inbox/preferences, traffic and retention.
-- Spring Modulith module verification runs in tests.
+Modules are direct subpackages of `ch.oliumbi.platform`; each module uses meaningful subpackages instead of a flat package.
+
+- `shared/web` - request ID, error envelope and API error handling (named interface `web`).
+- `identity` - `api` (public accounts/sessions/permissions contract + DTOs, named interface `api`), `web` (controllers), `data` (entities/repositories), `security` (password/token policy), `domain` (input normalization), `config`.
+- `assets` - `api` (public `AssetsService`/`ImageSummary` + asset DTOs, named interface `api`), `web` (controllers/content response), `service` (document/slot/deletion/usage services), `image` (processing/decoding/sizing), `storage` (local blob storage, path safety, orphan cleanup), `data` (entities/repositories), `config`.
+- `messaging` - `api` (public queue/template/email contract, named interface `api`), `web` (controller), `service` (history/detail service), `config`, `data`, `delivery`, `domain`, `intake`, `metrics`, `processing`.
+- `notifications` - `api` (public dispatch contract + response/preference DTOs, named interface `api`), `data` (entity/repository), `web` (controller).
+- `analytics` - `api`, `service`, `web`.
+- `studio` - `api`, `audit`, `web`.
+- `maintenance` - `config`, `retention`.
+- `jublawoma` - feature packages `admin`, `events`, `home`, `promotions`, `members`, `stories`, `donations`.
+- `unclet` - feature packages `admin`, `showcases`, `reviews`, `inquiries`, `service`, `web`.
+- `zelglihof` - feature packages `admin`, `publicread`, `products`, `articles`, `promotions`, `reservations`, `inquiries`, `newsletter/subscriber`, `newsletter/campaign`.
+
+Rules: no cross-module repository/table access; cross-module imports only through named-interface `api` packages (or `shared.web`); module internals stay package-private where possible; Spring Modulith verification runs in tests.
 
 ## Contracts and decisions
 

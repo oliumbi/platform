@@ -1,7 +1,8 @@
 package ch.oliumbi.platform.maintenance;
 
+import ch.oliumbi.platform.maintenance.retention.RetentionScheduler;
+import ch.oliumbi.platform.maintenance.retention.RetentionService;
 import org.junit.jupiter.api.Test;
-
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;

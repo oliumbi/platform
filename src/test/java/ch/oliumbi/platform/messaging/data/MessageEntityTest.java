@@ -1,14 +1,11 @@
 package ch.oliumbi.platform.messaging.data;
 
-import ch.oliumbi.platform.messaging.EmailMessage;
-import ch.oliumbi.platform.messaging.QueueMessageEntity;
+import ch.oliumbi.platform.messaging.api.EmailMessage;
 import ch.oliumbi.platform.messaging.domain.DeliveryState;
 import ch.oliumbi.platform.messaging.domain.MessageStatus;
-import org.junit.jupiter.api.Test;
-
 import java.time.Instant;
 import java.util.UUID;
-
+import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
