@@ -39,9 +39,13 @@ jobs:
           cache: maven
       - name: test
         run: ./mvnw -B -ntp test
-      - name: integration suite must run
+      - name: integration suites must run
         run: |
           set -eu
-          report=target/surefire-reports/ch.oliumbi.platform.jublawoma.api.EventsIntegrationTest.txt
-          test -f "$report"
-          grep -Eq 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: 0, ' "$report"
+          count=0
+          for report in target/surefire-reports/*IntegrationTest.txt; do
+            test -f "$report"
+            grep -Eq 'Tests run: [1-9][0-9]*, Failures: 0, Errors: 0, Skipped: 0, ' "$report"
+            count=$((count + 1))
+          done
+          test "$count" -ge 1
