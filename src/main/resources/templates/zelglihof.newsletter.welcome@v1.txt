@@ -1,0 +1,3 @@
+Danke für deine Anmeldung.
+
+Abmelden: {{unsubscribeUrl}}

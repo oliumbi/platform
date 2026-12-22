@@ -1,0 +1,10 @@
+Neue Hofanfrage
+
+Name: {{name}}
+E-Mail: {{email}}
+Telefon: {{phone}}
+Anliegen: {{subject}}
+Nachricht:
+{{message}}
+
+Referenz: {{reference}}

@@ -1,0 +1,4 @@
+Bitte bestätige deine Anmeldung innerhalb von 48 Stunden:
+{{confirmUrl}}
+
+Falls du dich nicht angemeldet hast, kannst du diese Nachricht ignorieren.

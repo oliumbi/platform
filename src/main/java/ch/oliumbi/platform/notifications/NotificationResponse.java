@@ -1,0 +1,31 @@
+package ch.oliumbi.platform.notifications;
+
+import java.util.List;
+
+public record NotificationResponse(
+        String id,
+        String site,
+        String event,
+        String entity,
+        String entityId,
+        String title,
+        String body,
+        String createdAt,
+        String readAt) {
+
+    static NotificationResponse from(NotificationEntity entity) {
+        return new NotificationResponse(
+                entity.getId().toString(),
+                entity.getSite(),
+                entity.getEvent(),
+                entity.getEntity(),
+                entity.getEntityId() == null ? null : entity.getEntityId().toString(),
+                entity.getTitle(),
+                entity.getBody(),
+                entity.getCreatedAt().toString(),
+                entity.getReadAt() == null ? null : entity.getReadAt().toString());
+    }
+
+    public record ListResponse(List<NotificationResponse> items) {
+    }
+}

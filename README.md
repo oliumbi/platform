@@ -55,7 +55,13 @@ Flyway migrations are copied from the current `apps` baseline (`V001`–`V017`) 
 - `POST /api/v1/public/unclet/inquiries` — idempotent public inquiry submission with honeypot, notification inbox/email and confirmation queue.
 - `POST /api/v1/public/unclet/reviews` — idempotent moderation-hidden review submission.
 - `GET /api/v1/messages`, `GET /api/v1/messages/{id}`, `GET /api/v1/messages/summary?correlationId=` — delivery history/detail/summary (session token + `studio.admin`).
+- `POST /api/v1/public/analytics/views` — anonymous page-view counter upsert; `GET /api/v1/admin/traffic?site=&days=` — zero-filled traffic summary (site manager/admin).
+- `GET /api/v1/account/notifications`, `/summary`, `POST /{id}/read`, `POST /read-all`, `GET/PUT /api/v1/account/notification-preferences` — account inbox and channel preferences (site-permission scoped).
 - `POST /api/v1/public/zelglihof/reservations` — transactional public reservation with row lock, submission idempotency, honeypot, stock decrement, notification inbox/queue emails and versioned templates.
+- `GET /api/v1/public/zelglihof/products`, `/products/{id}`, `/promotions`, `/latest`, `/latest/{slug}` — public product availability/variants, active promotions, published articles/gallery.
+- `POST /api/v1/public/zelglihof/inquiries` — contact inquiry submission with idempotency/honeypot/notification.
+- `POST /api/v1/public/zelglihof/newsletter/subscriptions`, `/confirmations/{token}`, `/unsubscribes/{token}` — subscriber confirmation/welcome/unsubscribe flows with versioned templates and newsletter mailbox.
+- Admin Zelglihof subscribers/campaigns under `/api/v1/admin/zelglihof/...`; Jublawoma/Unclet content CRUD under `/api/v1/admin/{jublawoma,unclet}/...` (session token + site manager/studio.admin).
 - `POST /api/v1/auth/sessions` — platform-issued opaque session token (`{ token, expiresAt, actor }`); TanStack holds the cookie only.
 - `GET /api/v1/auth/session` — validate Bearer token and return current actor/permissions.
 - `DELETE /api/v1/auth/session` — revoke the current session token (idempotent).

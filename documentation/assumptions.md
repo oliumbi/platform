@@ -17,13 +17,15 @@ Assumptions made while starting Phase 3 autonomously; review and adjust as neede
   - `assets`: full image/document asset slice (processing/variants/storage, documents, slots, public/admin endpoints, usage/delete guards). Image usage queries read site tables via a contained service until cross-module usage APIs exist.
   - `jublawoma`: public events, home aggregate, members, stories list read models. Story detail/gallery, donations, submissions and Studio CRUD are not yet ported. Public image URLs are constructed by web; platform returns `{ id, alt }`.
   - `unclet`: public showcases list/detail/gallery and visible reviews read models. Inquiry/review submissions and Studio CRUD are not yet ported.
-  - `zelglihof`: public reservation write slice with row lock, idempotency, honeypot, stock decrement, notification inbox/email queue and versioned reservation templates. Newsletter/campaigns/products/content/Studio CRUD are not yet ported.
-  - `messaging`: queue.message insertion, versioned template renderer and full delivery worker/intake/retry/lease/attempt state machine with per-mailbox SMTP transports and message history API. Tests use mocked JavaMailSender; live SMTP/Mailpit verification is still needed.
-  - `notifications`: recipient resolution from the `studio.notification_recipient` view, inbox inserts and email queue dispatch; preference management API is not yet ported.
+  - `zelglihof`: public reservation, product/promotion/article reads, contact inquiry, newsletter signup/confirm/unsubscribe, admin subscriber/campaign flows. Remaining Zelglihof Studio CRUD (promotions/articles/products/variants/reservations/inquiries management) is not yet ported.
+  - `messaging`: full queue intake/claim/lease/retry/attempt worker, per-mailbox SMTP transports and message history API. Tests use mocked JavaMailSender; live SMTP/Mailpit verification is still needed.
+  - `notifications`: recipient resolution/inbox inserts/email queue dispatch plus account inbox/preferences API.
+  - `analytics`: anonymous view counter and traffic summary.
   - `identity`: session create/validate/revoke plus admin account CRUD, admin password reset, permission grant/revoke, self-service profile/password, password policy and session revocation. Audit trail integration and mobile token flow are not yet ported.
-- Error vocabulary is intentionally minimal (`auth.unauthorized`, `auth.forbidden`, `validation.failed`, `identity.not_found`, `identity.conflict`, `resource.not_found`, `internal.unexpected`); full contract vocabulary/status mapping and validation metadata are pending.
-- Templates are platform-owned resources with logical `@vN` keys for reservation emails; full template registry/preview/abuse limits/outbox and notification templates are pending.
-- Messaging delivery, remaining submissions/newsletter/campaigns, analytics, cleanup jobs and Studio/reporting APIs are still legacy; the next slices must port them with parity/concurrency tests.
+  - `jublawoma`/`unclet`: public reads/submissions plus Studio/admin content CRUD. Audit event writes are not yet wired.
+- Error vocabulary is intentionally minimal (`auth.unauthorized`, `auth.forbidden`, `validation.failed`, `identity.not_found`, `identity.conflict`, `resource.not_found`, `resource.conflict`, `conflict.stale`, `asset.in_use`, `internal.unexpected`); full contract vocabulary/status mapping and validation metadata are pending.
+- Templates are platform-owned resources with logical `@vN` keys for reservation/inquiry/newsletter/campaign/donation emails; full template registry/preview/abuse limits/outbox and notification templates are pending.
+- Remaining gaps: Zelglihof Studio CRUD, Studio audit event writes, notification email templates, cleanup/retention jobs, full campaign HTML/Markdown parity, live SMTP/Mailpit verification, web extraction and infrastructure local-dev compose.
 - `web` and `infrastructure` are documentation placeholders; extraction waits until the web layer is thin and infrastructure contracts are proven.
 
 ## Verification assumptions

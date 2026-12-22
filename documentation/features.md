@@ -11,8 +11,15 @@
 - **Uncle-T public submissions** — `POST /api/v1/public/unclet/inquiries` (honeypot, submission-id replay, notification inbox/email, confirmation queue) and `POST /api/v1/public/unclet/reviews` (moderation-hidden, idempotent).
 - **Assets/documents/slots** — public image content/meta/document routes and Jublawoma document slot route; admin image/document upload, detail, content, visibility/alt, usage/delete guard and document slot assignment; image processing/variants/local storage; restrictive FK deletion errors mapped to `409 asset.in_use`.
 - **Zelglihof public reservation** — `POST /api/v1/public/zelglihof/reservations`: row-locked variant, availability/window checks, honeypot, submission-id replay, atomic stock decrement, notification inbox/email queue and versioned templates.
+- **Zelglihof public reads/inquiries/newsletter** — products/availability/variants, promotions, latest articles/detail/gallery, contact inquiry, newsletter signup/confirm/unsubscribe with resend/expiry/consent-chain behavior and versioned templates.
+- **Zelglihof admin** — subscriber list/detail/delete/confirm/unsubscribe/correct-email consent chain; campaign draft CRUD, optimistic updatedAt, send/test/delivery summary with 500-recipient bound, batching and correlation id.
+- **Jublawoma/Unclet Studio CRUD** — admin content CRUD under `/api/v1/admin/{jublawoma,unclet}/...` with pagination/search/sort, optimistic updatedAt conflict handling, validation/not-found/forbidden envelopes and image-site checks.
+- **Analytics/traffic** — anonymous view counter upsert and zero-filled traffic summary (30-day window, top routes, remaining bucket, peak/today/last7/previous) with site-scoped admin access.
+- **Notifications inbox/preferences** — account inbox list/summary/mark-read/mark-all, event preference defaults and upsert, site-permission scoping and admin management of another account's preferences.
 - **Queue/templates/notifications foundation** — `queue.message` insertion, `TemplateService` (`<project>.<domain>.<event>@v<major>` resources), notification recipient resolution/preferences/inbox insert.
 - **Messaging delivery** — queue intake/claim/lease/retry/attempt state machine, per-mailbox SMTP transports, message history/detail/summary API under `/api/v1/messages`, metrics; integration tests use mocked transport (live SMTP/Mailpit verification still needed locally).
+- **Analytics/traffic** — anonymous view counter upsert and zero-filled traffic summary (30-day window, top routes, remaining bucket, peak/today/last7/previous) with site-scoped admin access.
+- **Notifications inbox/preferences** — account inbox list/summary/mark-read/mark-all, event preference defaults and upsert, site-permission scoping and admin management of another account's preferences.
 - **Identity sessions/admin** — session create/validate/revoke; admin account CRUD/password/permissions; self-service profile/password; opaque tokens, BCrypt, password policy and session revocation.
 - **Shared API foundation** — request ID filter, structured error envelope, validation/unexpected error handler.
 - **OpenAPI** — code-first `/v3/api-docs` and Swagger UI `/docs`.
