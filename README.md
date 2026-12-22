@@ -72,6 +72,7 @@ Flyway migrations are copied from the current `apps` baseline (`V001`–`V017`) 
 - `GET /api/v1/public/assets/documents/{id}` — public document content.
 - `GET /api/v1/public/jublawoma/documents/{slot}` — stable document slot resolution/proxy.
 - Admin assets/documents/slots under `/api/v1/admin/assets/...` (session token + site manager/studio.admin).
+- `GET /api/v1/admin/audit?site=&limit=` — append-only audit trail (session token + `studio.admin`).
 - `GET /actuator/health`
 - `GET /v3/api-docs` (OpenAPI, code-first via springdoc); Swagger UI at `/docs`
 

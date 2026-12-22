@@ -17,7 +17,9 @@ Assumptions made while starting Phase 3 autonomously; review and adjust as neede
   - `assets`: full image/document asset slice (processing/variants/storage, documents, slots, public/admin endpoints, usage/delete guards). Image usage queries read site tables via a contained service until cross-module usage APIs exist.
   - `jublawoma`: public events, home aggregate, members, stories list read models. Story detail/gallery, donations, submissions and Studio CRUD are not yet ported. Public image URLs are constructed by web; platform returns `{ id, alt }`.
   - `unclet`: public showcases list/detail/gallery and visible reviews read models. Inquiry/review submissions and Studio CRUD are not yet ported.
-  - `zelglihof`: public reservation, product/promotion/article reads, contact inquiry, newsletter signup/confirm/unsubscribe, admin subscriber/campaign flows. Remaining Zelglihof Studio CRUD (promotions/articles/products/variants/reservations/inquiries management) is not yet ported.
+  - `zelglihof`: public reads/reservation/inquiry/newsletter, admin subscriber/campaign flows and Studio content CRUD (promotions/articles/products/variants/reservations/inquiries).
+  - `studio`: append-only audit service and admin list/filter API; audit writes not yet wired into mutation modules.
+  - `maintenance`: transactional retention job with advisory lock, configurable windows and optional scheduler. Retention requires DELETE on studio.audit_event via owner/migration role, not the restricted studio runtime role.
   - `messaging`: full queue intake/claim/lease/retry/attempt worker, per-mailbox SMTP transports and message history API. Tests use mocked JavaMailSender; live SMTP/Mailpit verification is still needed.
   - `notifications`: recipient resolution/inbox inserts/email queue dispatch plus account inbox/preferences API.
   - `analytics`: anonymous view counter and traffic summary.

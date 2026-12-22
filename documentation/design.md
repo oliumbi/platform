@@ -9,6 +9,8 @@ Base package `ch.oliumbi.platform`; direct subpackages are modules:
 - `messaging` — queue message insertion (`QueueService`), versioned template rendering (`TemplateService`), full delivery worker/intake/retry/lease/attempt state machine, per-mailbox SMTP transports (`default`, `zelglihof-newsletter`), message history/detail/summary API and Prometheus metrics. Default worker initial delay 30s to avoid background delivery during tests; configure `messaging.worker.initial-delay-ms` as needed.
 - `notifications` — recipient resolution from `studio.notification_recipient`, notification inbox inserts/read state/preferences API and email queue dispatch (`NotificationsService`, `NotificationsController`).
 - `analytics` — anonymous view counter upsert and traffic summary queries (`AnalyticsService`, `AnalyticsController`).
+- `studio` — append-only audit event service/list API (`AuditService`, `AuditController`).
+- `maintenance` — platform-owned retention job (`RetentionService`, configurable `RetentionProperties`, optional scheduler).
 - `identity` — accounts/permissions/sessions (`AccountEntity`, `AccountPermissionEntity`, `AccountSessionEntity`, repositories, `PasswordService`, `TokenService`, `SessionService`, `SessionController`, account/permission controllers/services, password validator). Platform-issued opaque tokens, BCrypt login, permission lookup on validation, admin account management and self-service profile/password.
 - `jublawoma` — public read models: events, home/promotions, members, stories list/detail/gallery, donations/item availability; donation commitment submission with item lock/idempotency/decimal capacity.
 - `unclet` — public read models: showcases (list/detail/gallery), visible reviews.
