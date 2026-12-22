@@ -171,7 +171,7 @@ The project intentionally avoids a large annotation-heavy analysis stack:
   classes. Default `mvn org.pitest:pitest-maven:mutationCoverage` uses unit tests and
   excludes `*IntegrationTest` for a ~2 minute run; report at `target/pit-reports`.
   Mutation testing is a periodic/local review tool, not a CI gate. Current unit-only
-  baseline (2026-12-22): 2,568 mutations, 940 detected (939 killed + 1 timed out),
+  baseline (2026-12-22): 2,572 mutations, 944 detected (943 killed + 1 timed out),
   107 survived, 1,521 no coverage; test strength 89.8% on covered mutations. The run
   leaves integration-gated classes (newsletter, donations, reservations, identity
   services, repositories, controllers) with no coverage; a targeted integration run on
