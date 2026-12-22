@@ -1,5 +1,7 @@
 package ch.oliumbi.platform.assets;
 
+import ch.oliumbi.platform.identity.AuditRecorder;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Pageable;
@@ -34,11 +36,14 @@ public class DocumentController {
     private final DocumentService service;
     private final AssetUsageService usage;
     private final ContentResponse contentResponse;
+    private final AuditRecorder audits;
 
-    public DocumentController(DocumentService service, AssetUsageService usage, ContentResponse contentResponse) {
+    public DocumentController(DocumentService service, AssetUsageService usage, ContentResponse contentResponse,
+                              AuditRecorder audits) {
         this.service = service;
         this.usage = usage;
         this.contentResponse = contentResponse;
+        this.audits = audits;
     }
 
     @GetMapping("/public/assets/documents/{id}")
@@ -56,10 +61,15 @@ public class DocumentController {
 
     @PostMapping(value = "/admin/assets/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    public DocumentResponse create(@RequestParam(required = false) String site,
+    public DocumentResponse create(HttpServletRequest httpRequest,
+                                   @RequestParam(required = false) String site,
                                    @Valid @RequestPart("metadata") DocumentCreateRequest metadata,
                                    @RequestPart("file") MultipartFile file) throws IOException {
-        return service.create(AssetRequests.requireSite(site), metadata, file);
+        var actor = AdminAssetsAuthorization.requireActor(httpRequest);
+        var scope = AssetRequests.requireSite(site);
+        var created = service.create(scope, metadata, file);
+        audits.record(actor, scope, "asset.upload", "document", created.id().toString(), created.filename());
+        return created;
     }
 
     @GetMapping("/admin/assets/documents/{id}")
@@ -74,15 +84,25 @@ public class DocumentController {
     }
 
     @PatchMapping("/admin/assets/documents/{id}/visibility")
-    public DocumentResponse visibility(@PathVariable UUID id, @RequestParam(required = false) String site,
+    public DocumentResponse visibility(HttpServletRequest httpRequest, @PathVariable UUID id,
+                                       @RequestParam(required = false) String site,
                                        @Valid @RequestBody VisibilityRequest request) {
-        return service.visibility(id, AssetRequests.requireSite(site), request);
+        var actor = AdminAssetsAuthorization.requireActor(httpRequest);
+        var scope = AssetRequests.requireSite(site);
+        var updated = service.visibility(id, scope, request);
+        audits.record(actor, scope, "asset.visibility", "document", id.toString(),
+                request.visible() ? "public" : "private");
+        return updated;
     }
 
     @DeleteMapping("/admin/assets/documents/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable UUID id, @RequestParam(required = false) String site) {
-        service.delete(id, AssetRequests.requireSite(site));
+    public void delete(HttpServletRequest httpRequest, @PathVariable UUID id,
+                       @RequestParam(required = false) String site) {
+        var actor = AdminAssetsAuthorization.requireActor(httpRequest);
+        var scope = AssetRequests.requireSite(site);
+        service.delete(id, scope);
+        audits.record(actor, scope, "asset.delete", "document", id.toString(), null);
     }
 
     @GetMapping("/admin/assets/documents/{id}/usage")

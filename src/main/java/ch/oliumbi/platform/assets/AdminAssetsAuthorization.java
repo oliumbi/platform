@@ -1,5 +1,6 @@
 package ch.oliumbi.platform.assets;
 
+import ch.oliumbi.platform.identity.ActorResponse;
 import ch.oliumbi.platform.identity.SessionService;
 import ch.oliumbi.platform.shared.web.ApiException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -14,6 +15,7 @@ public class AdminAssetsAuthorization implements HandlerInterceptor {
 
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String STUDIO_ADMIN = "studio.admin";
+    private static final String ACTOR_ATTRIBUTE = AdminAssetsAuthorization.class.getName() + ".actor";
 
     private final SessionService sessions;
 
@@ -24,14 +26,28 @@ public class AdminAssetsAuthorization implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         var actor = sessions.validate(bearerToken(request.getHeader(HttpHeaders.AUTHORIZATION)));
-        if (actor.permissions().contains(STUDIO_ADMIN)) {
-            return true;
-        }
-        var site = request.getParameter("site");
-        if (site != null && !site.isBlank() && actor.permissions().contains(site.trim() + ".manage")) {
+        if (allow(request, actor)) {
+            request.setAttribute(ACTOR_ATTRIBUTE, actor);
             return true;
         }
         throw new ApiException(HttpStatus.FORBIDDEN, "auth.forbidden", "Insufficient permissions");
+    }
+
+    static ActorResponse requireActor(HttpServletRequest request) {
+        var actor = request.getAttribute(ACTOR_ATTRIBUTE);
+        if (actor instanceof ActorResponse response) {
+            return response;
+        }
+        throw new IllegalStateException("Admin assets actor is missing");
+    }
+
+    private static boolean allow(HttpServletRequest request, ActorResponse actor) {
+        var permissions = actor.permissions() == null ? java.util.List.<String>of() : actor.permissions();
+        if (permissions.contains(STUDIO_ADMIN)) {
+            return true;
+        }
+        var site = request.getParameter("site");
+        return site != null && !site.isBlank() && permissions.contains(site.trim() + ".manage");
     }
 
     static String bearerToken(String authorization) {

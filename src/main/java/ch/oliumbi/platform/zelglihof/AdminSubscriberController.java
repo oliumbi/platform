@@ -1,5 +1,6 @@
 package ch.oliumbi.platform.zelglihof;
 
+import ch.oliumbi.platform.identity.AuditRecorder;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -21,16 +22,21 @@ import java.util.UUID;
 @RequestMapping("/api/v1/admin/zelglihof/subscribers")
 public class AdminSubscriberController {
 
+    private static final String AUDIT_SITE = "zelglihof";
+
     private final SubscriberService subscribers;
     private final NewsletterService newsletter;
     private final ZelglihofAuthorization authorization;
+    private final AuditRecorder audits;
 
     public AdminSubscriberController(SubscriberService subscribers,
                                      NewsletterService newsletter,
-                                     ZelglihofAuthorization authorization) {
+                                     ZelglihofAuthorization authorization,
+                                     AuditRecorder audits) {
         this.subscribers = subscribers;
         this.newsletter = newsletter;
         this.authorization = authorization;
+        this.audits = audits;
     }
 
     @GetMapping
@@ -57,24 +63,30 @@ public class AdminSubscriberController {
     public void delete(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID id) {
-        this.authorization.requireManager(authorization);
+        var actor = this.authorization.requireManager(authorization);
         subscribers.delete(id);
+        audits.record(actor, AUDIT_SITE, "subscriber.delete", "subscriber", id.toString(), null);
     }
 
     @PostMapping("/confirmation-requests")
     public SubscriptionResponse requestConfirmation(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @Valid @RequestBody SubscriberEmailRequest request) {
-        this.authorization.requireManager(authorization);
-        return newsletter.request(request.email(), null);
+        var actor = this.authorization.requireManager(authorization);
+        var result = newsletter.request(request.email(), null);
+        audits.record(actor, AUDIT_SITE, "subscriber.request-confirmation", "subscriber", null,
+                request.email().trim().toLowerCase(java.util.Locale.ROOT));
+        return result;
     }
 
     @PostMapping("/{id}/unsubscribe")
     public UnsubscribeResponse unsubscribe(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID id) {
-        this.authorization.requireManager(authorization);
-        return newsletter.unsubscribeById(id);
+        var actor = this.authorization.requireManager(authorization);
+        var result = newsletter.unsubscribeById(id);
+        audits.record(actor, AUDIT_SITE, "subscriber.unsubscribe", "subscriber", id.toString(), null);
+        return result;
     }
 
     @PutMapping("/{id}/email")
@@ -82,7 +94,11 @@ public class AdminSubscriberController {
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID id,
             @Valid @RequestBody SubscriberEmailRequest request) {
-        this.authorization.requireManager(authorization);
-        return subscribers.correctEmail(id, request.email());
+        var actor = this.authorization.requireManager(authorization);
+        var result = subscribers.correctEmail(id, request.email());
+        if ("corrected".equals(result.outcome())) {
+            audits.record(actor, AUDIT_SITE, "subscriber.correct-email", "subscriber", id.toString(), null);
+        }
+        return result;
     }
 }

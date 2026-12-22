@@ -1,5 +1,7 @@
 package ch.oliumbi.platform.assets;
 
+import ch.oliumbi.platform.identity.AuditRecorder;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Pageable;
@@ -34,11 +36,14 @@ public class ImageController {
     private final ImageService service;
     private final AssetUsageService usage;
     private final ContentResponse contentResponse;
+    private final AuditRecorder audits;
 
-    public ImageController(ImageService service, AssetUsageService usage, ContentResponse contentResponse) {
+    public ImageController(ImageService service, AssetUsageService usage, ContentResponse contentResponse,
+                           AuditRecorder audits) {
         this.service = service;
         this.usage = usage;
         this.contentResponse = contentResponse;
+        this.audits = audits;
     }
 
     @GetMapping("/public/assets/images/{id}")
@@ -63,10 +68,15 @@ public class ImageController {
 
     @PostMapping(value = "/admin/assets/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    public ImageDetailResponse create(@RequestParam(required = false) String site,
+    public ImageDetailResponse create(HttpServletRequest httpRequest,
+                                      @RequestParam(required = false) String site,
                                       @Valid @RequestPart("metadata") ImageCreateRequest metadata,
                                       @RequestPart("file") MultipartFile file) throws IOException {
-        return service.create(AssetRequests.requireSite(site), metadata, file);
+        var actor = AdminAssetsAuthorization.requireActor(httpRequest);
+        var scope = AssetRequests.requireSite(site);
+        var created = service.create(scope, metadata, file);
+        audits.record(actor, scope, "asset.upload", "image", created.image().id().toString(), null);
+        return created;
     }
 
     @GetMapping("/admin/assets/images/{id}")
@@ -81,21 +91,36 @@ public class ImageController {
     }
 
     @PatchMapping("/admin/assets/images/{id}/visibility")
-    public ImageResponse visibility(@PathVariable UUID id, @RequestParam(required = false) String site,
+    public ImageResponse visibility(HttpServletRequest httpRequest, @PathVariable UUID id,
+                                    @RequestParam(required = false) String site,
                                     @Valid @RequestBody VisibilityRequest request) {
-        return service.visibility(id, AssetRequests.requireSite(site), request);
+        var actor = AdminAssetsAuthorization.requireActor(httpRequest);
+        var scope = AssetRequests.requireSite(site);
+        var updated = service.visibility(id, scope, request);
+        audits.record(actor, scope, "asset.visibility", "image", id.toString(),
+                request.visible() ? "public" : "private");
+        return updated;
     }
 
     @PatchMapping("/admin/assets/images/{id}")
-    public ImageResponse alt(@PathVariable UUID id, @RequestParam(required = false) String site,
+    public ImageResponse alt(HttpServletRequest httpRequest, @PathVariable UUID id,
+                             @RequestParam(required = false) String site,
                              @Valid @RequestBody ImageAltRequest request) {
-        return service.alt(id, AssetRequests.requireSite(site), request);
+        var actor = AdminAssetsAuthorization.requireActor(httpRequest);
+        var scope = AssetRequests.requireSite(site);
+        var updated = service.alt(id, scope, request);
+        audits.record(actor, scope, "asset.alt", "image", id.toString(), updated.alt());
+        return updated;
     }
 
     @DeleteMapping("/admin/assets/images/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable UUID id, @RequestParam(required = false) String site) {
-        service.delete(id, AssetRequests.requireSite(site));
+    public void delete(HttpServletRequest httpRequest, @PathVariable UUID id,
+                       @RequestParam(required = false) String site) {
+        var actor = AdminAssetsAuthorization.requireActor(httpRequest);
+        var scope = AssetRequests.requireSite(site);
+        service.delete(id, scope);
+        audits.record(actor, scope, "asset.delete", "image", id.toString(), null);
     }
 
     @GetMapping("/admin/assets/images/{id}/usage")

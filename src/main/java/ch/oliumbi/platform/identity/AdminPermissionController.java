@@ -17,12 +17,18 @@ import java.util.UUID;
 @RequestMapping("/api/v1/admin/accounts/{accountId}/permissions")
 public class AdminPermissionController {
 
+    private static final String AUDIT_SITE = "studio";
+
     private final PermissionService permissions;
     private final IdentityAuthorization authorization;
+    private final AuditRecorder audits;
 
-    public AdminPermissionController(PermissionService permissions, IdentityAuthorization authorization) {
+    public AdminPermissionController(PermissionService permissions,
+                                     IdentityAuthorization authorization,
+                                     AuditRecorder audits) {
         this.permissions = permissions;
         this.authorization = authorization;
+        this.audits = audits;
     }
 
     @PutMapping
@@ -31,8 +37,10 @@ public class AdminPermissionController {
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable UUID accountId,
             @Valid @RequestBody PermissionGrantRequest request) {
-        this.authorization.requireAdmin(authorization);
+        var actor = this.authorization.requireAdmin(authorization);
         permissions.grant(accountId, request);
+        audits.record(actor, AUDIT_SITE, "permission.grant", "account", accountId.toString(),
+                request.permission().trim());
     }
 
     @DeleteMapping
@@ -41,7 +49,9 @@ public class AdminPermissionController {
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable UUID accountId,
             @Valid @RequestBody PermissionRevokeRequest request) {
-        this.authorization.requireAdmin(authorization);
+        var actor = this.authorization.requireAdmin(authorization);
         permissions.revoke(accountId, request);
+        audits.record(actor, AUDIT_SITE, "permission.revoke", "account", accountId.toString(),
+                request.permission().trim());
     }
 }

@@ -1,5 +1,6 @@
 package ch.oliumbi.platform.zelglihof;
 
+import ch.oliumbi.platform.identity.AuditRecorder;
 import ch.oliumbi.platform.zelglihof.ArticleAdminModels.ArticleInput;
 import ch.oliumbi.platform.zelglihof.ArticleAdminModels.ArticleResponse;
 import ch.oliumbi.platform.zelglihof.ArticleAdminModels.ArticleUpdate;
@@ -42,6 +43,8 @@ import java.util.UUID;
 @RequestMapping("/api/v1/admin/zelglihof")
 public class ZelglihofAdminController {
 
+    private static final String AUDIT_SITE = "zelglihof";
+
     private final ZelglihofPromotionAdminService promotions;
     private final ArticleAdminService articles;
     private final ArticleImageAdminService articleImages;
@@ -50,6 +53,7 @@ public class ZelglihofAdminController {
     private final ProductReservationAdminService productReservations;
     private final ZelglihofInquiryAdminService inquiries;
     private final ZelglihofAuthorization authorization;
+    private final AuditRecorder audits;
 
     public ZelglihofAdminController(ZelglihofPromotionAdminService promotions,
                                     ArticleAdminService articles,
@@ -58,7 +62,8 @@ public class ZelglihofAdminController {
                                     ProductVariantAdminService productVariants,
                                     ProductReservationAdminService productReservations,
                                     ZelglihofInquiryAdminService inquiries,
-                                    ZelglihofAuthorization authorization) {
+                                    ZelglihofAuthorization authorization,
+                                    AuditRecorder audits) {
         this.promotions = promotions;
         this.articles = articles;
         this.articleImages = articleImages;
@@ -67,6 +72,7 @@ public class ZelglihofAdminController {
         this.productReservations = productReservations;
         this.inquiries = inquiries;
         this.authorization = authorization;
+        this.audits = audits;
     }
 
     @GetMapping("/promotions")
@@ -93,8 +99,10 @@ public class ZelglihofAdminController {
     public PromotionResponse createPromotion(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @Valid @RequestBody PromotionInput request) {
-        this.authorization.requireManager(authorization);
-        return promotions.create(request);
+        var actor = this.authorization.requireManager(authorization);
+        var created = promotions.create(request);
+        audits.record(actor, AUDIT_SITE, "promotion.create", "promotion", created.id(), null);
+        return created;
     }
 
     @PutMapping("/promotions/{id}")
@@ -102,8 +110,10 @@ public class ZelglihofAdminController {
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID id,
             @Valid @RequestBody PromotionUpdate request) {
-        this.authorization.requireManager(authorization);
-        return promotions.update(id, request.values(), request.updatedAt());
+        var actor = this.authorization.requireManager(authorization);
+        var updated = promotions.update(id, request.values(), request.updatedAt());
+        audits.record(actor, AUDIT_SITE, "promotion.update", "promotion", id.toString(), null);
+        return updated;
     }
 
     @DeleteMapping("/promotions/{id}")
@@ -111,8 +121,9 @@ public class ZelglihofAdminController {
     public void deletePromotion(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID id) {
-        this.authorization.requireManager(authorization);
+        var actor = this.authorization.requireManager(authorization);
         promotions.delete(id);
+        audits.record(actor, AUDIT_SITE, "promotion.delete", "promotion", id.toString(), null);
     }
 
     @GetMapping("/articles")
@@ -139,8 +150,10 @@ public class ZelglihofAdminController {
     public ArticleResponse createArticle(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @Valid @RequestBody ArticleInput request) {
-        this.authorization.requireManager(authorization);
-        return articles.create(request);
+        var actor = this.authorization.requireManager(authorization);
+        var created = articles.create(request);
+        audits.record(actor, AUDIT_SITE, "article.create", "article", created.id(), null);
+        return created;
     }
 
     @PutMapping("/articles/{id}")
@@ -148,8 +161,10 @@ public class ZelglihofAdminController {
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID id,
             @Valid @RequestBody ArticleUpdate request) {
-        this.authorization.requireManager(authorization);
-        return articles.update(id, request.values(), request.updatedAt());
+        var actor = this.authorization.requireManager(authorization);
+        var updated = articles.update(id, request.values(), request.updatedAt());
+        audits.record(actor, AUDIT_SITE, "article.update", "article", id.toString(), null);
+        return updated;
     }
 
     @DeleteMapping("/articles/{id}")
@@ -157,8 +172,9 @@ public class ZelglihofAdminController {
     public void deleteArticle(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID id) {
-        this.authorization.requireManager(authorization);
+        var actor = this.authorization.requireManager(authorization);
         articles.delete(id);
+        audits.record(actor, AUDIT_SITE, "article.delete", "article", id.toString(), null);
     }
 
     @GetMapping("/article-images")
@@ -187,8 +203,11 @@ public class ZelglihofAdminController {
     public ArticleImageResponse createArticleImage(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @Valid @RequestBody ArticleImageInput request) {
-        this.authorization.requireManager(authorization);
-        return articleImages.create(request);
+        var actor = this.authorization.requireManager(authorization);
+        var created = articleImages.create(request);
+        audits.record(actor, AUDIT_SITE, "article-image.create", "article-image",
+                composite(created.articleId(), created.imageId()), null);
+        return created;
     }
 
     @PutMapping("/article-images/{articleId}/{imageId}")
@@ -197,8 +216,11 @@ public class ZelglihofAdminController {
             @PathVariable UUID articleId,
             @PathVariable UUID imageId,
             @Valid @RequestBody ArticleImageUpdate request) {
-        this.authorization.requireManager(authorization);
-        return articleImages.update(articleId, imageId, request.values(), request.updatedAt());
+        var actor = this.authorization.requireManager(authorization);
+        var updated = articleImages.update(articleId, imageId, request.values(), request.updatedAt());
+        audits.record(actor, AUDIT_SITE, "article-image.update", "article-image",
+                composite(articleId, imageId), null);
+        return updated;
     }
 
     @DeleteMapping("/article-images/{articleId}/{imageId}")
@@ -207,8 +229,10 @@ public class ZelglihofAdminController {
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID articleId,
             @PathVariable UUID imageId) {
-        this.authorization.requireManager(authorization);
+        var actor = this.authorization.requireManager(authorization);
         articleImages.delete(articleId, imageId);
+        audits.record(actor, AUDIT_SITE, "article-image.delete", "article-image",
+                composite(articleId, imageId), null);
     }
 
     @GetMapping("/products")
@@ -235,8 +259,10 @@ public class ZelglihofAdminController {
     public ProductResponse createProduct(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @Valid @RequestBody ProductInput request) {
-        this.authorization.requireManager(authorization);
-        return products.create(request);
+        var actor = this.authorization.requireManager(authorization);
+        var created = products.create(request);
+        audits.record(actor, AUDIT_SITE, "product.create", "product", created.id(), null);
+        return created;
     }
 
     @PutMapping("/products/{id}")
@@ -244,8 +270,10 @@ public class ZelglihofAdminController {
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID id,
             @Valid @RequestBody ProductUpdate request) {
-        this.authorization.requireManager(authorization);
-        return products.update(id, request.values(), request.updatedAt());
+        var actor = this.authorization.requireManager(authorization);
+        var updated = products.update(id, request.values(), request.updatedAt());
+        audits.record(actor, AUDIT_SITE, "product.update", "product", id.toString(), null);
+        return updated;
     }
 
     @PostMapping("/products/{id}/archive")
@@ -254,7 +282,9 @@ public class ZelglihofAdminController {
             @PathVariable UUID id,
             @Valid @RequestBody ArchiveRequest request) {
         var actor = this.authorization.requireManager(authorization);
-        return products.archive(id, request.updatedAt(), actor.name());
+        var archived = products.archive(id, request.updatedAt(), actor.name());
+        audits.record(actor, AUDIT_SITE, "product.archive", "product", id.toString(), null);
+        return archived;
     }
 
     @DeleteMapping("/products/{id}")
@@ -262,8 +292,9 @@ public class ZelglihofAdminController {
     public void deleteProduct(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID id) {
-        this.authorization.requireManager(authorization);
+        var actor = this.authorization.requireManager(authorization);
         products.delete(id);
+        audits.record(actor, AUDIT_SITE, "product.delete", "product", id.toString(), null);
     }
 
     @GetMapping("/product-variants")
@@ -291,8 +322,10 @@ public class ZelglihofAdminController {
     public ProductVariantResponse createProductVariant(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @Valid @RequestBody ProductVariantInput request) {
-        this.authorization.requireManager(authorization);
-        return productVariants.create(request);
+        var actor = this.authorization.requireManager(authorization);
+        var created = productVariants.create(request);
+        audits.record(actor, AUDIT_SITE, "product-variant.create", "product-variant", created.id(), null);
+        return created;
     }
 
     @PutMapping("/product-variants/{id}")
@@ -300,8 +333,10 @@ public class ZelglihofAdminController {
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID id,
             @Valid @RequestBody ProductVariantUpdate request) {
-        this.authorization.requireManager(authorization);
-        return productVariants.update(id, request.values(), request.updatedAt());
+        var actor = this.authorization.requireManager(authorization);
+        var updated = productVariants.update(id, request.values(), request.updatedAt());
+        audits.record(actor, AUDIT_SITE, "product-variant.update", "product-variant", id.toString(), null);
+        return updated;
     }
 
     @PostMapping("/product-variants/{id}/archive")
@@ -310,7 +345,9 @@ public class ZelglihofAdminController {
             @PathVariable UUID id,
             @Valid @RequestBody ArchiveRequest request) {
         var actor = this.authorization.requireManager(authorization);
-        return productVariants.archive(id, request.updatedAt(), actor.name());
+        var archived = productVariants.archive(id, request.updatedAt(), actor.name());
+        audits.record(actor, AUDIT_SITE, "product-variant.archive", "product-variant", id.toString(), null);
+        return archived;
     }
 
     @DeleteMapping("/product-variants/{id}")
@@ -318,8 +355,9 @@ public class ZelglihofAdminController {
     public void deleteProductVariant(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID id) {
-        this.authorization.requireManager(authorization);
+        var actor = this.authorization.requireManager(authorization);
         productVariants.delete(id);
+        audits.record(actor, AUDIT_SITE, "product-variant.delete", "product-variant", id.toString(), null);
     }
 
     @GetMapping("/product-reservations")
@@ -347,8 +385,11 @@ public class ZelglihofAdminController {
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID id,
             @Valid @RequestBody ReservationUpdate request) {
-        this.authorization.requireManager(authorization);
-        return productReservations.updateStatus(id, request.values(), request.updatedAt());
+        var actor = this.authorization.requireManager(authorization);
+        var updated = productReservations.updateStatus(id, request.values(), request.updatedAt());
+        audits.record(actor, AUDIT_SITE, "reservation.update", "product-reservation", id.toString(),
+                updated.status());
+        return updated;
     }
 
     @PostMapping("/product-reservations/{id}/cancel")
@@ -357,7 +398,9 @@ public class ZelglihofAdminController {
             @PathVariable UUID id,
             @Valid @RequestBody ReservationCancelRequest request) {
         var actor = this.authorization.requireManager(authorization);
-        return productReservations.cancel(id, request, actor.name());
+        var cancelled = productReservations.cancel(id, request, actor.name());
+        audits.record(actor, AUDIT_SITE, "reservation.cancel", "product-reservation", id.toString(), null);
+        return cancelled;
     }
 
     @DeleteMapping("/product-reservations/{id}")
@@ -365,8 +408,9 @@ public class ZelglihofAdminController {
     public void deleteProductReservation(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID id) {
-        this.authorization.requireManager(authorization);
+        var actor = this.authorization.requireManager(authorization);
         productReservations.delete(id);
+        audits.record(actor, AUDIT_SITE, "reservation.delete", "product-reservation", id.toString(), null);
     }
 
     @GetMapping("/inquiries")
@@ -393,8 +437,10 @@ public class ZelglihofAdminController {
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID id,
             @Valid @RequestBody InquiryUpdate request) {
-        this.authorization.requireManager(authorization);
-        return inquiries.update(id, request.values(), request.updatedAt());
+        var actor = this.authorization.requireManager(authorization);
+        var updated = inquiries.update(id, request.values(), request.updatedAt());
+        audits.record(actor, AUDIT_SITE, "inquiry.update", "inquiry", id.toString(), updated.status());
+        return updated;
     }
 
     @DeleteMapping("/inquiries/{id}")
@@ -402,7 +448,12 @@ public class ZelglihofAdminController {
     public void deleteInquiry(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID id) {
-        this.authorization.requireManager(authorization);
+        var actor = this.authorization.requireManager(authorization);
         inquiries.delete(id);
+        audits.record(actor, AUDIT_SITE, "inquiry.delete", "inquiry", id.toString(), null);
+    }
+
+    private static String composite(Object first, Object second) {
+        return first + "/" + second;
     }
 }

@@ -1,5 +1,6 @@
 package ch.oliumbi.platform.zelglihof;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -29,6 +30,7 @@ public final class InquiryAdminModels {
         }
     }
 
+    @Schema(name = "ZelglihofAdminInquiryResponse")
     public record InquiryResponse(
             String id,
             String status,

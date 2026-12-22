@@ -1,5 +1,6 @@
 package ch.oliumbi.platform.unclet.api;
 
+import ch.oliumbi.platform.identity.AuditRecorder;
 import ch.oliumbi.platform.unclet.api.InquiryModels.InquiryResponse;
 import ch.oliumbi.platform.unclet.api.InquiryModels.InquiryUpdate;
 import ch.oliumbi.platform.unclet.api.ReviewModels.ReviewInput;
@@ -11,6 +12,7 @@ import ch.oliumbi.platform.unclet.api.ShowcaseImageModels.ShowcaseImageUpdate;
 import ch.oliumbi.platform.unclet.api.ShowcaseModels.ShowcaseInput;
 import ch.oliumbi.platform.unclet.api.ShowcaseModels.ShowcaseResponse;
 import ch.oliumbi.platform.unclet.api.ShowcaseModels.ShowcaseUpdate;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
@@ -31,19 +33,24 @@ import java.util.UUID;
 @RequestMapping("/api/v1/admin/unclet")
 public class UncletAdminController {
 
+    private static final String AUDIT_SITE = "unclet";
+
     private final ShowcaseAdminService showcases;
     private final ShowcaseImageAdminService showcaseImages;
     private final ReviewAdminService reviews;
     private final InquiryAdminService inquiries;
+    private final AuditRecorder audits;
 
     public UncletAdminController(ShowcaseAdminService showcases,
                                  ShowcaseImageAdminService showcaseImages,
                                  ReviewAdminService reviews,
-                                 InquiryAdminService inquiries) {
+                                 InquiryAdminService inquiries,
+                                 AuditRecorder audits) {
         this.showcases = showcases;
         this.showcaseImages = showcaseImages;
         this.reviews = reviews;
         this.inquiries = inquiries;
+        this.audits = audits;
     }
 
     @GetMapping("/showcases")
@@ -62,19 +69,25 @@ public class UncletAdminController {
 
     @PostMapping("/showcases")
     @ResponseStatus(HttpStatus.CREATED)
-    public ShowcaseResponse createShowcase(@Valid @RequestBody ShowcaseInput request) {
-        return showcases.create(request);
+    public ShowcaseResponse createShowcase(HttpServletRequest request, @Valid @RequestBody ShowcaseInput body) {
+        var created = showcases.create(body);
+        audit(request, "showcase.create", "showcase", created.id(), null);
+        return created;
     }
 
     @PutMapping("/showcases/{id}")
-    public ShowcaseResponse updateShowcase(@PathVariable UUID id, @Valid @RequestBody ShowcaseUpdate request) {
-        return showcases.update(id, request.values(), request.updatedAt());
+    public ShowcaseResponse updateShowcase(HttpServletRequest request, @PathVariable UUID id,
+                                           @Valid @RequestBody ShowcaseUpdate body) {
+        var updated = showcases.update(id, body.values(), body.updatedAt());
+        audit(request, "showcase.update", "showcase", id.toString(), null);
+        return updated;
     }
 
     @DeleteMapping("/showcases/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteShowcase(@PathVariable UUID id) {
+    public void deleteShowcase(HttpServletRequest request, @PathVariable UUID id) {
         showcases.delete(id);
+        audit(request, "showcase.delete", "showcase", id.toString(), null);
     }
 
     @GetMapping("/showcase-images")
@@ -94,21 +107,29 @@ public class UncletAdminController {
 
     @PostMapping("/showcase-images")
     @ResponseStatus(HttpStatus.CREATED)
-    public ShowcaseImageResponse createShowcaseImage(@Valid @RequestBody ShowcaseImageInput request) {
-        return showcaseImages.create(request);
+    public ShowcaseImageResponse createShowcaseImage(HttpServletRequest request,
+                                                     @Valid @RequestBody ShowcaseImageInput body) {
+        var created = showcaseImages.create(body);
+        audit(request, "showcase-image.create", "showcase-image",
+                composite(created.showcaseId(), created.imageId()), null);
+        return created;
     }
 
     @PutMapping("/showcase-images/{showcaseId}/{imageId}")
-    public ShowcaseImageResponse updateShowcaseImage(@PathVariable UUID showcaseId,
+    public ShowcaseImageResponse updateShowcaseImage(HttpServletRequest request, @PathVariable UUID showcaseId,
                                                      @PathVariable UUID imageId,
-                                                     @Valid @RequestBody ShowcaseImageUpdate request) {
-        return showcaseImages.update(showcaseId, imageId, request.values(), request.updatedAt());
+                                                     @Valid @RequestBody ShowcaseImageUpdate body) {
+        var updated = showcaseImages.update(showcaseId, imageId, body.values(), body.updatedAt());
+        audit(request, "showcase-image.update", "showcase-image", composite(showcaseId, imageId), null);
+        return updated;
     }
 
     @DeleteMapping("/showcase-images/{showcaseId}/{imageId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteShowcaseImage(@PathVariable UUID showcaseId, @PathVariable UUID imageId) {
+    public void deleteShowcaseImage(HttpServletRequest request, @PathVariable UUID showcaseId,
+                                    @PathVariable UUID imageId) {
         showcaseImages.delete(showcaseId, imageId);
+        audit(request, "showcase-image.delete", "showcase-image", composite(showcaseId, imageId), null);
     }
 
     @GetMapping("/reviews")
@@ -127,19 +148,25 @@ public class UncletAdminController {
 
     @PostMapping("/reviews")
     @ResponseStatus(HttpStatus.CREATED)
-    public ReviewResponse createReview(@Valid @RequestBody ReviewInput request) {
-        return reviews.create(request);
+    public ReviewResponse createReview(HttpServletRequest request, @Valid @RequestBody ReviewInput body) {
+        var created = reviews.create(body);
+        audit(request, "review.create", "review", created.id(), null);
+        return created;
     }
 
     @PutMapping("/reviews/{id}")
-    public ReviewResponse updateReview(@PathVariable UUID id, @Valid @RequestBody ReviewUpdate request) {
-        return reviews.update(id, request.values(), request.updatedAt());
+    public ReviewResponse updateReview(HttpServletRequest request, @PathVariable UUID id,
+                                       @Valid @RequestBody ReviewUpdate body) {
+        var updated = reviews.update(id, body.values(), body.updatedAt());
+        audit(request, "review.update", "review", id.toString(), updated.visible() ? "public" : "hidden");
+        return updated;
     }
 
     @DeleteMapping("/reviews/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteReview(@PathVariable UUID id) {
+    public void deleteReview(HttpServletRequest request, @PathVariable UUID id) {
         reviews.delete(id);
+        audit(request, "review.delete", "review", id.toString(), null);
     }
 
     @GetMapping("/inquiries")
@@ -157,13 +184,25 @@ public class UncletAdminController {
     }
 
     @PutMapping("/inquiries/{id}")
-    public InquiryResponse updateInquiry(@PathVariable UUID id, @Valid @RequestBody InquiryUpdate request) {
-        return inquiries.update(id, request.values(), request.updatedAt());
+    public InquiryResponse updateInquiry(HttpServletRequest request, @PathVariable UUID id,
+                                         @Valid @RequestBody InquiryUpdate body) {
+        var updated = inquiries.update(id, body.values(), body.updatedAt());
+        audit(request, "inquiry.update", "inquiry", id.toString(), updated.status());
+        return updated;
     }
 
     @DeleteMapping("/inquiries/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteInquiry(@PathVariable UUID id) {
+    public void deleteInquiry(HttpServletRequest request, @PathVariable UUID id) {
         inquiries.delete(id);
+        audit(request, "inquiry.delete", "inquiry", id.toString(), null);
+    }
+
+    private void audit(HttpServletRequest request, String action, String entity, String entityId, String summary) {
+        audits.record(UncletAdminAuthorization.requireActor(request), AUDIT_SITE, action, entity, entityId, summary);
+    }
+
+    private static String composite(Object first, Object second) {
+        return first + "/" + second;
     }
 }

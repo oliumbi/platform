@@ -1,10 +1,13 @@
 package ch.oliumbi.platform.jublawoma.api;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 public final class DonationCommitmentModels {
 
     private DonationCommitmentModels() {
     }
 
+    @Schema(name = "JublawomaAdminDonationCommitmentResponse")
     public record DonationCommitmentResponse(
             String id,
             String donationId,

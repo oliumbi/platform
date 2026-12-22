@@ -1,5 +1,6 @@
 package ch.oliumbi.platform.jublawoma.api;
 
+import ch.oliumbi.platform.identity.ActorResponse;
 import ch.oliumbi.platform.identity.SessionService;
 import ch.oliumbi.platform.shared.web.ApiException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,6 +16,7 @@ public class JublawomaAdminAuthorization implements HandlerInterceptor {
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String ADMIN_PERMISSION = "studio.admin";
     private static final String SITE_PERMISSION = "jublawoma.manage";
+    private static final String ACTOR_ATTRIBUTE = JublawomaAdminAuthorization.class.getName() + ".actor";
 
     private final SessionService sessions;
 
@@ -27,9 +29,18 @@ public class JublawomaAdminAuthorization implements HandlerInterceptor {
         var actor = sessions.validate(bearerToken(request.getHeader(HttpHeaders.AUTHORIZATION)));
         if (actor.permissions() != null
                 && (actor.permissions().contains(ADMIN_PERMISSION) || actor.permissions().contains(SITE_PERMISSION))) {
+            request.setAttribute(ACTOR_ATTRIBUTE, actor);
             return true;
         }
         throw new ApiException(HttpStatus.FORBIDDEN, "auth.forbidden", "Insufficient permissions");
+    }
+
+    static ActorResponse requireActor(HttpServletRequest request) {
+        var actor = request.getAttribute(ACTOR_ATTRIBUTE);
+        if (actor instanceof ActorResponse response) {
+            return response;
+        }
+        throw new IllegalStateException("Jublawoma admin actor is missing");
     }
 
     private static String bearerToken(String authorization) {

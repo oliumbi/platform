@@ -15,15 +15,14 @@
 - **Notifications** — recipient resolution from `studio.notification_recipient`, inbox inserts, email queue dispatch, account inbox list/summary/mark-read/mark-all and channel preferences with site-permission scoping.
 - **Templates** — platform-owned versioned template resources (`<project>.<domain>.<event>@v<major>`) for reservation, inquiry, newsletter/campaign and donation emails.
 - **Analytics/traffic** — anonymous view counter upsert and zero-filled traffic summary (30-day window, top routes, remaining bucket, peak/today/last7/previous) with site-scoped admin access.
-- **Audit** — append-only audit record service (failure-swallowing, `REQUIRES_NEW`) and admin list/filter/limit API; audit writes not yet wired into every mutation module.
+- **Audit** - append-only audit record service (failure-swallowing, `REQUIRES_NEW`) and admin list/filter/limit API. Successful admin mutations write audit rows after commit: identity account CRUD/password and permission grant/revoke; asset upload/visibility/alt/delete and document-slot assign/clear; Jublawoma, Uncle-T and Zelglihof content CRUD; Zelglihof inquiry/reservation status and cancel/delete, campaign CRUD/send/test and subscriber request-confirmation/delete/unsubscribe/correct-email. Action/entity/summary strings follow the Studio TS audit calls where present (`account.*`, `permission.*`, `asset.visibility`, `asset.delete`, `document_slot.assign`, `review.update`, `inquiry.update`, `reservation.update`, `reservation.cancel`, `product-variant.archive`, `product.archive`, `campaign.send`, `campaign.test`, `subscriber.unsubscribe`, `subscriber.correct-email`). Reads, public/anonymous submissions and failed mutations write no audit row.
 - **Retention** — platform-owned transactional retention job with advisory lock, configurable windows and optional scheduler (disabled by default).
 - **Shared API/OpenAPI** — request-ID filter, structured error envelope, code-first `/v3/api-docs`, Swagger UI `/docs`; Flyway V001–V017 baseline applied from zero in integration tests.
 
 ## Remaining slices / gaps
 
-- Wire audit event writes into mutation modules and admin endpoints (audit service/list API exists).
+- Audit web labels/translations for newly added generic actions (`*.create/update/delete`, `asset.upload`, `asset.alt`, `document_slot.clear`, `subscriber.delete`, `subscriber.request-confirmation`); self-service profile/password and auth/session lifecycle remain unaudited (matching the Studio TS calls).
 - Campaign HTML/Markdown parity and full email frame parity; live SMTP/Mailpit verification.
 - Notification email templates and template preview/abuse-limit workflow.
-- OpenAPI checked-in spec + generated TypeScript client + contract tests.
-- Web repository extraction and infrastructure local-dev web services.
-- Retention role separation: retention needs DELETE privilege on audit_event (migration/owner role, not restricted studio runtime role).
+- Contract/parity E2E and browser verification are still manual/local; `web` consumes the checked-in OpenAPI spec with generated types and local runtime validators.
+- Retention role separation: retention needs DELETE privilege on audit_event (migration/owner role, not the restricted studio runtime role).

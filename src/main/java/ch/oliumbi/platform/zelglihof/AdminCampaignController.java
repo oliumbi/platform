@@ -1,6 +1,7 @@
 package ch.oliumbi.platform.zelglihof;
 
 import ch.oliumbi.platform.identity.AccountService;
+import ch.oliumbi.platform.identity.AuditRecorder;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -22,16 +23,21 @@ import java.util.UUID;
 @RequestMapping("/api/v1/admin/zelglihof/campaigns")
 public class AdminCampaignController {
 
+    private static final String AUDIT_SITE = "zelglihof";
+
     private final CampaignService campaigns;
     private final AccountService accounts;
     private final ZelglihofAuthorization authorization;
+    private final AuditRecorder audits;
 
     public AdminCampaignController(CampaignService campaigns,
                                    AccountService accounts,
-                                   ZelglihofAuthorization authorization) {
+                                   ZelglihofAuthorization authorization,
+                                   AuditRecorder audits) {
         this.campaigns = campaigns;
         this.accounts = accounts;
         this.authorization = authorization;
+        this.audits = audits;
     }
 
     @GetMapping
@@ -58,8 +64,10 @@ public class AdminCampaignController {
     public CampaignResponse create(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @Valid @RequestBody CampaignRequest request) {
-        this.authorization.requireManager(authorization);
-        return campaigns.create(request);
+        var actor = this.authorization.requireManager(authorization);
+        var created = campaigns.create(request);
+        audits.record(actor, AUDIT_SITE, "campaign.create", "campaign", created.id().toString(), null);
+        return created;
     }
 
     @PutMapping("/{id}")
@@ -67,8 +75,10 @@ public class AdminCampaignController {
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID id,
             @Valid @RequestBody CampaignUpdateRequest request) {
-        this.authorization.requireManager(authorization);
-        return campaigns.update(id, request);
+        var actor = this.authorization.requireManager(authorization);
+        var updated = campaigns.update(id, request);
+        audits.record(actor, AUDIT_SITE, "campaign.update", "campaign", id.toString(), null);
+        return updated;
     }
 
     @DeleteMapping("/{id}")
@@ -76,8 +86,9 @@ public class AdminCampaignController {
     public void delete(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID id) {
-        this.authorization.requireManager(authorization);
+        var actor = this.authorization.requireManager(authorization);
         campaigns.delete(id);
+        audits.record(actor, AUDIT_SITE, "campaign.delete", "campaign", id.toString(), null);
     }
 
     @PostMapping("/{id}/send")
@@ -85,8 +96,13 @@ public class AdminCampaignController {
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID id,
             @Valid @RequestBody CampaignSendRequest request) {
-        this.authorization.requireManager(authorization);
-        return campaigns.send(id, request.updatedAt());
+        var actor = this.authorization.requireManager(authorization);
+        var result = campaigns.send(id, request.updatedAt());
+        if ("queued".equals(result.outcome())) {
+            audits.record(actor, AUDIT_SITE, "campaign.send", "campaign", id.toString(),
+                    result.count() + " recipients");
+        }
+        return result;
     }
 
     @PostMapping("/{id}/test")
@@ -95,7 +111,9 @@ public class AdminCampaignController {
             @PathVariable UUID id) {
         var actor = this.authorization.requireManager(authorization);
         var email = accounts.get(actor.id()).account().email();
-        return campaigns.test(id, email);
+        var result = campaigns.test(id, email);
+        audits.record(actor, AUDIT_SITE, "campaign.test", "campaign", id.toString(), "test send");
+        return result;
     }
 
     @GetMapping("/{id}/delivery")

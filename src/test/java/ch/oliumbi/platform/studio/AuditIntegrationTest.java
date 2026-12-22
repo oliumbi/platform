@@ -67,7 +67,7 @@ class AuditIntegrationTest {
     @BeforeEach
     void clean() {
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
-        jdbc.update("DELETE FROM studio.audit_event WHERE action LIKE 'audit-test%'");
+        jdbc.update("DELETE FROM studio.audit_event");
         jdbc.update("DELETE FROM identity.account WHERE name LIKE 'audit-test%'");
     }
 

@@ -1,10 +1,12 @@
 package ch.oliumbi.platform.zelglihof;
 
 import ch.oliumbi.platform.assets.ImageSummary;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
 import java.util.List;
 
+@Schema(name = "ZelglihofPublicProductResponse")
 public record ProductResponse(
         java.util.UUID id,
         String name,

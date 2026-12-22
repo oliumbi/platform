@@ -23,12 +23,18 @@ import java.util.UUID;
 @RequestMapping("/api/v1/admin/accounts")
 public class AdminAccountController {
 
+    private static final String AUDIT_SITE = "studio";
+
     private final AccountService accounts;
     private final IdentityAuthorization authorization;
+    private final AuditRecorder audits;
 
-    public AdminAccountController(AccountService accounts, IdentityAuthorization authorization) {
+    public AdminAccountController(AccountService accounts,
+                                  IdentityAuthorization authorization,
+                                  AuditRecorder audits) {
         this.accounts = accounts;
         this.authorization = authorization;
+        this.audits = audits;
     }
 
     @GetMapping
@@ -52,8 +58,10 @@ public class AdminAccountController {
     public AccountResponse create(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @Valid @RequestBody AccountCreateRequest request) {
-        this.authorization.requireAdmin(authorization);
-        return accounts.create(request);
+        var actor = this.authorization.requireAdmin(authorization);
+        var created = accounts.create(request);
+        audits.record(actor, AUDIT_SITE, "account.create", "account", created.id().toString(), created.name());
+        return created;
     }
 
     @PutMapping("/{accountId}")
@@ -61,8 +69,11 @@ public class AdminAccountController {
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable UUID accountId,
             @Valid @RequestBody AccountUpdateRequest request) {
-        this.authorization.requireAdmin(authorization);
-        return accounts.update(accountId, request);
+        var actor = this.authorization.requireAdmin(authorization);
+        var updated = accounts.update(accountId, request);
+        audits.record(actor, AUDIT_SITE, "account.update", "account", accountId.toString(),
+                request.enabled() ? "enabled" : "disabled");
+        return updated;
     }
 
     @PutMapping("/{accountId}/password")
@@ -71,8 +82,9 @@ public class AdminAccountController {
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable UUID accountId,
             @Valid @RequestBody AccountPasswordRequest request) {
-        this.authorization.requireAdmin(authorization);
+        var actor = this.authorization.requireAdmin(authorization);
         accounts.changePassword(accountId, request);
+        audits.record(actor, AUDIT_SITE, "account.password", "account", accountId.toString(), null);
     }
 
     @DeleteMapping("/{accountId}")
@@ -80,7 +92,8 @@ public class AdminAccountController {
     public void delete(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable UUID accountId) {
-        this.authorization.requireAdmin(authorization);
+        var actor = this.authorization.requireAdmin(authorization);
         accounts.delete(accountId);
+        audits.record(actor, AUDIT_SITE, "account.delete", "account", accountId.toString(), null);
     }
 }

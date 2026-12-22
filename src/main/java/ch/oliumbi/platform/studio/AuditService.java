@@ -1,6 +1,7 @@
 package ch.oliumbi.platform.studio;
 
 import ch.oliumbi.platform.identity.ActorResponse;
+import ch.oliumbi.platform.identity.AuditRecorder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -15,7 +16,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @Service
-public class AuditService {
+public class AuditService implements AuditRecorder {
 
     /*
      * Audit is a record of intent, not a transaction log: callers write it after
@@ -37,6 +38,7 @@ public class AuditService {
         this.transactions = template;
     }
 
+    @Override
     public void record(ActorResponse actor, String site, String action, String entity, String entityId, String summary) {
         try {
             var scope = normalizeSite(site);

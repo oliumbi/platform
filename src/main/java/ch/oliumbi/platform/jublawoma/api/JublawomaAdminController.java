@@ -1,5 +1,6 @@
 package ch.oliumbi.platform.jublawoma.api;
 
+import ch.oliumbi.platform.identity.AuditRecorder;
 import ch.oliumbi.platform.jublawoma.api.DonationCommitmentModels.DonationCommitmentResponse;
 import ch.oliumbi.platform.jublawoma.api.DonationItemModels.DonationItemInput;
 import ch.oliumbi.platform.jublawoma.api.DonationItemModels.DonationItemResponse;
@@ -22,6 +23,7 @@ import ch.oliumbi.platform.jublawoma.api.StoryImageModels.StoryImageUpdate;
 import ch.oliumbi.platform.jublawoma.api.StoryModels.StoryInput;
 import ch.oliumbi.platform.jublawoma.api.StoryModels.StoryResponse;
 import ch.oliumbi.platform.jublawoma.api.StoryModels.StoryUpdate;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
@@ -42,6 +44,8 @@ import java.util.UUID;
 @RequestMapping("/api/v1/admin/jublawoma")
 public class JublawomaAdminController {
 
+    private static final String AUDIT_SITE = "jublawoma";
+
     private final PromotionAdminService promotions;
     private final StoryAdminService stories;
     private final StoryImageAdminService storyImages;
@@ -50,6 +54,7 @@ public class JublawomaAdminController {
     private final DonationAdminService donations;
     private final DonationItemAdminService donationItems;
     private final DonationCommitmentAdminService donationCommitments;
+    private final AuditRecorder audits;
 
     public JublawomaAdminController(PromotionAdminService promotions,
                                     StoryAdminService stories,
@@ -58,7 +63,8 @@ public class JublawomaAdminController {
                                     MemberAdminService members,
                                     DonationAdminService donations,
                                     DonationItemAdminService donationItems,
-                                    DonationCommitmentAdminService donationCommitments) {
+                                    DonationCommitmentAdminService donationCommitments,
+                                    AuditRecorder audits) {
         this.promotions = promotions;
         this.stories = stories;
         this.storyImages = storyImages;
@@ -67,6 +73,7 @@ public class JublawomaAdminController {
         this.donations = donations;
         this.donationItems = donationItems;
         this.donationCommitments = donationCommitments;
+        this.audits = audits;
     }
 
     @GetMapping("/promotions")
@@ -85,19 +92,26 @@ public class JublawomaAdminController {
 
     @PostMapping("/promotions")
     @ResponseStatus(HttpStatus.CREATED)
-    public PromotionResponse createPromotion(@Valid @RequestBody PromotionInput request) {
-        return promotions.create(request);
+    public PromotionResponse createPromotion(HttpServletRequest request,
+                                             @Valid @RequestBody PromotionInput body) {
+        var created = promotions.create(body);
+        audit(request, "promotion.create", "promotion", created.id(), null);
+        return created;
     }
 
     @PutMapping("/promotions/{id}")
-    public PromotionResponse updatePromotion(@PathVariable UUID id, @Valid @RequestBody PromotionUpdate request) {
-        return promotions.update(id, request.values(), request.updatedAt());
+    public PromotionResponse updatePromotion(HttpServletRequest request, @PathVariable UUID id,
+                                             @Valid @RequestBody PromotionUpdate body) {
+        var updated = promotions.update(id, body.values(), body.updatedAt());
+        audit(request, "promotion.update", "promotion", id.toString(), null);
+        return updated;
     }
 
     @DeleteMapping("/promotions/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deletePromotion(@PathVariable UUID id) {
+    public void deletePromotion(HttpServletRequest request, @PathVariable UUID id) {
         promotions.delete(id);
+        audit(request, "promotion.delete", "promotion", id.toString(), null);
     }
 
     @GetMapping("/stories")
@@ -116,19 +130,25 @@ public class JublawomaAdminController {
 
     @PostMapping("/stories")
     @ResponseStatus(HttpStatus.CREATED)
-    public StoryResponse createStory(@Valid @RequestBody StoryInput request) {
-        return stories.create(request);
+    public StoryResponse createStory(HttpServletRequest request, @Valid @RequestBody StoryInput body) {
+        var created = stories.create(body);
+        audit(request, "story.create", "story", created.id(), null);
+        return created;
     }
 
     @PutMapping("/stories/{id}")
-    public StoryResponse updateStory(@PathVariable UUID id, @Valid @RequestBody StoryUpdate request) {
-        return stories.update(id, request.values(), request.updatedAt());
+    public StoryResponse updateStory(HttpServletRequest request, @PathVariable UUID id,
+                                     @Valid @RequestBody StoryUpdate body) {
+        var updated = stories.update(id, body.values(), body.updatedAt());
+        audit(request, "story.update", "story", id.toString(), null);
+        return updated;
     }
 
     @DeleteMapping("/stories/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteStory(@PathVariable UUID id) {
+    public void deleteStory(HttpServletRequest request, @PathVariable UUID id) {
         stories.delete(id);
+        audit(request, "story.delete", "story", id.toString(), null);
     }
 
     @GetMapping("/story-images")
@@ -148,21 +168,27 @@ public class JublawomaAdminController {
 
     @PostMapping("/story-images")
     @ResponseStatus(HttpStatus.CREATED)
-    public StoryImageResponse createStoryImage(@Valid @RequestBody StoryImageInput request) {
-        return storyImages.create(request);
+    public StoryImageResponse createStoryImage(HttpServletRequest request,
+                                               @Valid @RequestBody StoryImageInput body) {
+        var created = storyImages.create(body);
+        audit(request, "story-image.create", "story-image", composite(created.storyId(), created.imageId()), null);
+        return created;
     }
 
     @PutMapping("/story-images/{storyId}/{imageId}")
-    public StoryImageResponse updateStoryImage(@PathVariable UUID storyId,
+    public StoryImageResponse updateStoryImage(HttpServletRequest request, @PathVariable UUID storyId,
                                                @PathVariable UUID imageId,
-                                               @Valid @RequestBody StoryImageUpdate request) {
-        return storyImages.update(storyId, imageId, request.values(), request.updatedAt());
+                                               @Valid @RequestBody StoryImageUpdate body) {
+        var updated = storyImages.update(storyId, imageId, body.values(), body.updatedAt());
+        audit(request, "story-image.update", "story-image", composite(storyId, imageId), null);
+        return updated;
     }
 
     @DeleteMapping("/story-images/{storyId}/{imageId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteStoryImage(@PathVariable UUID storyId, @PathVariable UUID imageId) {
+    public void deleteStoryImage(HttpServletRequest request, @PathVariable UUID storyId, @PathVariable UUID imageId) {
         storyImages.delete(storyId, imageId);
+        audit(request, "story-image.delete", "story-image", composite(storyId, imageId), null);
     }
 
     @GetMapping("/events")
@@ -181,19 +207,25 @@ public class JublawomaAdminController {
 
     @PostMapping("/events")
     @ResponseStatus(HttpStatus.CREATED)
-    public EventResponse createEvent(@Valid @RequestBody EventInput request) {
-        return events.create(request);
+    public EventResponse createEvent(HttpServletRequest request, @Valid @RequestBody EventInput body) {
+        var created = events.create(body);
+        audit(request, "event.create", "event", created.id(), null);
+        return created;
     }
 
     @PutMapping("/events/{id}")
-    public EventResponse updateEvent(@PathVariable UUID id, @Valid @RequestBody EventUpdate request) {
-        return events.update(id, request.values(), request.updatedAt());
+    public EventResponse updateEvent(HttpServletRequest request, @PathVariable UUID id,
+                                     @Valid @RequestBody EventUpdate body) {
+        var updated = events.update(id, body.values(), body.updatedAt());
+        audit(request, "event.update", "event", id.toString(), null);
+        return updated;
     }
 
     @DeleteMapping("/events/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteEvent(@PathVariable UUID id) {
+    public void deleteEvent(HttpServletRequest request, @PathVariable UUID id) {
         events.delete(id);
+        audit(request, "event.delete", "event", id.toString(), null);
     }
 
     @GetMapping("/members")
@@ -212,19 +244,25 @@ public class JublawomaAdminController {
 
     @PostMapping("/members")
     @ResponseStatus(HttpStatus.CREATED)
-    public MemberResponse createMember(@Valid @RequestBody MemberInput request) {
-        return members.create(request);
+    public MemberResponse createMember(HttpServletRequest request, @Valid @RequestBody MemberInput body) {
+        var created = members.create(body);
+        audit(request, "member.create", "member", created.id(), null);
+        return created;
     }
 
     @PutMapping("/members/{id}")
-    public MemberResponse updateMember(@PathVariable UUID id, @Valid @RequestBody MemberUpdate request) {
-        return members.update(id, request.values(), request.updatedAt());
+    public MemberResponse updateMember(HttpServletRequest request, @PathVariable UUID id,
+                                       @Valid @RequestBody MemberUpdate body) {
+        var updated = members.update(id, body.values(), body.updatedAt());
+        audit(request, "member.update", "member", id.toString(), null);
+        return updated;
     }
 
     @DeleteMapping("/members/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteMember(@PathVariable UUID id) {
+    public void deleteMember(HttpServletRequest request, @PathVariable UUID id) {
         members.delete(id);
+        audit(request, "member.delete", "member", id.toString(), null);
     }
 
     @GetMapping("/donations")
@@ -243,19 +281,25 @@ public class JublawomaAdminController {
 
     @PostMapping("/donations")
     @ResponseStatus(HttpStatus.CREATED)
-    public DonationResponse createDonation(@Valid @RequestBody DonationInput request) {
-        return donations.create(request);
+    public DonationResponse createDonation(HttpServletRequest request, @Valid @RequestBody DonationInput body) {
+        var created = donations.create(body);
+        audit(request, "donation.create", "donation", created.id(), null);
+        return created;
     }
 
     @PutMapping("/donations/{id}")
-    public DonationResponse updateDonation(@PathVariable UUID id, @Valid @RequestBody DonationUpdate request) {
-        return donations.update(id, request.values(), request.updatedAt());
+    public DonationResponse updateDonation(HttpServletRequest request, @PathVariable UUID id,
+                                           @Valid @RequestBody DonationUpdate body) {
+        var updated = donations.update(id, body.values(), body.updatedAt());
+        audit(request, "donation.update", "donation", id.toString(), null);
+        return updated;
     }
 
     @DeleteMapping("/donations/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteDonation(@PathVariable UUID id) {
+    public void deleteDonation(HttpServletRequest request, @PathVariable UUID id) {
         donations.delete(id);
+        audit(request, "donation.delete", "donation", id.toString(), null);
     }
 
     @GetMapping("/donation-items")
@@ -275,20 +319,26 @@ public class JublawomaAdminController {
 
     @PostMapping("/donation-items")
     @ResponseStatus(HttpStatus.CREATED)
-    public DonationItemResponse createDonationItem(@Valid @RequestBody DonationItemInput request) {
-        return donationItems.create(request);
+    public DonationItemResponse createDonationItem(HttpServletRequest request,
+                                                   @Valid @RequestBody DonationItemInput body) {
+        var created = donationItems.create(body);
+        audit(request, "donation-item.create", "donation-item", created.id(), null);
+        return created;
     }
 
     @PutMapping("/donation-items/{id}")
-    public DonationItemResponse updateDonationItem(@PathVariable UUID id,
-                                                   @Valid @RequestBody DonationItemUpdate request) {
-        return donationItems.update(id, request.values(), request.updatedAt());
+    public DonationItemResponse updateDonationItem(HttpServletRequest request, @PathVariable UUID id,
+                                                   @Valid @RequestBody DonationItemUpdate body) {
+        var updated = donationItems.update(id, body.values(), body.updatedAt());
+        audit(request, "donation-item.update", "donation-item", id.toString(), null);
+        return updated;
     }
 
     @DeleteMapping("/donation-items/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteDonationItem(@PathVariable UUID id) {
+    public void deleteDonationItem(HttpServletRequest request, @PathVariable UUID id) {
         donationItems.delete(id);
+        audit(request, "donation-item.delete", "donation-item", id.toString(), null);
     }
 
     @GetMapping("/donation-commitments")
@@ -308,7 +358,16 @@ public class JublawomaAdminController {
 
     @DeleteMapping("/donation-commitments/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteDonationCommitment(@PathVariable UUID id) {
+    public void deleteDonationCommitment(HttpServletRequest request, @PathVariable UUID id) {
         donationCommitments.delete(id);
+        audit(request, "donation-commitment.delete", "donation-commitment", id.toString(), null);
+    }
+
+    private void audit(HttpServletRequest request, String action, String entity, String entityId, String summary) {
+        audits.record(JublawomaAdminAuthorization.requireActor(request), AUDIT_SITE, action, entity, entityId, summary);
+    }
+
+    private static String composite(Object first, Object second) {
+        return first + "/" + second;
     }
 }

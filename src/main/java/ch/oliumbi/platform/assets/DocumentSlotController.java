@@ -1,5 +1,7 @@
 package ch.oliumbi.platform.assets;
 
+import ch.oliumbi.platform.identity.AuditRecorder;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
@@ -19,11 +21,16 @@ import java.util.List;
 @RequestMapping("/api/v1")
 public class DocumentSlotController {
     private final DocumentSlotService service;
+    private final DocumentService documentService;
     private final ContentResponse contentResponse;
+    private final AuditRecorder audits;
 
-    public DocumentSlotController(DocumentSlotService service, ContentResponse contentResponse) {
+    public DocumentSlotController(DocumentSlotService service, DocumentService documentService,
+                                  ContentResponse contentResponse, AuditRecorder audits) {
         this.service = service;
+        this.documentService = documentService;
         this.contentResponse = contentResponse;
+        this.audits = audits;
     }
 
     @GetMapping("/public/jublawoma/documents/{slot}")
@@ -37,13 +44,24 @@ public class DocumentSlotController {
     }
 
     @PostMapping("/admin/assets/document-slots/{key}")
-    public DocumentSlotResponse assign(@PathVariable String key, @RequestParam(required = false) String site,
+    public DocumentSlotResponse assign(HttpServletRequest httpRequest, @PathVariable String key,
+                                       @RequestParam(required = false) String site,
                                        @Valid @RequestBody DocumentSlotAssignRequest request) {
-        return service.assign(AssetRequests.requireSite(site), key, request.documentId());
+        var actor = AdminAssetsAuthorization.requireActor(httpRequest);
+        var scope = AssetRequests.requireSite(site);
+        var assigned = service.assign(scope, key, request.documentId());
+        var filename = documentService.get(request.documentId(), scope).filename();
+        audits.record(actor, scope, "document_slot.assign", "document_slot", key, filename);
+        return assigned;
     }
 
     @DeleteMapping("/admin/assets/document-slots/{key}")
-    public DocumentSlotResponse clear(@PathVariable String key, @RequestParam(required = false) String site) {
-        return service.clear(AssetRequests.requireSite(site), key);
+    public DocumentSlotResponse clear(HttpServletRequest httpRequest, @PathVariable String key,
+                                      @RequestParam(required = false) String site) {
+        var actor = AdminAssetsAuthorization.requireActor(httpRequest);
+        var scope = AssetRequests.requireSite(site);
+        var cleared = service.clear(scope, key);
+        audits.record(actor, scope, "document_slot.clear", "document_slot", key, null);
+        return cleared;
     }
 }

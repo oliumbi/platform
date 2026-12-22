@@ -2,7 +2,7 @@
 
 Shared multi-project backend/API for OliUmbi projects.
 
-**Status:** Walking skeleton — Phase 3 foundation started. Domain migration has not started; schema is frozen at the current V017 baseline until the web/platform split.
+**Status:** Local split implementation — platform owns domain slices, persistence, sessions, assets, messaging/notifications, templates, analytics, audit and retention with PostgreSQL integration tests; `web` and `infrastructure` siblings consume the platform API/local stack. Production `apps` remains untouched at `2026.12.21.3`; schema stays frozen at the V017 baseline through the split.
 
 ## What this repo owns
 
@@ -72,19 +72,22 @@ Flyway migrations are copied from the current `apps` baseline (`V001`–`V017`) 
 - `GET /api/v1/public/assets/documents/{id}` — public document content.
 - `GET /api/v1/public/jublawoma/documents/{slot}` — stable document slot resolution/proxy.
 - Admin assets/documents/slots under `/api/v1/admin/assets/...` (session token + site manager/studio.admin).
-- `GET /api/v1/admin/audit?site=&limit=` — append-only audit trail (session token + `studio.admin`).
+- `GET /api/v1/admin/audit?site=&limit=` — append-only audit trail (session token + `studio.admin`); successful admin mutations across identity, assets and site modules write audit rows.
 - `GET /actuator/health`
-- `GET /v3/api-docs` (OpenAPI, code-first via springdoc); Swagger UI at `/docs`
-
-Messaging delivery worker/SMTP mailboxes are still legacy; platform currently queues messages but does not deliver them.
+- `GET /v3/api-docs` (OpenAPI, code-first via springdoc); Swagger UI at `/docs`; checked-in spec at `openapi/openapi-v1.json`; checked-in spec at `openapi/openapi-v1.json`
+- Messaging delivery worker claims queued rows, renders/attempts SMTP delivery per mailbox, retries/leases and records attempts/history; tests mock the SMTP transport (live Mailpit verification pending).
 
 ## Module structure
 
-- `shared` — request ID/error envelope/API error handling shared infrastructure.
-- `assets` — image metadata/public visibility read model (`ImageEntity`, `AssetsService`); image bytes/variants port pending.
-- `jublawoma` — first vertical-slice module (public events/home/promotions read models; JPA entity/repository/service/controller).
-
-Spring Modulith module verification runs in tests.
+- `shared` - request ID, error envelope and API error handling shared infrastructure.
+- `identity` - sessions, account administration, permissions, profile/password; owns the `AuditRecorder` port.
+- `studio` - audit service implementation (`AuditService`, `REQUIRES_NEW`, failure-swallowing) and admin audit list API.
+- `assets` - image/document processing, storage, slots, public/admin endpoints, usage/delete guards and audit writes.
+- `jublawoma` - public reads/submissions plus Studio content CRUD with audit writes.
+- `unclet` - public reads/submissions plus Studio content CRUD with audit writes.
+- `zelglihof` - public flows, admin newsletter/campaigns and Studio content CRUD with audit writes.
+- `messaging`, `notifications`, `analytics`, `maintenance` - queue/delivery, inbox/preferences, traffic and retention.
+- Spring Modulith module verification runs in tests.
 
 ## Contracts and decisions
 
