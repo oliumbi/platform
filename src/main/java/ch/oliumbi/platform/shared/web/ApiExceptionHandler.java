@@ -18,6 +18,16 @@ public class ApiExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity<ErrorResponse> handleApiException(ApiException exception, HttpServletRequest request) {
+        return ResponseEntity.status(exception.status()).body(ErrorResponse.of(
+                exception.code(),
+                exception.getMessage(),
+                requestId(request),
+                List.of(),
+                Map.of()));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException exception, HttpServletRequest request) {
         var fields = exception.getBindingResult().getFieldErrors().stream()

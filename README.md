@@ -46,6 +46,9 @@ Flyway migrations are copied from the current `apps` baseline (`V001`–`V017`) 
 - `GET /api/v1/public/jublawoma/home` — aggregated home read model: `{ nextEvent, promotions }` (active promotions, newest first).
 - `GET /api/v1/public/jublawoma/members` — ordered roster with leadership flag and public image metadata.
 - `GET /api/v1/public/jublawoma/stories?page=0` — published stories (published_on <= today), 30 per page, public image metadata.
+- `POST /api/v1/auth/sessions` — platform-issued opaque session token (`{ token, expiresAt, actor }`); TanStack holds the cookie only.
+- `GET /api/v1/auth/session` — validate Bearer token and return current actor/permissions.
+- `DELETE /api/v1/auth/session` — revoke the current session token (idempotent).
 - `GET /actuator/health`
 - `GET /v3/api-docs` (OpenAPI, code-first via springdoc); Swagger UI at `/docs`
 

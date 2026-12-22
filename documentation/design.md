@@ -6,7 +6,8 @@ Base package `ch.oliumbi.platform`; direct subpackages are modules:
 
 - `shared` — request ID filter, error envelope, API exception handling.
 - `assets` — image metadata and public visibility (`ImageEntity`, `ImageRepository`, `AssetsService`, `ImageSummary`). Image bytes/variants storage are still in the legacy assets service and will be ported in the assets slice.
-- `jublawoma` — first site domain module (public read models: events, home/promotions). No generic content module; site/product modules own their content and use cases.
+- `identity` — accounts/permissions/sessions (`AccountEntity`, `AccountPermissionEntity`, `AccountSessionEntity`, repositories, `PasswordService`, `TokenService`, `SessionService`, `SessionController`). Platform-issued opaque tokens, BCrypt login, permission lookup on validation.
+- `jublawoma` — first site domain module (public read models: events, home/promotions, members, stories). No generic content module; site/product modules own their content and use cases.
 
 Rules: no cross-module repository/table access; public module APIs/read models only; Spring Modulith verification runs in tests.
 
