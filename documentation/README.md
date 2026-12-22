@@ -1,0 +1,10 @@
+# Platform documentation
+
+Index for platform decisions, design, features and operations.
+
+- [decisions.md](decisions.md) — accepted directions and links to the migration ADRs
+- [design.md](design.md) — module map, persistence, API/error conventions, templates/session direction
+- [features.md](features.md) — implemented and planned capabilities/endpoints
+- [operations.md](operations.md) — local run, database/migrations, CI and environment contract
+
+Related workspace docs: `../standards`, `../apps/assessment/`, `../apps/documentation/work/backend-platform-migration-plan.md`.

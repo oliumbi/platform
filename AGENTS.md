@@ -15,5 +15,5 @@ This repo owns the shared platform backend/API, database/migrations, domain logi
 - Module boundaries: no cross-module repository/table access; shared data via public interfaces or deliberate read models.
 - Release tags use `vMAJOR.MINOR.PATCH`, never date tags.
 - Verification: `.\mvnw.cmd test` (Maven + checkstyle + Modulith verification). Report failures; do not hide skipped suites.
-- Record decisions/work/follow-ups in docs; no TODO/FIXME markers.
+- Record decisions/work/follow-ups in `documentation/`; keep decisions, design, features and operations current; no TODO/FIXME markers.
 - Stop and propose when a contract/security/auth decision is unresolved.

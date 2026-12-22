@@ -52,12 +52,14 @@ Asset metadata/URLs are not yet included in the read models; the assets module i
 ## Module structure
 
 - `shared` — request ID/error envelope/API error handling shared infrastructure.
-- `jublawoma` — first vertical-slice module (public events read model; JPA entity/repository/service/controller).
+- `assets` — image metadata/public visibility read model (`ImageEntity`, `AssetsService`); image bytes/variants port pending.
+- `jublawoma` — first vertical-slice module (public events/home/promotions read models; JPA entity/repository/service/controller).
 
 Spring Modulith module verification runs in tests.
 
 ## Contracts and decisions
 
+- [documentation/](documentation/README.md) — decisions, design, features and operations
 - Standards: `../standards` (`AGENTS.md`, `verification.md`)
 - Migration plan/ADRs: `../apps/assessment/adrs/` and `../apps/documentation/work/backend-platform-migration-plan.md`
 - Error envelope: stable codes, English developer message, requestId; web owns user-facing translations.

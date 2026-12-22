@@ -1,5 +1,6 @@
 package ch.oliumbi.platform.jublawoma.api;
 
+import ch.oliumbi.platform.assets.AssetsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -37,6 +38,9 @@ class EventsIntegrationTest {
     @Autowired
     private WebApplicationContext context;
 
+    @Autowired
+    private AssetsService assets;
+
     private MockMvc mvc;
 
     @BeforeEach
@@ -44,6 +48,18 @@ class EventsIntegrationTest {
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
         jdbc.update("DELETE FROM jublawoma.event");
         jdbc.update("DELETE FROM jublawoma.promotion");
+        jdbc.update("DELETE FROM assets.image");
+    }
+
+    @Test
+    void publicImagesExposeAltTextAndHidePrivateImages() {
+        var publicId = insertImage("Public alt", true);
+        var privateId = insertImage("Private alt", false);
+
+        var images = assets.publicImages(java.util.List.of(publicId, privateId));
+
+        org.assertj.core.api.Assertions.assertThat(images).containsOnlyKeys(publicId);
+        org.assertj.core.api.Assertions.assertThat(images.get(publicId).alt()).isEqualTo("Public alt");
     }
 
     @Test
@@ -55,25 +71,29 @@ class EventsIntegrationTest {
     }
 
     @Test
-    void homeReturnsNextEventAndActivePromotions() throws Exception {
+    void homeReturnsNextEventAndActivePromotionsWithPublicImages() throws Exception {
         var now = OffsetDateTime.now();
-        insertEvent("Next event", LocalDate.now().plusDays(2), LocalDate.now().plusDays(3), now);
-        insertPromotion("Active promotion", now.minusDays(1), now.plusDays(1), now);
-        insertPromotion("Expired promotion", now.minusDays(10), now.minusDays(9), now);
+        var imageId = insertImage("Image alt", true);
+        insertEvent("Next event", LocalDate.now().plusDays(2), LocalDate.now().plusDays(3), now, imageId);
+        insertPromotion("Active promotion", now.minusDays(1), now.plusDays(1), now, imageId);
+        insertPromotion("Expired promotion", now.minusDays(10), now.minusDays(9), now, null);
 
         mvc.perform(get("/api/v1/public/jublawoma/home"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nextEvent.title").value("Next event"))
+                .andExpect(jsonPath("$.nextEvent.image.id").value(imageId.toString()))
+                .andExpect(jsonPath("$.nextEvent.image.alt").value("Image alt"))
                 .andExpect(jsonPath("$.promotions.length()").value(1))
-                .andExpect(jsonPath("$.promotions[0].title").value("Active promotion"));
+                .andExpect(jsonPath("$.promotions[0].title").value("Active promotion"))
+                .andExpect(jsonPath("$.promotions[0].image.alt").value("Image alt"));
     }
 
     @Test
     void listsRunningAndUpcomingEventsOrderedByStartDate() throws Exception {
         var now = OffsetDateTime.now();
-        insertEvent("Later event", LocalDate.now().plusDays(10), LocalDate.now().plusDays(11), now);
-        insertEvent("Running event", LocalDate.now().minusDays(1), LocalDate.now().plusDays(1), now);
-        insertEvent("Past event", LocalDate.now().minusDays(10), LocalDate.now().minusDays(9), now);
+        insertEvent("Later event", LocalDate.now().plusDays(10), LocalDate.now().plusDays(11), now, null);
+        insertEvent("Running event", LocalDate.now().minusDays(1), LocalDate.now().plusDays(1), now, null);
+        insertEvent("Past event", LocalDate.now().minusDays(10), LocalDate.now().minusDays(9), now, null);
 
         mvc.perform(get("/api/v1/public/jublawoma/events"))
                 .andExpect(status().isOk())
@@ -83,17 +103,27 @@ class EventsIntegrationTest {
                 .andExpect(jsonPath("$.nextPage").doesNotExist());
     }
 
-    private void insertEvent(String name, LocalDate startsOn, LocalDate endsOn, OffsetDateTime now) {
+    private UUID insertImage(String alt, boolean publicVisible) {
+        var id = UUID.randomUUID();
+        var now = OffsetDateTime.now();
         jdbc.update("""
-                INSERT INTO jublawoma.event (id, name, description, location, starts_on, ends_on, created_at, updated_at)
-                VALUES (?, ?, NULL, ?, ?, ?, ?, ?)
-                """, UUID.randomUUID(), name, "Club", startsOn, endsOn, now, now);
+                INSERT INTO assets.image (id, site, "public", alt, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """, id, "jublawoma", publicVisible, alt, now, now);
+        return id;
     }
 
-    private void insertPromotion(String title, OffsetDateTime startsAt, OffsetDateTime endsAt, OffsetDateTime now) {
+    private void insertEvent(String name, LocalDate startsOn, LocalDate endsOn, OffsetDateTime now, UUID imageId) {
         jdbc.update("""
-                INSERT INTO jublawoma.promotion (id, title, description, link, starts_at, ends_at, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """, UUID.randomUUID(), title, "Description", "https://example.test", startsAt, endsAt, now, now);
+                INSERT INTO jublawoma.event (id, name, description, location, image_id, starts_on, ends_on, created_at, updated_at)
+                VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?)
+                """, UUID.randomUUID(), name, "Club", imageId, startsOn, endsOn, now, now);
+    }
+
+    private void insertPromotion(String title, OffsetDateTime startsAt, OffsetDateTime endsAt, OffsetDateTime now, UUID imageId) {
+        jdbc.update("""
+                INSERT INTO jublawoma.promotion (id, title, description, link, image_id, starts_at, ends_at, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, UUID.randomUUID(), title, "Description", "https://example.test", imageId, startsAt, endsAt, now, now);
     }
 }
