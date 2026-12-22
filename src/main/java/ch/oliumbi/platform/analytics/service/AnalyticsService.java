@@ -48,7 +48,8 @@ public class AnalyticsService {
 
         // Traffic reporting uses generate_series to zero-fill days and PostgreSQL
         // interval arithmetic for the previous window; this read model stays SQL.
-        var filledDays = jdbc.query("""
+        var filledDays = jdbc.query(
+                """
                 SELECT to_char(series.day, 'YYYY-MM-DD') AS day,
                        coalesce(sum(v.views), 0)::int AS views
                 FROM generate_series(
@@ -60,8 +61,10 @@ public class AnalyticsService {
                     ON v.site = ? AND v.day = series.day
                 GROUP BY series.day
                 ORDER BY series.day
-                """, (resultSet, row) -> new TrafficDay(resultSet.getString("day"), resultSet.getInt("views")),
-                windowDays - 1, site);
+                """,
+                (resultSet, row) -> new TrafficDay(resultSet.getString("day"), resultSet.getInt("views")),
+                windowDays - 1,
+                site);
 
         var previousTotal = jdbc.queryForObject("""
                 SELECT coalesce(sum(views), 0)::int
@@ -71,14 +74,17 @@ public class AnalyticsService {
                   AND day < current_date - (? * interval '1 day')
                 """, Integer.class, site, windowDays * 2 - 1, windowDays - 1);
 
-        var routeRows = jdbc.query("""
+        var routeRows = jdbc.query(
+                """
                 SELECT route, sum(views)::int AS views
                 FROM analytics.view_daily
                 WHERE site = ? AND day >= current_date - (? * interval '1 day')
                 GROUP BY route
                 ORDER BY sum(views) DESC
-                """, (resultSet, row) -> new TrafficRoute(resultSet.getString("route"), resultSet.getInt("views")),
-                site, windowDays - 1);
+                """,
+                (resultSet, row) -> new TrafficRoute(resultSet.getString("route"), resultSet.getInt("views")),
+                site,
+                windowDays - 1);
 
         return summarize(filledDays, routeRows, previousTotal, limit);
     }
@@ -91,13 +97,14 @@ public class AnalyticsService {
         return Math.max(1, topRoutes);
     }
 
-    static TrafficSummary summarize(List<TrafficDay> filledDays, List<TrafficRoute> routeRows,
-                                    int previousTotal, int limit) {
+    static TrafficSummary summarize(
+            List<TrafficDay> filledDays, List<TrafficRoute> routeRows, int previousTotal, int limit) {
         var routes = routeRows.stream().limit(limit).toList();
         var rest = routeRows.stream().skip(limit).toList();
         TrafficRemaining remaining = rest.isEmpty()
                 ? null
-                : new TrafficRemaining(rest.size(), rest.stream().mapToInt(TrafficRoute::views).sum());
+                : new TrafficRemaining(
+                        rest.size(), rest.stream().mapToInt(TrafficRoute::views).sum());
         var total = filledDays.stream().mapToInt(TrafficDay::views).sum();
         TrafficDay peak = null;
         for (var day : filledDays) {
@@ -105,9 +112,12 @@ public class AnalyticsService {
                 peak = day;
             }
         }
-        var today = filledDays.isEmpty() ? 0 : filledDays.get(filledDays.size() - 1).views();
+        var today =
+                filledDays.isEmpty() ? 0 : filledDays.get(filledDays.size() - 1).views();
         var last7Start = Math.max(0, filledDays.size() - 7);
-        var last7 = filledDays.subList(last7Start, filledDays.size()).stream().mapToInt(TrafficDay::views).sum();
+        var last7 = filledDays.subList(last7Start, filledDays.size()).stream()
+                .mapToInt(TrafficDay::views)
+                .sum();
         return new TrafficSummary(total, filledDays, routes, remaining, today, last7, previousTotal, peak);
     }
 
@@ -117,14 +127,11 @@ public class AnalyticsService {
         }
     }
 
-    public record TrafficDay(String day, int views) {
-    }
+    public record TrafficDay(String day, int views) {}
 
-    public record TrafficRoute(String route, int views) {
-    }
+    public record TrafficRoute(String route, int views) {}
 
-    public record TrafficRemaining(int routes, int views) {
-    }
+    public record TrafficRemaining(int routes, int views) {}
 
     public record TrafficSummary(
             int total,
@@ -134,6 +141,5 @@ public class AnalyticsService {
             int today,
             int last7,
             int previousTotal,
-            TrafficDay peak) {
-    }
+            TrafficDay peak) {}
 }

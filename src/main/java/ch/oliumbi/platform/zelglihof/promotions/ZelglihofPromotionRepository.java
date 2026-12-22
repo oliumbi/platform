@@ -9,8 +9,8 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface ZelglihofPromotionRepository extends JpaRepository<PromotionEntity, UUID>,
-        JpaSpecificationExecutor<PromotionEntity> {
+public interface ZelglihofPromotionRepository
+        extends JpaRepository<PromotionEntity, UUID>, JpaSpecificationExecutor<PromotionEntity> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM ZelglihofPromotionEntity p WHERE p.id = :id")

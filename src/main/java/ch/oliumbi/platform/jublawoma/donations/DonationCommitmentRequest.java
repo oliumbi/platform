@@ -12,10 +12,10 @@ public record DonationCommitmentRequest(
         @NotNull UUID itemId,
         @NotBlank @Size(min = 2, max = 120) String name,
         @NotBlank @Size(min = 3, max = 40) String phone,
-        @NotBlank
-        @Size(max = 120)
-        @Pattern(regexp = "^(?!0+(?:\\.0*)?$)\\d+(?:\\.\\d+)?$")
+
+        @NotBlank @Size(max = 120) @Pattern(regexp = "^(?!0+(?:\\.0*)?$)\\d+(?:\\.\\d+)?$")
         String quantity,
+
         @Size(max = 3000) String note,
         @Size(max = 3000) String website) {
 

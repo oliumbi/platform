@@ -9,12 +9,12 @@ import jakarta.validation.constraints.Size;
 
 public final class ArticleStudioModels {
 
-    private ArticleStudioModels() {
-    }
+    private ArticleStudioModels() {}
 
     public record ArticleInput(
-            @NotBlank @Size(max = 120)
-            @Pattern(regexp = "^[a-z0-9]+(?:-[a-z0-9]+)*$") String slug,
+            @NotBlank @Size(max = 120) @Pattern(regexp = "^[a-z0-9]+(?:-[a-z0-9]+)*$")
+            String slug,
+
             @NotBlank @Size(max = 240) String title,
             @NotBlank @Size(max = 100000) String description,
             @Size(max = 64) String imageId,
@@ -51,6 +51,5 @@ public final class ArticleStudioModels {
             boolean published,
             String publishedOn,
             String createdAt,
-            String updatedAt) {
-    }
+            String updatedAt) {}
 }

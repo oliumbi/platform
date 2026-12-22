@@ -1,5 +1,14 @@
 package ch.oliumbi.platform.messaging.processing;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
 import ch.oliumbi.platform.messaging.api.EmailMessage;
 import ch.oliumbi.platform.messaging.data.MessageAttemptEntity;
 import ch.oliumbi.platform.messaging.data.MessageAttemptRepository;
@@ -23,14 +32,6 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 class DeliveryStoreTest {
 
@@ -40,14 +41,22 @@ class DeliveryStoreTest {
 
     private final MessageRepository messages = mock(MessageRepository.class);
     private final MessageAttemptRepository attempts = mock(MessageAttemptRepository.class);
-    private final DeliveryStore store = new DeliveryStore(messages, attempts,
-            new DeliveryStateMachine(LEASE, DELAYS), Clock.fixed(NOW, ZoneOffset.UTC));
+    private final DeliveryStore store = new DeliveryStore(
+            messages, attempts, new DeliveryStateMachine(LEASE, DELAYS), Clock.fixed(NOW, ZoneOffset.UTC));
 
     private MessageEntity message(DeliveryState state) {
         var queued = new QueueMessageEntity(
                 UUID.fromString("11111111-2222-3333-4444-555555555555"),
-                new EmailMessage("zelglihof", "hof@zelglihof.ch", "visitor@example.com", null,
-                        "Neue Hofanfrage", "details", null, "default", null),
+                new EmailMessage(
+                        "zelglihof",
+                        "hof@zelglihof.ch",
+                        "visitor@example.com",
+                        null,
+                        "Neue Hofanfrage",
+                        "details",
+                        null,
+                        "default",
+                        null),
                 NOW.minusSeconds(60));
         return new MessageEntity(queued, state);
     }
@@ -87,8 +96,7 @@ class DeliveryStoreTest {
 
         assertThat(result).isInstanceOf(DeliveryStore.ClaimResult.Deferred.class);
         verify(attempt).finish(AttemptOutcome.ABANDONED, Optional.of(FailureDetail.abandoned()), NOW);
-        assertThat(message.state())
-                .isEqualTo(new DeliveryState.Pending(1, NOW.plus(Duration.ofMinutes(1))));
+        assertThat(message.state()).isEqualTo(new DeliveryState.Pending(1, NOW.plus(Duration.ofMinutes(1))));
     }
 
     @Test
@@ -164,9 +172,16 @@ class DeliveryStoreTest {
         when(messages.findLockedById(message.getId())).thenReturn(Optional.of(message));
 
         var stale = new DeliveryClaim(
-                message.getId(), 9, "zelglihof", "email",
-                "hof@zelglihof.ch", "visitor@example.com", null,
-                "Neue Hofanfrage", "details", null);
+                message.getId(),
+                9,
+                "zelglihof",
+                "email",
+                "hof@zelglihof.ch",
+                "visitor@example.com",
+                null,
+                "Neue Hofanfrage",
+                "details",
+                null);
 
         store.complete(stale, new DeliveryResult.Sent());
 

@@ -40,8 +40,7 @@ public class InquiryEntity {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
-    protected InquiryEntity() {
-    }
+    protected InquiryEntity() {}
 
     public void updateStatus(String status, OffsetDateTime updatedAt) {
         this.status = status;

@@ -40,8 +40,10 @@ public class MailboxSenders {
             return Map.of();
         }
         var configured = new LinkedHashMap<String, Sender>();
-        properties.mailboxes().forEach((key, mailbox) ->
-                configured.put(key, new Sender(create(mailbox), mailbox.sender().trim().toLowerCase(Locale.ROOT))));
+        properties
+                .mailboxes()
+                .forEach((key, mailbox) -> configured.put(
+                        key, new Sender(create(mailbox), mailbox.sender().trim().toLowerCase(Locale.ROOT))));
         return configured;
     }
 
@@ -49,8 +51,7 @@ public class MailboxSenders {
         return Optional.ofNullable(senders.get(mailbox));
     }
 
-    public record Sender(JavaMailSender mailSender, String sender) {
-    }
+    public record Sender(JavaMailSender mailSender, String sender) {}
 
     private static JavaMailSenderImpl create(MessagingProperties.Mailbox mailbox) {
         var sender = new JavaMailSenderImpl();

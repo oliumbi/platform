@@ -16,5 +16,4 @@ public record VariantResponse(
         Instant createdAt,
         Instant updatedAt,
         ImageSummary image,
-        VariantStock stock) {
-}
+        VariantStock stock) {}

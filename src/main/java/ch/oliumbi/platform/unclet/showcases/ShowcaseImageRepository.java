@@ -14,8 +14,8 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository("uncletShowcaseImageRepository")
-public interface ShowcaseImageRepository extends JpaRepository<ShowcaseImageEntity, ShowcaseImageId>,
-        JpaSpecificationExecutor<ShowcaseImageEntity> {
+public interface ShowcaseImageRepository
+        extends JpaRepository<ShowcaseImageEntity, ShowcaseImageId>, JpaSpecificationExecutor<ShowcaseImageEntity> {
 
     List<ShowcaseImageEntity> findByIdShowcaseIdOrderByCreatedAtAscIdImageIdAsc(UUID showcaseId);
 

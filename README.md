@@ -21,12 +21,14 @@ It does **not** own browser UI, site-specific presentation/translations, deploym
 ## Commands
 
 ```powershell
-.\mvnw.cmd test          # compile, Checkstyle, Modulith verification, tests, JaCoCo report
-.\mvnw.cmd clean test    # same from a clean target directory
+.\mvnw.cmd test              # Spotless check, Checkstyle, PMD, Modulith, tests, JaCoCo report
+.\mvnw.cmd clean test        # same from a clean target directory
+.\mvnw.cmd spotless:apply    # format Java with Palantir Java Format
+.\mvnw.cmd org.pitest:pitest-maven:mutationCoverage   # unit-test mutation report in target/pit-reports
 .\mvnw.cmd spring-boot:run   # requires a migrated PostgreSQL and env vars
 ```
 
-PostgreSQL-gated integration tests run when `PLATFORM_TEST_JDBC_URL` (plus `PLATFORM_TEST_DATABASE_USER`/`PLATFORM_TEST_DATABASE_PASSWORD`) is set; otherwise they are skipped locally. CI sets the URL and fails if any suite skips. The JaCoCo report is written to `target/site/jacoco/index.html`; the current review baseline and package structure are recorded in [documentation/quality-review.md](documentation/quality-review.md).
+PostgreSQL-gated integration tests run when `PLATFORM_TEST_JDBC_URL` (plus `PLATFORM_TEST_DATABASE_USER`/`PLATFORM_TEST_DATABASE_PASSWORD`) is set; otherwise they are skipped locally. CI sets the URL and fails if any suite skips. The JaCoCo report is written to `target/site/jacoco/index.html`; the current review baseline and package structure are recorded in [documentation/quality-review.md](documentation/quality-review.md). The default PIT run mutates all production classes against the fast unit suite and excludes `*IntegrationTest`; for a slower integration-gated run set the PostgreSQL variables and override `-DexcludedTestClasses=` plus `-DtargetClasses=...`/`-DtargetTests=...`.
 
 ## Configuration
 
@@ -75,7 +77,7 @@ Flyway migrations are copied from the current `apps` baseline (`V001`–`V017`) 
 - Admin assets/documents/slots under `/api/v1/studio/assets/...` (session token + site manager/studio.admin).
 - `GET /api/v1/studio/audit?site=&limit=` — append-only audit trail (session token + `studio.admin`); successful Studio mutations across identity, assets and site modules write audit rows.
 - `GET /actuator/health`
-- `GET /v3/api-docs` (OpenAPI, code-first via springdoc); Swagger UI at `/docs`; checked-in spec at `openapi/openapi-v1.json`; checked-in spec at `openapi/openapi-v1.json`
+- `GET /v3/api-docs` (OpenAPI, code-first via springdoc); Swagger UI at `/docs`; checked-in spec at `openapi/openapi-v1.json`
 - Messaging delivery worker claims queued rows, renders/attempts SMTP delivery per mailbox, retries/leases and records attempts/history; tests mock the SMTP transport (live Mailpit verification pending).
 
 ## Module and package structure

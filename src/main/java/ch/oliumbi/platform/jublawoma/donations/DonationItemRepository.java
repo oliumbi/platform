@@ -19,9 +19,8 @@ public interface DonationItemRepository extends JpaRepository<DonationItemEntity
             WHERE i.donationId = :donationId
               AND LOWER(i.name) LIKE LOWER(:pattern) ESCAPE '\\'
             """)
-    Page<DonationItemEntity> searchByName(@Param("donationId") UUID donationId,
-                                          @Param("pattern") String pattern,
-                                          Pageable pageable);
+    Page<DonationItemEntity> searchByName(
+            @Param("donationId") UUID donationId, @Param("pattern") String pattern, Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<DonationItemEntity> findLockedById(UUID id);

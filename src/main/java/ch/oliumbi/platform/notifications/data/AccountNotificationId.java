@@ -15,8 +15,7 @@ public class AccountNotificationId implements Serializable {
     @Column(nullable = false, columnDefinition = "text")
     private String event;
 
-    protected AccountNotificationId() {
-    }
+    protected AccountNotificationId() {}
 
     public AccountNotificationId(UUID accountId, String event) {
         this.accountId = accountId;

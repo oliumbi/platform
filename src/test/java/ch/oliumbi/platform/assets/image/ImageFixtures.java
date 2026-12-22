@@ -21,8 +21,7 @@ final class ImageFixtures {
     private static final int PNG_SIGNATURE_BYTES = 8;
     private static final int PNG_IHDR_CHUNK_BYTES = 25; // Length, type, data and CRC of the header chunk.
 
-    private ImageFixtures() {
-    }
+    private ImageFixtures() {}
 
     static BufferedImage pattern() {
         var image = new BufferedImage(PATTERN_WIDTH, PATTERN_HEIGHT, BufferedImage.TYPE_INT_RGB);
@@ -74,7 +73,9 @@ final class ImageFixtures {
         for (var chunk : chunks) {
             output.writeBytes(chunk);
         }
-        output.write(png, PNG_SIGNATURE_BYTES + PNG_IHDR_CHUNK_BYTES,
+        output.write(
+                png,
+                PNG_SIGNATURE_BYTES + PNG_IHDR_CHUNK_BYTES,
                 png.length - PNG_SIGNATURE_BYTES - PNG_IHDR_CHUNK_BYTES);
         return output.toByteArray();
     }
@@ -100,7 +101,7 @@ final class ImageFixtures {
     static byte[] mpfSegment() {
         var payload = new ByteArrayOutputStream();
         payload.writeBytes("MPF\0".getBytes(StandardCharsets.US_ASCII));
-        payload.writeBytes(new byte[]{0, 0, 0, 0});
+        payload.writeBytes(new byte[] {0, 0, 0, 0});
         return jpegSegment(0xE2, payload.toByteArray());
     }
 
@@ -113,11 +114,11 @@ final class ImageFixtures {
     }
 
     static byte[] pngTimeChunk() {
-        return pngChunk("tIME", new byte[]{0x07, (byte) 0xE7, 1, 2, 3, 4, 5});
+        return pngChunk("tIME", new byte[] {0x07, (byte) 0xE7, 1, 2, 3, 4, 5});
     }
 
     static byte[] pngAnimationChunk() {
-        return pngChunk("acTL", new byte[]{0, 0, 0, 1, 0, 0, 0, 0});
+        return pngChunk("acTL", new byte[] {0, 0, 0, 1, 0, 0, 0, 0});
     }
 
     static List<Integer> jpegSegmentMarkers(byte[] jpeg) {
@@ -143,8 +144,10 @@ final class ImageFixtures {
         var types = new ArrayList<String>();
         int index = PNG_SIGNATURE_BYTES;
         while (index + 8 <= png.length) {
-            int length = ((png[index] & 0xFF) << 24) | ((png[index + 1] & 0xFF) << 16)
-                    | ((png[index + 2] & 0xFF) << 8) | (png[index + 3] & 0xFF);
+            int length = ((png[index] & 0xFF) << 24)
+                    | ((png[index + 1] & 0xFF) << 16)
+                    | ((png[index + 2] & 0xFF) << 8)
+                    | (png[index + 3] & 0xFF);
             types.add(new String(png, index + 4, 4, StandardCharsets.US_ASCII));
             index += 12 + length;
         }
@@ -157,14 +160,14 @@ final class ImageFixtures {
      */
     static int[] displayPosition(int orientation, int x, int y, int width, int height) {
         return switch (orientation) {
-            case 1 -> new int[]{x, y};
-            case 2 -> new int[]{width - 1 - x, y};
-            case 3 -> new int[]{width - 1 - x, height - 1 - y};
-            case 4 -> new int[]{x, height - 1 - y};
-            case 5 -> new int[]{y, x};
-            case 6 -> new int[]{height - 1 - y, x};
-            case 7 -> new int[]{height - 1 - y, width - 1 - x};
-            case 8 -> new int[]{y, width - 1 - x};
+            case 1 -> new int[] {x, y};
+            case 2 -> new int[] {width - 1 - x, y};
+            case 3 -> new int[] {width - 1 - x, height - 1 - y};
+            case 4 -> new int[] {x, height - 1 - y};
+            case 5 -> new int[] {y, x};
+            case 6 -> new int[] {height - 1 - y, x};
+            case 7 -> new int[] {height - 1 - y, width - 1 - x};
+            case 8 -> new int[] {y, width - 1 - x};
             default -> throw new IllegalArgumentException("Unknown orientation");
         };
     }
@@ -172,14 +175,14 @@ final class ImageFixtures {
     /** Inverse of {@link #displayPosition}: the source pixel shown at a displayed position. */
     static int[] sourcePosition(int orientation, int x, int y, int width, int height) {
         return switch (orientation) {
-            case 1 -> new int[]{x, y};
-            case 2 -> new int[]{width - 1 - x, y};
-            case 3 -> new int[]{width - 1 - x, height - 1 - y};
-            case 4 -> new int[]{x, height - 1 - y};
-            case 5 -> new int[]{y, x};
-            case 6 -> new int[]{y, height - 1 - x};
-            case 7 -> new int[]{width - 1 - y, height - 1 - x};
-            case 8 -> new int[]{width - 1 - y, x};
+            case 1 -> new int[] {x, y};
+            case 2 -> new int[] {width - 1 - x, y};
+            case 3 -> new int[] {width - 1 - x, height - 1 - y};
+            case 4 -> new int[] {x, height - 1 - y};
+            case 5 -> new int[] {y, x};
+            case 6 -> new int[] {y, height - 1 - x};
+            case 7 -> new int[] {width - 1 - y, height - 1 - x};
+            case 8 -> new int[] {width - 1 - y, x};
             default -> throw new IllegalArgumentException("Unknown orientation");
         };
     }
@@ -190,13 +193,13 @@ final class ImageFixtures {
 
     private static byte[] tiffOrientation(int orientation) {
         var output = new ByteArrayOutputStream();
-        output.writeBytes(new byte[]{0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00}); // Little-endian TIFF header.
-        output.writeBytes(new byte[]{0x01, 0x00}); // One IFD entry.
-        output.writeBytes(new byte[]{0x12, 0x01}); // Orientation tag.
-        output.writeBytes(new byte[]{0x03, 0x00}); // SHORT.
-        output.writeBytes(new byte[]{0x01, 0x00, 0x00, 0x00});
-        output.writeBytes(new byte[]{(byte) orientation, 0x00, 0x00, 0x00});
-        output.writeBytes(new byte[]{0x00, 0x00, 0x00, 0x00}); // No further IFDs.
+        output.writeBytes(new byte[] {0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00}); // Little-endian TIFF header.
+        output.writeBytes(new byte[] {0x01, 0x00}); // One IFD entry.
+        output.writeBytes(new byte[] {0x12, 0x01}); // Orientation tag.
+        output.writeBytes(new byte[] {0x03, 0x00}); // SHORT.
+        output.writeBytes(new byte[] {0x01, 0x00, 0x00, 0x00});
+        output.writeBytes(new byte[] {(byte) orientation, 0x00, 0x00, 0x00});
+        output.writeBytes(new byte[] {0x00, 0x00, 0x00, 0x00}); // No further IFDs.
         return output.toByteArray();
     }
 

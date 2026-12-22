@@ -36,9 +36,7 @@ public class StudioAccountController {
     private final IdentityAuthorization authorization;
     private final AuditRecorder audits;
 
-    public StudioAccountController(AccountService accounts,
-                                   IdentityAuthorization authorization,
-                                   AuditRecorder audits) {
+    public StudioAccountController(AccountService accounts, IdentityAuthorization authorization, AuditRecorder audits) {
         this.accounts = accounts;
         this.authorization = authorization;
         this.audits = audits;
@@ -47,7 +45,10 @@ public class StudioAccountController {
     @GetMapping
     public PagedModel<AccountResponse> list(
             @RequestHeader(value = "Authorization", required = false) String authorization,
-            @SortDefault(sort = {"createdAt", "id"}, direction = Sort.Direction.DESC) Pageable pageable) {
+            @SortDefault(
+                            sort = {"createdAt", "id"},
+                            direction = Sort.Direction.DESC)
+                    Pageable pageable) {
         this.authorization.requireAdmin(authorization);
         return new PagedModel<>(accounts.list(pageable));
     }
@@ -67,7 +68,8 @@ public class StudioAccountController {
             @Valid @RequestBody AccountCreateRequest request) {
         var actor = this.authorization.requireAdmin(authorization);
         var created = accounts.create(request);
-        audits.record(actor, AUDIT_SITE, "account.create", "account", created.id().toString(), created.name());
+        audits.record(
+                actor, AUDIT_SITE, "account.create", "account", created.id().toString(), created.name());
         return created;
     }
 
@@ -78,7 +80,12 @@ public class StudioAccountController {
             @Valid @RequestBody AccountUpdateRequest request) {
         var actor = this.authorization.requireAdmin(authorization);
         var updated = accounts.update(accountId, request);
-        audits.record(actor, AUDIT_SITE, "account.update", "account", accountId.toString(),
+        audits.record(
+                actor,
+                AUDIT_SITE,
+                "account.update",
+                "account",
+                accountId.toString(),
                 request.enabled() ? "enabled" : "disabled");
         return updated;
     }

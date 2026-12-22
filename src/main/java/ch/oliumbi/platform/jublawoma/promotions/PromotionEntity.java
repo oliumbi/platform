@@ -43,18 +43,18 @@ public class PromotionEntity implements Persistable<UUID> {
     @Transient
     private boolean newEntity;
 
-    protected PromotionEntity() {
-    }
+    protected PromotionEntity() {}
 
-    public PromotionEntity(UUID id,
-                           String title,
-                           String description,
-                           String link,
-                           UUID imageId,
-                           OffsetDateTime startsAt,
-                           OffsetDateTime endsAt,
-                           OffsetDateTime createdAt,
-                           OffsetDateTime updatedAt) {
+    public PromotionEntity(
+            UUID id,
+            String title,
+            String description,
+            String link,
+            UUID imageId,
+            OffsetDateTime startsAt,
+            OffsetDateTime endsAt,
+            OffsetDateTime createdAt,
+            OffsetDateTime updatedAt) {
         this.id = id;
         this.title = title;
         this.description = description;
@@ -72,13 +72,14 @@ public class PromotionEntity implements Persistable<UUID> {
         return newEntity;
     }
 
-    public void update(String title,
-                       String description,
-                       String link,
-                       UUID imageId,
-                       OffsetDateTime startsAt,
-                       OffsetDateTime endsAt,
-                       OffsetDateTime updatedAt) {
+    public void update(
+            String title,
+            String description,
+            String link,
+            UUID imageId,
+            OffsetDateTime startsAt,
+            OffsetDateTime endsAt,
+            OffsetDateTime updatedAt) {
         this.title = title;
         this.description = description;
         this.link = link;

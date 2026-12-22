@@ -1,11 +1,12 @@
 package ch.oliumbi.platform.messaging.domain;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DeliveryStateMachineTest {
 
@@ -39,7 +40,8 @@ class DeliveryStateMachineTest {
     void availablePendingMessageStartsFirstAttempt() {
         var decision = machine.claim(new DeliveryState.Pending(0, NOW), NOW);
 
-        assertThat(decision).isInstanceOf(DeliveryStateMachine.ClaimDecision.Start.class)
+        assertThat(decision)
+                .isInstanceOf(DeliveryStateMachine.ClaimDecision.Start.class)
                 .extracting(d -> ((DeliveryStateMachine.ClaimDecision.Start) d).next())
                 .isEqualTo(new DeliveryState.Processing(1, NOW));
     }
@@ -48,8 +50,10 @@ class DeliveryStateMachineTest {
     void pendingMessageWithAttemptsLeftStartsTheNextAttempt() {
         var decision = machine.claim(new DeliveryState.Pending(2, NOW), NOW);
 
-        assertThat(decision).isInstanceOf(DeliveryStateMachine.ClaimDecision.Start.class)
-                .extracting(d -> ((DeliveryStateMachine.ClaimDecision.Start) d).next().attempts())
+        assertThat(decision)
+                .isInstanceOf(DeliveryStateMachine.ClaimDecision.Start.class)
+                .extracting(d ->
+                        ((DeliveryStateMachine.ClaimDecision.Start) d).next().attempts())
                 .isEqualTo(3);
     }
 
@@ -58,14 +62,16 @@ class DeliveryStateMachineTest {
         // four attempts are allowed (initial + three retries)
         var decision = machine.claim(new DeliveryState.Pending(4, NOW), NOW);
 
-        assertThat(decision).isInstanceOf(DeliveryStateMachine.ClaimDecision.Exhausted.class)
+        assertThat(decision)
+                .isInstanceOf(DeliveryStateMachine.ClaimDecision.Exhausted.class)
                 .extracting(d -> ((DeliveryStateMachine.ClaimDecision.Exhausted) d).next())
                 .isEqualTo(new DeliveryState.Failed(4, NOW));
     }
 
     @Test
     void processingMessageInsideItsLeaseIsIdle() {
-        var decision = machine.claim(new DeliveryState.Processing(1, NOW.minus(LEASE).plusSeconds(1)), NOW);
+        var decision =
+                machine.claim(new DeliveryState.Processing(1, NOW.minus(LEASE).plusSeconds(1)), NOW);
 
         assertThat(decision).isInstanceOf(DeliveryStateMachine.ClaimDecision.Idle.class);
     }
@@ -74,7 +80,8 @@ class DeliveryStateMachineTest {
     void processingMessageWithExpiredLeaseIsRecoveredWithBackoff() {
         var decision = machine.claim(new DeliveryState.Processing(1, NOW.minus(LEASE)), NOW);
 
-        assertThat(decision).isInstanceOf(DeliveryStateMachine.ClaimDecision.Recover.class)
+        assertThat(decision)
+                .isInstanceOf(DeliveryStateMachine.ClaimDecision.Recover.class)
                 .extracting(d -> ((DeliveryStateMachine.ClaimDecision.Recover) d).next())
                 .isEqualTo(new DeliveryState.Pending(1, NOW.plus(Duration.ofMinutes(1))));
     }
@@ -83,7 +90,8 @@ class DeliveryStateMachineTest {
     void recoveryOfAnExpiredSecondAttemptWaitsTheSecondBackoffDelay() {
         var decision = machine.claim(new DeliveryState.Processing(2, NOW.minus(LEASE)), NOW);
 
-        assertThat(decision).isInstanceOf(DeliveryStateMachine.ClaimDecision.Recover.class)
+        assertThat(decision)
+                .isInstanceOf(DeliveryStateMachine.ClaimDecision.Recover.class)
                 .extracting(d -> ((DeliveryStateMachine.ClaimDecision.Recover) d).next())
                 .isEqualTo(new DeliveryState.Pending(2, NOW.plus(Duration.ofMinutes(5))));
     }
@@ -137,8 +145,8 @@ class DeliveryStateMachineTest {
     @Test
     void rejectedResultFailsImmediatelyWithoutRetrying() {
         var detail = new FailureDetail("INVALID_REQUEST", "Invalid fields: sender");
-        var decision = machine.complete(
-                new DeliveryState.Processing(1, NOW), 1, new DeliveryResult.Rejected(detail), NOW);
+        var decision =
+                machine.complete(new DeliveryState.Processing(1, NOW), 1, new DeliveryResult.Rejected(detail), NOW);
 
         var accepted = (DeliveryStateMachine.CompletionDecision.Accepted) decision;
         assertThat(accepted.next()).isEqualTo(new DeliveryState.Failed(1, NOW));

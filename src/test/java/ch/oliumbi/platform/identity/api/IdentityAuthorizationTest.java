@@ -1,14 +1,15 @@
 package ch.oliumbi.platform.identity.api;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import ch.oliumbi.platform.shared.web.ApiException;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 class IdentityAuthorizationTest {
 
@@ -20,12 +21,14 @@ class IdentityAuthorizationTest {
     void requireActorValidatesTheBearerToken() {
         var actor = new ActorResponse(UUID.randomUUID(), "user", List.of("studio.admin"));
         when(sessions.validate(TOKEN)).thenReturn(actor);
-        when(sessions.validate(null)).thenThrow(new ApiException(HttpStatus.UNAUTHORIZED, "auth.unauthorized",
-                "Invalid or expired session"));
+        when(sessions.validate(null))
+                .thenThrow(
+                        new ApiException(HttpStatus.UNAUTHORIZED, "auth.unauthorized", "Invalid or expired session"));
 
         assertThat(authorization.requireActor("Bearer " + TOKEN)).isSameAs(actor);
         assertThatThrownBy(() -> authorization.requireActor(null))
-                .isInstanceOfSatisfying(ApiException.class,
+                .isInstanceOfSatisfying(
+                        ApiException.class,
                         exception -> assertThat(exception.code()).isEqualTo("auth.unauthorized"));
     }
 
@@ -40,8 +43,7 @@ class IdentityAuthorizationTest {
                 });
 
         when(sessions.validate(TOKEN)).thenReturn(new ActorResponse(UUID.randomUUID(), "admin", null));
-        assertThatThrownBy(() -> authorization.requireAdmin("Bearer " + TOKEN))
-                .isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> authorization.requireAdmin("Bearer " + TOKEN)).isInstanceOf(ApiException.class);
     }
 
     @Test
@@ -53,7 +55,8 @@ class IdentityAuthorizationTest {
 
         var manager = new ActorResponse(UUID.randomUUID(), "manager", List.of("jublawoma.manage"));
         when(sessions.validate(TOKEN)).thenReturn(manager);
-        assertThat(authorization.requireManager("Bearer " + TOKEN, " jublawoma ")).isSameAs(manager);
+        assertThat(authorization.requireManager("Bearer " + TOKEN, " jublawoma "))
+                .isSameAs(manager);
         assertThatThrownBy(() -> authorization.requireManager("Bearer " + TOKEN, "unclet"))
                 .isInstanceOfSatisfying(ApiException.class, exception -> {
                     assertThat(exception.code()).isEqualTo("auth.forbidden");

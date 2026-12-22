@@ -8,8 +8,7 @@ import jakarta.validation.constraints.Size;
 
 public final class PromotionStudioModels {
 
-    private PromotionStudioModels() {
-    }
+    private PromotionStudioModels() {}
 
     public record PromotionInput(
             @NotBlank @Size(max = 240) String title,
@@ -47,6 +46,5 @@ public final class PromotionStudioModels {
             String startsAt,
             String endsAt,
             String createdAt,
-            String updatedAt) {
-    }
+            String updatedAt) {}
 }

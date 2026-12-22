@@ -1,7 +1,15 @@
 package ch.oliumbi.platform.jublawoma.donations;
 
-import ch.oliumbi.platform.jublawoma.home.StudioIntegrationSupport;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import ch.oliumbi.platform.identity.api.SessionService;
+import ch.oliumbi.platform.jublawoma.home.StudioIntegrationSupport;
 import com.jayway.jsonpath.JsonPath;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -20,13 +28,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
@@ -105,8 +106,7 @@ class DonationItemStudioIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].name").value("Apfel"))
                 .andExpect(jsonPath("$.content[1].name").value("Mehl"));
-        mvc.perform(get("/api/v1/studio/jublawoma/donation-items")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+        mvc.perform(get("/api/v1/studio/jublawoma/donation-items").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"));
         mvc.perform(get("/api/v1/studio/jublawoma/donation-items")
@@ -181,8 +181,12 @@ class DonationItemStudioIntegrationTest {
         var response = mvc.perform(post("/api/v1/studio/jublawoma/donations")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(donationBody("Aktion", "Description", "contact@example.test",
-                                now.minusHours(1).toString(), now.plusHours(1).toString())))
+                        .content(donationBody(
+                                "Aktion",
+                                "Description",
+                                "contact@example.test",
+                                now.minusHours(1).toString(),
+                                now.plusHours(1).toString())))
                 .andExpect(status().isCreated())
                 .andReturn();
         return UUID.fromString(JsonPath.read(response.getResponse().getContentAsString(), "$.id"));
@@ -192,11 +196,8 @@ class DonationItemStudioIntegrationTest {
         return StudioIntegrationSupport.token(jdbc, passwords, sessions, name, permissions);
     }
 
-    private static String donationBody(String title,
-                                       String description,
-                                       String contact,
-                                       String startsAt,
-                                       String endsAt) {
+    private static String donationBody(
+            String title, String description, String contact, String startsAt, String endsAt) {
         return """
                 {
                   "title": "%s",
@@ -208,12 +209,8 @@ class DonationItemStudioIntegrationTest {
                 """.formatted(title, description, contact, startsAt, endsAt);
     }
 
-    private static String itemBody(UUID donationId,
-                                   String name,
-                                   String detail,
-                                   String quantity,
-                                   String step,
-                                   String unit) {
+    private static String itemBody(
+            UUID donationId, String name, String detail, String quantity, String step, String unit) {
         return """
                 {
                   "donationId": "%s",
@@ -226,18 +223,15 @@ class DonationItemStudioIntegrationTest {
                 """.formatted(donationId, name, jsonString(detail), quantity, step, unit);
     }
 
-    private static String itemUpdateBody(UUID donationId,
-                                         String name,
-                                         String detail,
-                                         String quantity,
-                                         String step,
-                                         String unit,
-                                         String updatedAt) {
-        return "{\"values\":" + itemBody(donationId, name, detail, quantity, step, unit)
-                + ",\"updatedAt\":\"" + updatedAt + "\"}";
+    private static String itemUpdateBody(
+            UUID donationId, String name, String detail, String quantity, String step, String unit, String updatedAt) {
+        return "{\"values\":" + itemBody(donationId, name, detail, quantity, step, unit) + ",\"updatedAt\":\""
+                + updatedAt + "\"}";
     }
 
     private static String jsonString(Object value) {
-        return value == null ? "null" : "\"" + value.toString().replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+        return value == null
+                ? "null"
+                : "\"" + value.toString().replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
     }
 }

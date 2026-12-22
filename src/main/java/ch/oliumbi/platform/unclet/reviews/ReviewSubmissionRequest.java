@@ -12,5 +12,4 @@ public record ReviewSubmissionRequest(
         @NotNull @Min(1) @Max(5) Integer stars,
         @NotBlank @Size(max = 120) String name,
         @NotBlank @Size(min = 5, max = 3000) String description,
-        @Size(max = 3000) String website) {
-}
+        @Size(max = 3000) String website) {}

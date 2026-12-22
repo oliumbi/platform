@@ -39,11 +39,13 @@ public class StudioMessageController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String correlationId,
             @PageableDefault(size = 50)
-            @SortDefault(sort = {"createdAt", "id"}, direction = Sort.Direction.DESC) Pageable pageable) {
+                    @SortDefault(
+                            sort = {"createdAt", "id"},
+                            direction = Sort.Direction.DESC)
+                    Pageable pageable) {
         this.authorization.requireAdmin(authorization);
-        var parsedCorrelationId = correlationId == null || correlationId.isBlank()
-                ? null
-                : parseUuid(correlationId, "correlationId");
+        var parsedCorrelationId =
+                correlationId == null || correlationId.isBlank() ? null : parseUuid(correlationId, "correlationId");
         return new PagedModel<>(messageService.history(status, parsedCorrelationId, pageable));
     }
 

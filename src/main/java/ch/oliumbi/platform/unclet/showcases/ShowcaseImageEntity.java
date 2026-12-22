@@ -29,13 +29,10 @@ public class ShowcaseImageEntity implements Persistable<ShowcaseImageId> {
     @Transient
     private boolean isNew = true;
 
-    protected ShowcaseImageEntity() {
-    }
+    protected ShowcaseImageEntity() {}
 
-    public ShowcaseImageEntity(ShowcaseImageId id,
-                               String description,
-                               OffsetDateTime createdAt,
-                               OffsetDateTime updatedAt) {
+    public ShowcaseImageEntity(
+            ShowcaseImageId id, String description, OffsetDateTime createdAt, OffsetDateTime updatedAt) {
         this.id = id;
         this.description = description;
         this.createdAt = createdAt;

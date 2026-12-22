@@ -22,8 +22,7 @@ public class ProductsController {
 
     @GetMapping("/products")
     public PageResponse<ProductResponse> products(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(required = false) Integer size) {
+            @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer size) {
         return reads.products(page, size);
     }
 

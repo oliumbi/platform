@@ -1,13 +1,14 @@
 package ch.oliumbi.platform.jublawoma.promotions;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import ch.oliumbi.platform.jublawoma.promotions.PromotionModels.PromotionInput;
 import ch.oliumbi.platform.shared.web.ApiException;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class PromotionStudioServiceTest {
 
@@ -16,8 +17,8 @@ class PromotionStudioServiceTest {
 
     @Test
     void validateParsesLinksRangeAndOptionalImage() {
-        var values = PromotionStudioService.validate(new PromotionInput(
-                "Promotion", "Description", "/relative", null, STARTS, ENDS));
+        var values = PromotionStudioService.validate(
+                new PromotionInput("Promotion", "Description", "/relative", null, STARTS, ENDS));
         assertThat(values.title()).isEqualTo("Promotion");
         assertThat(values.link()).isEqualTo("/relative");
         assertThat(values.imageId()).isNull();
@@ -25,22 +26,33 @@ class PromotionStudioServiceTest {
         assertThat(values.endsAt()).isEqualTo(OffsetDateTime.parse(ENDS));
 
         var withImage = PromotionStudioService.validate(new PromotionInput(
-                "Promotion", "Description", "https://example.test", "11111111-1111-4111-8111-111111111111",
-                STARTS, ENDS));
+                "Promotion",
+                "Description",
+                "https://example.test",
+                "11111111-1111-4111-8111-111111111111",
+                STARTS,
+                ENDS));
         assertThat(withImage.imageId()).isEqualTo(UUID.fromString("11111111-1111-4111-8111-111111111111"));
     }
 
     @Test
     void validateRejectsInvalidLinkTimestampRangeAndImageId() {
-        assertValidation(() -> PromotionStudioService.validate(new PromotionInput(
-                "Promotion", "Description", "javascript:alert(1)", null, STARTS, ENDS)),
+        assertValidation(
+                () -> PromotionStudioService.validate(
+                        new PromotionInput("Promotion", "Description", "javascript:alert(1)", null, STARTS, ENDS)),
                 "Use a relative path, HTTP(S) URL, or email link");
-        assertValidation(() -> PromotionStudioService.validate(new PromotionInput(
-                "Promotion", "Description", "/ok", null, "not-a-time", ENDS)), "Invalid startsAt");
-        assertValidation(() -> PromotionStudioService.validate(new PromotionInput(
-                "Promotion", "Description", "/ok", null, ENDS, STARTS)), "Start must precede end");
-        assertValidation(() -> PromotionStudioService.validate(new PromotionInput(
-                "Promotion", "Description", "/ok", "not-a-uuid", STARTS, ENDS)), "Invalid imageId");
+        assertValidation(
+                () -> PromotionStudioService.validate(
+                        new PromotionInput("Promotion", "Description", "/ok", null, "not-a-time", ENDS)),
+                "Invalid startsAt");
+        assertValidation(
+                () -> PromotionStudioService.validate(
+                        new PromotionInput("Promotion", "Description", "/ok", null, ENDS, STARTS)),
+                "Start must precede end");
+        assertValidation(
+                () -> PromotionStudioService.validate(
+                        new PromotionInput("Promotion", "Description", "/ok", "not-a-uuid", STARTS, ENDS)),
+                "Invalid imageId");
     }
 
     @Test
@@ -49,8 +61,16 @@ class PromotionStudioServiceTest {
         var startsAt = created.plusMinutes(1);
         var endsAt = created.plusMinutes(2);
         var updated = created.plusMinutes(3);
-        var entity = new PromotionEntity(UUID.fromString("11111111-1111-4111-8111-111111111111"),
-                "Promotion", "Description", "/link", null, startsAt, endsAt, created, updated);
+        var entity = new PromotionEntity(
+                UUID.fromString("11111111-1111-4111-8111-111111111111"),
+                "Promotion",
+                "Description",
+                "/link",
+                null,
+                startsAt,
+                endsAt,
+                created,
+                updated);
 
         var response = PromotionStudioService.toResponse(entity);
 
@@ -66,12 +86,10 @@ class PromotionStudioServiceTest {
     }
 
     private static void assertValidation(Runnable run, String message) {
-        assertThatThrownBy(run::run)
-                .isInstanceOf(ApiException.class)
-                .satisfies(error -> {
-                    var api = (ApiException) error;
-                    assertThat(api.code()).isEqualTo("validation.failed");
-                    assertThat(api.getMessage()).isEqualTo(message);
-                });
+        assertThatThrownBy(run::run).isInstanceOf(ApiException.class).satisfies(error -> {
+            var api = (ApiException) error;
+            assertThat(api.code()).isEqualTo("validation.failed");
+            assertThat(api.getMessage()).isEqualTo(message);
+        });
     }
 }

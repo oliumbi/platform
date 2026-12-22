@@ -43,18 +43,18 @@ public class EventEntity implements Persistable<UUID> {
     @Transient
     private boolean newEntity;
 
-    protected EventEntity() {
-    }
+    protected EventEntity() {}
 
-    public EventEntity(UUID id,
-                       String name,
-                       String description,
-                       String location,
-                       UUID imageId,
-                       LocalDate startsOn,
-                       LocalDate endsOn,
-                       OffsetDateTime createdAt,
-                       OffsetDateTime updatedAt) {
+    public EventEntity(
+            UUID id,
+            String name,
+            String description,
+            String location,
+            UUID imageId,
+            LocalDate startsOn,
+            LocalDate endsOn,
+            OffsetDateTime createdAt,
+            OffsetDateTime updatedAt) {
         this.id = id;
         this.name = name;
         this.description = description;
@@ -72,13 +72,14 @@ public class EventEntity implements Persistable<UUID> {
         return newEntity;
     }
 
-    public void update(String name,
-                       String description,
-                       String location,
-                       UUID imageId,
-                       LocalDate startsOn,
-                       LocalDate endsOn,
-                       OffsetDateTime updatedAt) {
+    public void update(
+            String name,
+            String description,
+            String location,
+            UUID imageId,
+            LocalDate startsOn,
+            LocalDate endsOn,
+            OffsetDateTime updatedAt) {
         this.name = name;
         this.description = description;
         this.location = location;

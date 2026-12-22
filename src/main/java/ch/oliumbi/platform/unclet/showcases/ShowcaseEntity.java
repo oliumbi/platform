@@ -52,20 +52,20 @@ public class ShowcaseEntity implements Persistable<UUID> {
     @Transient
     private boolean isNew = true;
 
-    protected ShowcaseEntity() {
-    }
+    protected ShowcaseEntity() {}
 
-    public ShowcaseEntity(UUID id,
-                          String slug,
-                          String title,
-                          String location,
-                          int guestCount,
-                          UUID imageId,
-                          boolean published,
-                          LocalDate publishedOn,
-                          String body,
-                          OffsetDateTime createdAt,
-                          OffsetDateTime updatedAt) {
+    public ShowcaseEntity(
+            UUID id,
+            String slug,
+            String title,
+            String location,
+            int guestCount,
+            UUID imageId,
+            boolean published,
+            LocalDate publishedOn,
+            String body,
+            OffsetDateTime createdAt,
+            OffsetDateTime updatedAt) {
         this.id = id;
         this.slug = slug;
         this.title = title;
@@ -79,15 +79,16 @@ public class ShowcaseEntity implements Persistable<UUID> {
         this.updatedAt = updatedAt;
     }
 
-    public void update(String slug,
-                       String title,
-                       String location,
-                       int guestCount,
-                       UUID imageId,
-                       boolean published,
-                       LocalDate publishedOn,
-                       String body,
-                       OffsetDateTime updatedAt) {
+    public void update(
+            String slug,
+            String title,
+            String location,
+            int guestCount,
+            UUID imageId,
+            boolean published,
+            LocalDate publishedOn,
+            String body,
+            OffsetDateTime updatedAt) {
         this.slug = slug;
         this.title = title;
         this.location = location;

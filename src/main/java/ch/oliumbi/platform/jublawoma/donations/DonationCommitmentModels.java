@@ -4,8 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 public final class DonationCommitmentModels {
 
-    private DonationCommitmentModels() {
-    }
+    private DonationCommitmentModels() {}
 
     @Schema(name = "JublawomaStudioDonationCommitmentResponse")
     public record DonationCommitmentResponse(
@@ -24,6 +23,5 @@ public final class DonationCommitmentModels {
             String note,
             String submissionId,
             String createdAt,
-            String updatedAt) {
-    }
+            String updatedAt) {}
 }

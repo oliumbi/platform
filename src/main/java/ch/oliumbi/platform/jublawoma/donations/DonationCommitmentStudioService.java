@@ -27,11 +27,8 @@ public class DonationCommitmentStudioService {
     }
 
     @Transactional(readOnly = true)
-    public PagedModel<DonationCommitmentResponse> list(String donationId,
-                                                       String page,
-                                                       String size,
-                                                       String search,
-                                                       String sort) {
+    public PagedModel<DonationCommitmentResponse> list(
+            String donationId, String page, String size, String search, String sort) {
         var term = StudioSupport.search(search);
         var pageable = StudioSupport.pageRequest(page, size, sort, SORTS, "createdAt", true, "id");
         var parent = parseOptionalDonationId(donationId);
@@ -52,9 +49,7 @@ public class DonationCommitmentStudioService {
     }
 
     static UUID parseOptionalDonationId(String donationId) {
-        return donationId == null || donationId.isBlank()
-                ? null
-                : StudioSupport.parseUuid(donationId, "donationId");
+        return donationId == null || donationId.isBlank() ? null : StudioSupport.parseUuid(donationId, "donationId");
     }
 
     static DonationCommitmentResponse toResponse(DonationCommitmentEntity entity) {
@@ -77,9 +72,8 @@ public class DonationCommitmentStudioService {
                 StudioSupport.timestamp(entity.getUpdatedAt()));
     }
 
-    private Page<DonationCommitmentEntity> query(UUID donationId,
-                                                 String search,
-                                                 org.springframework.data.domain.Pageable pageable) {
+    private Page<DonationCommitmentEntity> query(
+            UUID donationId, String search, org.springframework.data.domain.Pageable pageable) {
         if (donationId == null) {
             return search.isEmpty()
                     ? commitments.findAll(pageable)
@@ -87,12 +81,10 @@ public class DonationCommitmentStudioService {
         }
         return search.isEmpty()
                 ? commitments.findByDonationId(donationId, pageable)
-                : commitments.searchByDonationIdAndName(
-                        donationId, StudioSupport.likePattern(search), pageable);
+                : commitments.searchByDonationIdAndName(donationId, StudioSupport.likePattern(search), pageable);
     }
 
     private DonationCommitmentEntity find(UUID id) {
-        return commitments.findById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Donation commitment not found"));
+        return commitments.findById(id).orElseThrow(() -> StudioSupport.notFound("Donation commitment not found"));
     }
 }

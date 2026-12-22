@@ -13,8 +13,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository("uncletReviewRepository")
-public interface ReviewRepository extends JpaRepository<ReviewEntity, UUID>,
-        JpaSpecificationExecutor<ReviewEntity> {
+public interface ReviewRepository extends JpaRepository<ReviewEntity, UUID>, JpaSpecificationExecutor<ReviewEntity> {
 
     Page<ReviewEntity> findByVisibleTrue(Pageable pageable);
 

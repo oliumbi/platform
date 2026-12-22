@@ -34,7 +34,10 @@ public class AssetDeletionService {
         try {
             storage.delete(kind, id);
         } catch (RuntimeException exception) {
-            log.warn("{} {} file deletion deferred to cleanup ({})", kind, id,
+            log.warn(
+                    "{} {} file deletion deferred to cleanup ({})",
+                    kind,
+                    id,
                     exception.getClass().getSimpleName());
         }
     }

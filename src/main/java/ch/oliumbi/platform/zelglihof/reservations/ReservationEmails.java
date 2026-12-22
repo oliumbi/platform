@@ -20,11 +20,12 @@ public class ReservationEmails {
         this.templates = templates;
     }
 
-    public EmailMessage notification(ReservationRequest input,
-                                     ProductVariantEntity variant,
-                                     String reference,
-                                     String recipientEmail,
-                                     String senderEmail) {
+    public EmailMessage notification(
+            ReservationRequest input,
+            ProductVariantEntity variant,
+            String reference,
+            String recipientEmail,
+            String senderEmail) {
         return message(
                 recipientEmail,
                 blankToNull(input.email()),
@@ -33,11 +34,12 @@ public class ReservationEmails {
                 senderEmail);
     }
 
-    public EmailMessage confirmation(ReservationRequest input,
-                                     ProductVariantEntity variant,
-                                     String reference,
-                                     String inboxEmail,
-                                     String senderEmail) {
+    public EmailMessage confirmation(
+            ReservationRequest input,
+            ProductVariantEntity variant,
+            String reference,
+            String inboxEmail,
+            String senderEmail) {
         return message(
                 input.email(),
                 inboxEmail,
@@ -47,28 +49,25 @@ public class ReservationEmails {
     }
 
     private String render(String template, ReservationRequest input, ProductVariantEntity variant, String reference) {
-        return templates.render(template, Map.of(
-                "name", input.name(),
-                "phone", input.phone(),
-                "email", blankToEmpty(input.email()),
-                "product", variant.getProduct().getName(),
-                "variant", variant.getName(),
-                "quantity", String.valueOf(input.quantity()),
-                "note", blankToEmpty(input.note()),
-                "reference", reference));
+        return templates.render(
+                template,
+                Map.of(
+                        "name", input.name(),
+                        "phone", input.phone(),
+                        "email", blankToEmpty(input.email()),
+                        "product", variant.getProduct().getName(),
+                        "variant", variant.getName(),
+                        "quantity", String.valueOf(input.quantity()),
+                        "note", blankToEmpty(input.note()),
+                        "reference", reference));
     }
 
-    private static EmailMessage message(String recipient,
-                                        String replyTo,
-                                        String subject,
-                                        String text,
-                                        String sender) {
+    private static EmailMessage message(String recipient, String replyTo, String subject, String text, String sender) {
         return new EmailMessage(SITE, sender, recipient, replyTo, subject, text, html(text), DEFAULT_MAILBOX, null);
     }
 
     private static String html(String text) {
-        var escaped = text
-                .replace("&", "&amp;")
+        var escaped = text.replace("&", "&amp;")
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")
                 .replace("\"", "&quot;")

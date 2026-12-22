@@ -1,5 +1,13 @@
 package ch.oliumbi.platform.unclet.reviews;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import ch.oliumbi.platform.identity.api.SessionService;
 import ch.oliumbi.platform.unclet.service.UncletIntegrationSupport;
 import com.jayway.jsonpath.JsonPath;
@@ -18,13 +26,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
@@ -60,8 +61,7 @@ class ReviewStudioIntegrationTest {
         mvc.perform(get("/api/v1/studio/unclet/reviews"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("auth.unauthorized"));
-        mvc.perform(get("/api/v1/studio/unclet/reviews")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer wrong-token"))
+        mvc.perform(get("/api/v1/studio/unclet/reviews").header(HttpHeaders.AUTHORIZATION, "Bearer wrong-token"))
                 .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/studio/unclet/reviews")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token("outsider", "zelglihof.manage")))
@@ -120,8 +120,7 @@ class ReviewStudioIntegrationTest {
                         .content(reviewUpdateBody(5, "Guest One", "Great catering", true, updatedAt)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.visible").value(true));
-        mvc.perform(get("/api/v1/studio/unclet/reviews/" + id)
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+        mvc.perform(get("/api/v1/studio/unclet/reviews/" + id).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Guest One"));
         mvc.perform(get("/api/v1/public/unclet/reviews"))
@@ -145,14 +144,11 @@ class ReviewStudioIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isNotFound());
 
-        mvc.perform(delete("/api/v1/studio/unclet/reviews/" + id)
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+        mvc.perform(delete("/api/v1/studio/unclet/reviews/" + id).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isNoContent());
-        mvc.perform(get("/api/v1/studio/unclet/reviews/" + id)
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+        mvc.perform(get("/api/v1/studio/unclet/reviews/" + id).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isNotFound());
-        mvc.perform(delete("/api/v1/studio/unclet/reviews/" + id)
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+        mvc.perform(delete("/api/v1/studio/unclet/reviews/" + id).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isNotFound());
 
         assertThat(jdbc.queryForObject("""
@@ -225,12 +221,8 @@ class ReviewStudioIntegrationTest {
                 """.formatted(stars, name, description, visible);
     }
 
-    private static String reviewUpdateBody(int stars,
-                                           String name,
-                                           String description,
-                                           boolean visible,
-                                           String updatedAt) {
-        return "{\"values\":" + reviewBody(stars, name, description, visible)
-                + ",\"updatedAt\":\"" + updatedAt + "\"}";
+    private static String reviewUpdateBody(
+            int stars, String name, String description, boolean visible, String updatedAt) {
+        return "{\"values\":" + reviewBody(stars, name, description, visible) + ",\"updatedAt\":\"" + updatedAt + "\"}";
     }
 }

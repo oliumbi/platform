@@ -4,6 +4,5 @@ import java.util.List;
 
 public record NotificationPreferenceResponse(List<Setting> settings) {
 
-    public record Setting(String event, boolean inApp, boolean email) {
-    }
+    public record Setting(String event, boolean inApp, boolean email) {}
 }

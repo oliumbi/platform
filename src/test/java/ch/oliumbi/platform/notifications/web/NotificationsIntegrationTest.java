@@ -1,5 +1,12 @@
 package ch.oliumbi.platform.notifications.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import java.time.OffsetDateTime;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -16,12 +23,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
@@ -80,7 +81,9 @@ class NotificationsIntegrationTest {
                 .andExpect(jsonPath("$.unread").value(1));
         mvc.perform(post("/api/v1/account/notifications/" + own + "/read").header("Authorization", "Bearer " + token))
                 .andExpect(status().isNoContent());
-        assertThat(jdbc.queryForObject("select read_at is not null from studio.notification where id = ?", Boolean.class, own)).isTrue();
+        assertThat(jdbc.queryForObject(
+                        "select read_at is not null from studio.notification where id = ?", Boolean.class, own))
+                .isTrue();
         mvc.perform(get("/api/v1/account/notifications/summary").header("Authorization", "Bearer " + token))
                 .andExpect(jsonPath("$.unread").value(0));
     }
@@ -102,7 +105,8 @@ class NotificationsIntegrationTest {
         mvc.perform(put("/api/v1/account/notification-preferences")
                         .header("Authorization", "Bearer " + userToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"accountId\":\"" + user + "\",\"event\":\"jublawoma.donation\",\"inApp\":false,\"email\":true}"))
+                        .content("{\"accountId\":\"" + user
+                                + "\",\"event\":\"jublawoma.donation\",\"inApp\":false,\"email\":true}"))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/account/notification-preferences").header("Authorization", "Bearer " + userToken))
                 .andExpect(jsonPath("$.settings[0].inApp").value(false));
@@ -117,7 +121,8 @@ class NotificationsIntegrationTest {
         mvc.perform(put("/api/v1/account/notification-preferences")
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"accountId\":\"" + user + "\",\"event\":\"jublawoma.donation\",\"inApp\":true,\"email\":false}"))
+                        .content("{\"accountId\":\"" + user
+                                + "\",\"event\":\"jublawoma.donation\",\"inApp\":true,\"email\":false}"))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/account/notification-preferences")
                         .param("accountId", user.toString())
@@ -126,15 +131,15 @@ class NotificationsIntegrationTest {
                 .andExpect(jsonPath("$.settings[0].inApp").value(true))
                 .andExpect(jsonPath("$.settings[0].email").value(false));
 
-        mvc.perform(get("/api/v1/account/notification-preferences")
-                        .header("Authorization", "Bearer " + adminToken))
+        mvc.perform(get("/api/v1/account/notification-preferences").header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.settings.length()").value(4));
 
         mvc.perform(put("/api/v1/account/notification-preferences")
                         .header("Authorization", "Bearer " + userToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"accountId\":\"" + admin + "\",\"event\":\"jublawoma.donation\",\"inApp\":false,\"email\":false}"))
+                        .content("{\"accountId\":\"" + admin
+                                + "\",\"event\":\"jublawoma.donation\",\"inApp\":false,\"email\":false}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("auth.forbidden"));
 
@@ -166,7 +171,8 @@ class NotificationsIntegrationTest {
                         .content("{\"name\":\"" + name + "\",\"password\":\"" + PASSWORD + "\"}"))
                 .andExpect(status().isOk())
                 .andReturn();
-        var matcher = Pattern.compile("\"token\"\\s*:\\s*\"([^\"]+)\"").matcher(result.getResponse().getContentAsString());
+        var matcher = Pattern.compile("\"token\"\\s*:\\s*\"([^\"]+)\"")
+                .matcher(result.getResponse().getContentAsString());
         if (!matcher.find()) {
             throw new IllegalStateException("No token in response");
         }

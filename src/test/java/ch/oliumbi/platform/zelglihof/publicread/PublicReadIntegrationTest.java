@@ -1,5 +1,9 @@
 package ch.oliumbi.platform.zelglihof.publicread;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -14,14 +18,9 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {
-        "ZELGLIHOF_PUBLIC_URL=https://zelglihof.test",
-        "messaging.worker.initial-delay-ms=3600000"
-})
+@SpringBootTest(
+        properties = {"ZELGLIHOF_PUBLIC_URL=https://zelglihof.test", "messaging.worker.initial-delay-ms=3600000"})
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
 class PublicReadIntegrationTest {
 
@@ -64,7 +63,8 @@ class PublicReadIntegrationTest {
         var inStock = insertVariant(openId, "Klein", 5, cover, now.minusSeconds(1));
         var soldOutVariant = insertVariant(openId, "Gross", 0, hidden, now);
 
-        var offSeasonId = insertProduct("Saisonkiste", true, true, now.plusDays(1), now.plusDays(3), null, null, now.minusMinutes(2));
+        var offSeasonId = insertProduct(
+                "Saisonkiste", true, true, now.plusDays(1), now.plusDays(3), null, null, now.minusMinutes(2));
         insertVariant(offSeasonId, "Klein", 5, null, now);
 
         var farmShopId = insertProduct("Hofladen", true, false, null, null, null, null, now.minusMinutes(3));
@@ -87,7 +87,8 @@ class PublicReadIntegrationTest {
                 .andExpect(jsonPath("$.items[0].name").value("Hofkiste"))
                 .andExpect(jsonPath("$.items[0].image.alt").value("Hofkiste alt"))
                 .andExpect(jsonPath("$.items[0].availability.state").value("reservation-open"))
-                .andExpect(jsonPath("$.items[0].availability.labelKey").value("zelglihof_availability_reservation_open"))
+                .andExpect(
+                        jsonPath("$.items[0].availability.labelKey").value("zelglihof_availability_reservation_open"))
                 .andExpect(jsonPath("$.items[0].variants.length()").value(2))
                 .andExpect(jsonPath("$.items[0].variants[0].name").value("Klein"))
                 .andExpect(jsonPath("$.items[0].variants[0].stock.state").value("in-stock"))
@@ -123,7 +124,8 @@ class PublicReadIntegrationTest {
                 .andExpect(jsonPath("$.variants[1].id").value(soldOutVariant.toString()))
                 .andExpect(jsonPath("$.variants[1].image").doesNotExist());
 
-        var hiddenImageProduct = insertProduct("Bild versteckt", true, true, null, null, null, hidden, now.minusMinutes(8));
+        var hiddenImageProduct =
+                insertProduct("Bild versteckt", true, true, null, null, null, hidden, now.minusMinutes(8));
         mvc.perform(get("/api/v1/public/zelglihof/products/{id}", hiddenImageProduct))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.image").doesNotExist());
@@ -159,7 +161,8 @@ class PublicReadIntegrationTest {
         var cover = insertImage("Cover alt", true);
         var galleryVisible = insertImage("Galerie sichtbar", true);
         var galleryHidden = insertImage("Galerie versteckt", false);
-        var publishedId = insertArticle("first-update", "Erstes Update", LocalDate.now().minusDays(1), true, cover, now.minusMinutes(2));
+        var publishedId = insertArticle(
+                "first-update", "Erstes Update", LocalDate.now().minusDays(1), true, cover, now.minusMinutes(2));
         insertArticle("draft-update", "Entwurf", LocalDate.now().minusDays(1), false, cover, now);
         insertArticle("future-update", "Zukunft", LocalDate.now().plusDays(1), true, cover, now);
         insertArticle("undated-update", "Ohne Datum", null, true, cover, now);
@@ -171,7 +174,8 @@ class PublicReadIntegrationTest {
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].slug").value("first-update"))
                 .andExpect(jsonPath("$.items[0].image.alt").value("Cover alt"))
-                .andExpect(jsonPath("$.items[0].publishedOn").value(LocalDate.now().minusDays(1).toString()));
+                .andExpect(jsonPath("$.items[0].publishedOn")
+                        .value(LocalDate.now().minusDays(1).toString()));
 
         mvc.perform(get("/api/v1/public/zelglihof/latest/first-update"))
                 .andExpect(status().isOk())
@@ -185,8 +189,7 @@ class PublicReadIntegrationTest {
         mvc.perform(get("/api/v1/public/zelglihof/latest/draft-update"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("resource.not_found"));
-        mvc.perform(get("/api/v1/public/zelglihof/latest/missing"))
-                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/public/zelglihof/latest/missing")).andExpect(status().isNotFound());
     }
 
     private UUID insertImage(String alt, boolean visible) {
@@ -199,14 +202,15 @@ class PublicReadIntegrationTest {
         return id;
     }
 
-    private UUID insertProduct(String name,
-                               boolean visible,
-                               boolean reservable,
-                               OffsetDateTime startsAt,
-                               OffsetDateTime endsAt,
-                               OffsetDateTime archivedAt,
-                               UUID imageId,
-                               OffsetDateTime createdAt) {
+    private UUID insertProduct(
+            String name,
+            boolean visible,
+            boolean reservable,
+            OffsetDateTime startsAt,
+            OffsetDateTime endsAt,
+            OffsetDateTime archivedAt,
+            UUID imageId,
+            OffsetDateTime createdAt) {
         var id = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO zelglihof.product (
@@ -229,11 +233,8 @@ class PublicReadIntegrationTest {
         return id;
     }
 
-    private UUID insertPromotion(String title,
-                                 OffsetDateTime startsAt,
-                                 OffsetDateTime endsAt,
-                                 UUID imageId,
-                                 OffsetDateTime createdAt) {
+    private UUID insertPromotion(
+            String title, OffsetDateTime startsAt, OffsetDateTime endsAt, UUID imageId, OffsetDateTime createdAt) {
         var id = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO zelglihof.promotion (
@@ -244,12 +245,13 @@ class PublicReadIntegrationTest {
         return id;
     }
 
-    private UUID insertArticle(String slug,
-                               String title,
-                               LocalDate publishedOn,
-                               boolean published,
-                               UUID imageId,
-                               OffsetDateTime createdAt) {
+    private UUID insertArticle(
+            String slug,
+            String title,
+            LocalDate publishedOn,
+            boolean published,
+            UUID imageId,
+            OffsetDateTime createdAt) {
         var id = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO zelglihof.article (

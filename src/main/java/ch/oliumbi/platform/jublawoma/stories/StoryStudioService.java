@@ -53,8 +53,17 @@ public class StoryStudioService {
         var values = validated(input);
         var now = StudioSupport.now();
         var entity = new StoryEntity(
-                UUID.randomUUID(), values.slug(), values.title(), values.description(), values.author(),
-                values.imageId(), values.body(), values.published(), values.publishedOn(), now, now);
+                UUID.randomUUID(),
+                values.slug(),
+                values.title(),
+                values.description(),
+                values.author(),
+                values.imageId(),
+                values.body(),
+                values.published(),
+                values.publishedOn(),
+                now,
+                now);
         persist(entity);
         return toResponse(entity);
     }
@@ -63,13 +72,19 @@ public class StoryStudioService {
     public StoryResponse update(UUID id, StoryInput input, String expectedUpdatedAt) {
         var values = validated(input);
         var expected = StudioSupport.parseTimestamp(expectedUpdatedAt, "updatedAt");
-        var entity = stories.findLockedById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Story not found"));
+        var entity = stories.findLockedById(id).orElseThrow(() -> StudioSupport.notFound("Story not found"));
         if (!StudioSupport.sameInstant(entity.getUpdatedAt(), expected)) {
             throw StudioSupport.conflict();
         }
-        entity.update(values.slug(), values.title(), values.description(), values.author(), values.imageId(),
-                values.body(), values.published(), values.publishedOn(),
+        entity.update(
+                values.slug(),
+                values.title(),
+                values.description(),
+                values.author(),
+                values.imageId(),
+                values.body(),
+                values.published(),
+                values.publishedOn(),
                 StudioSupport.nextTimestamp(entity.getUpdatedAt()));
         persist(entity);
         return toResponse(entity);
@@ -87,8 +102,15 @@ public class StoryStudioService {
         var published = Boolean.TRUE.equals(input.published());
         StudioSupport.requirePublication(published, publishedOn);
         var imageId = StudioSupport.parseOptionalUuid(input.imageId(), "imageId");
-        return new Validated(input.slug(), input.title(), input.description(), input.author(), imageId,
-                input.body(), published, publishedOn);
+        return new Validated(
+                input.slug(),
+                input.title(),
+                input.description(),
+                input.author(),
+                imageId,
+                input.body(),
+                published,
+                publishedOn);
     }
 
     static StoryResponse toResponse(StoryEntity entity) {
@@ -134,6 +156,5 @@ public class StoryStudioService {
             UUID imageId,
             String body,
             boolean published,
-            LocalDate publishedOn) {
-    }
+            LocalDate publishedOn) {}
 }

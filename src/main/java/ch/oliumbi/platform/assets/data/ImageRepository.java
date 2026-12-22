@@ -20,7 +20,8 @@ public interface ImageRepository extends JpaRepository<ImageEntity, UUID> {
 
     Page<ImageEntity> findBySiteAndAltContainingIgnoreCase(String site, String alt, Pageable pageable);
 
-    Page<ImageEntity> findBySiteAndPublicVisibleAndAltContainingIgnoreCase(String site, boolean publicVisible, String alt, Pageable pageable);
+    Page<ImageEntity> findBySiteAndPublicVisibleAndAltContainingIgnoreCase(
+            String site, boolean publicVisible, String alt, Pageable pageable);
 
     Optional<ImageEntity> findByIdAndSite(UUID id, String site);
 

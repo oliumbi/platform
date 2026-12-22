@@ -41,7 +41,10 @@ final class StorageFiles {
 
     Path directory(AssetKind kind, UUID id) {
         var name = id.toString();
-        return root.resolve(kind.directory()).resolve(name.substring(0, 2)).resolve(name.substring(2, 4)).resolve(name);
+        return root.resolve(kind.directory())
+                .resolve(name.substring(0, 2))
+                .resolve(name.substring(2, 4))
+                .resolve(name);
     }
 
     void checkPath(Path path) {
@@ -67,7 +70,8 @@ final class StorageFiles {
             return true;
         }
         try {
-            return Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS).isOther();
+            return Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS)
+                    .isOther();
         } catch (IOException exception) {
             // A path that does not exist yet cannot redirect anything.
             return false;
@@ -101,7 +105,10 @@ final class StorageFiles {
 
                 @Override
                 public FileVisitResult visitFileFailed(Path path, IOException exception) {
-                    log.warn("Storage cleanup skipped {} ({})", path, exception.getClass().getSimpleName());
+                    log.warn(
+                            "Storage cleanup skipped {} ({})",
+                            path,
+                            exception.getClass().getSimpleName());
                     return FileVisitResult.CONTINUE;
                 }
 
@@ -118,7 +125,10 @@ final class StorageFiles {
                     } catch (IOException | RuntimeException exception) {
                         // A stray link or an undeletable entry must not abort the rest of the cleanup
                         // or mask a primary exception when this runs from upload close.
-                        log.warn("Storage cleanup skipped {} ({})", path, exception.getClass().getSimpleName());
+                        log.warn(
+                                "Storage cleanup skipped {} ({})",
+                                path,
+                                exception.getClass().getSimpleName());
                     }
                 }
             });

@@ -56,10 +56,11 @@ public class MessageService {
     }
 
     public MessageDetailResponse get(UUID id) {
-        var message = messages.findById(id).orElseThrow(() ->
-                new ApiException(HttpStatus.NOT_FOUND, "resource.not_found", "Message not found"));
+        var message = messages.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "resource.not_found", "Message not found"));
         var history = attempts.findByMessageIdOrderByAttemptNumber(id).stream()
-                .map(MessageAttemptResponse::fromAttempt).toList();
+                .map(MessageAttemptResponse::fromAttempt)
+                .toList();
         return new MessageDetailResponse(MessageResponse.fromMessage(message), history);
     }
 

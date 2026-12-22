@@ -1,7 +1,14 @@
 package ch.oliumbi.platform.jublawoma.members;
 
-import ch.oliumbi.platform.jublawoma.home.StudioIntegrationSupport;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import ch.oliumbi.platform.identity.api.SessionService;
+import ch.oliumbi.platform.jublawoma.home.StudioIntegrationSupport;
 import com.jayway.jsonpath.JsonPath;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -19,12 +26,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
@@ -117,16 +118,15 @@ class MemberStudioIntegrationTest {
                 """.formatted(name, jsonString(imageId), groupName, leadership);
     }
 
-    private static String memberUpdateBody(String name,
-                                           UUID imageId,
-                                           String groupName,
-                                           boolean leadership,
-                                           String updatedAt) {
-        return "{\"values\":" + memberBody(name, imageId, groupName, leadership)
-                + ",\"updatedAt\":\"" + updatedAt + "\"}";
+    private static String memberUpdateBody(
+            String name, UUID imageId, String groupName, boolean leadership, String updatedAt) {
+        return "{\"values\":" + memberBody(name, imageId, groupName, leadership) + ",\"updatedAt\":\"" + updatedAt
+                + "\"}";
     }
 
     private static String jsonString(Object value) {
-        return value == null ? "null" : "\"" + value.toString().replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+        return value == null
+                ? "null"
+                : "\"" + value.toString().replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
     }
 }

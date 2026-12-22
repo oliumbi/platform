@@ -41,8 +41,7 @@ public class ImageEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected ImageEntity() {
-    }
+    protected ImageEntity() {}
 
     public ImageEntity(UUID id, String site, boolean visible) {
         this(id, site, visible, "");

@@ -1,14 +1,5 @@
 package ch.oliumbi.platform.unclet.showcases;
 
-import ch.oliumbi.platform.assets.api.AssetsService;
-import ch.oliumbi.platform.shared.web.ApiException;
-import ch.oliumbi.platform.unclet.showcases.ShowcaseStudioModels.ShowcaseInput;
-
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
-import java.util.Optional;
-import java.util.UUID;
-import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -16,6 +7,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import ch.oliumbi.platform.assets.api.AssetsService;
+import ch.oliumbi.platform.shared.web.ApiException;
+import ch.oliumbi.platform.unclet.showcases.ShowcaseStudioModels.ShowcaseInput;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
 
 class ShowcaseStudioServiceTest {
 
@@ -29,10 +29,9 @@ class ShowcaseStudioServiceTest {
     @Test
     void createValidatesPublicationImageAndSavesWithTrimmedValues() {
         var imageId = UUID.randomUUID();
-        var input = new ShowcaseInput("my-showcase", "  My Showcase  ", " Zurich ", 12,
-                imageId.toString(), true, "2026-01-02", " Body ");
-        when(showcases.saveAndFlush(any(ShowcaseEntity.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        var input = new ShowcaseInput(
+                "my-showcase", "  My Showcase  ", " Zurich ", 12, imageId.toString(), true, "2026-01-02", " Body ");
+        when(showcases.saveAndFlush(any(ShowcaseEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         var created = service.create(input);
 
@@ -49,29 +48,27 @@ class ShowcaseStudioServiceTest {
 
     @Test
     void createRejectsPublishedWithoutDateAndInvalidImageId() {
-        var missingDate = new ShowcaseInput("missing-date", "Title", "Zurich", 12, null,
-                true, null, null);
+        var missingDate = new ShowcaseInput("missing-date", "Title", "Zurich", 12, null, true, null, null);
         assertApi(() -> service.create(missingDate), "validation.failed", "A publication date is required");
 
-        var invalidImage = new ShowcaseInput("bad-image", "Title", "Zurich", 12, "not-a-uuid",
-                false, null, null);
+        var invalidImage = new ShowcaseInput("bad-image", "Title", "Zurich", 12, "not-a-uuid", false, null, null);
         assertApi(() -> service.create(invalidImage), "validation.failed", "Invalid imageId");
         verify(showcases, never()).saveAndFlush(any());
     }
 
     @Test
     void updateChecksExistenceAndStalenessBeforeFlushing() {
-        var input = new ShowcaseInput("my-showcase", "Updated", "Zurich", 12, null,
-                false, null, null);
+        var input = new ShowcaseInput("my-showcase", "Updated", "Zurich", 12, null, false, null, null);
         when(showcases.findForUpdate(ID)).thenReturn(Optional.empty());
-        assertApi(() -> service.update(ID, input, CREATED_AT.toString()),
-                "resource.not_found", "Showcase not found");
+        assertApi(() -> service.update(ID, input, CREATED_AT.toString()), "resource.not_found", "Showcase not found");
 
-        var stale = new ShowcaseEntity(ID, "my-showcase", "Original", "Zurich", 12, null,
-                false, null, null, CREATED_AT, CREATED_AT);
+        var stale = new ShowcaseEntity(
+                ID, "my-showcase", "Original", "Zurich", 12, null, false, null, null, CREATED_AT, CREATED_AT);
         when(showcases.findForUpdate(ID)).thenReturn(Optional.of(stale));
-        assertApi(() -> service.update(ID, input, CREATED_AT.plusSeconds(1).toString()),
-                "resource.conflict", "Record changed since it was loaded");
+        assertApi(
+                () -> service.update(ID, input, CREATED_AT.plusSeconds(1).toString()),
+                "resource.conflict",
+                "Record changed since it was loaded");
 
         var updated = service.update(ID, input, CREATED_AT.toString());
         verify(showcases).flush();
@@ -88,10 +85,9 @@ class ShowcaseStudioServiceTest {
     }
 
     private static void assertApi(Runnable action, String code, String message) {
-        assertThatThrownBy(action::run)
-                .isInstanceOfSatisfying(ApiException.class, exception -> {
-                    assertThat(exception.code()).isEqualTo(code);
-                    assertThat(exception.getMessage()).isEqualTo(message);
-                });
+        assertThatThrownBy(action::run).isInstanceOfSatisfying(ApiException.class, exception -> {
+            assertThat(exception.code()).isEqualTo(code);
+            assertThat(exception.getMessage()).isEqualTo(message);
+        });
     }
 }

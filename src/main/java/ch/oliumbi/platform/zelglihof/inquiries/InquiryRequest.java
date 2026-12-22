@@ -10,11 +10,15 @@ import java.util.UUID;
 public record InquiryRequest(
         @NotNull UUID submissionId,
         @NotBlank @Size(min = 2, max = 120) String name,
-        @Size(max = 320)
-        @Pattern(regexp = "^$|^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+
+        @Size(max = 320) @Pattern(regexp = "^$|^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
         String email,
+
         @NotBlank @Size(min = 3, max = 40) String phone,
-        @NotNull @Pattern(regexp = "hofladen|reservation|hof|other") String subject,
+
+        @NotNull @Pattern(regexp = "hofladen|reservation|hof|other")
+        String subject,
+
         @NotBlank @Size(min = 10, max = 3000) String message,
         @Size(max = 3000) String website) {
 

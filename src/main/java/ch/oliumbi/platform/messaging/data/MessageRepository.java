@@ -52,6 +52,6 @@ public interface MessageRepository extends JpaRepository<MessageEntity, UUID> {
             ORDER BY created_at, id
             LIMIT 1 FOR UPDATE SKIP LOCKED
             """, nativeQuery = true)
-    Optional<MessageEntity> findNext(@Param("now") Instant now, @Param("staleBefore") Instant staleBefore,
-                                     @Param("skip") String skip);
+    Optional<MessageEntity> findNext(
+            @Param("now") Instant now, @Param("staleBefore") Instant staleBefore, @Param("skip") String skip);
 }

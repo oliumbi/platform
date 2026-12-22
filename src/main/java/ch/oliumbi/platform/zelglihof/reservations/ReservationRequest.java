@@ -14,9 +14,10 @@ public record ReservationRequest(
         @NotNull UUID productId,
         @NotNull UUID variantId,
         @NotBlank @Size(min = 2, max = 120) String name,
-        @Size(max = 320)
-        @Pattern(regexp = "^$|^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+
+        @Size(max = 320) @Pattern(regexp = "^$|^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
         String email,
+
         @NotBlank @Size(min = 3, max = 40) String phone,
         @NotNull @Min(1) @Max(100) Integer quantity,
         @Size(max = 3000) String note,

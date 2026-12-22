@@ -37,10 +37,8 @@ public class UncletSubmissionService {
     private final QueueService queue;
     private final TemplateService templates;
 
-    public UncletSubmissionService(JdbcTemplate jdbc,
-                                   NotificationsService notifications,
-                                   QueueService queue,
-                                   TemplateService templates) {
+    public UncletSubmissionService(
+            JdbcTemplate jdbc, NotificationsService notifications, QueueService queue, TemplateService templates) {
         this.jdbc = jdbc;
         this.notifications = notifications;
         this.queue = queue;
@@ -68,29 +66,49 @@ public class UncletSubmissionService {
             return new ReviewSubmissionResponse("accepted");
         }
         var now = OffsetDateTime.now();
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO unclet.review (id, stars, name, description, visible, submission_id, created_at, updated_at)
                 VALUES (?, ?, ?, ?, false, ?, ?, ?)
                 ON CONFLICT (submission_id) DO NOTHING
-                """, UUID.randomUUID(), request.stars(), request.name().trim(), request.description().trim(),
-                request.submissionId(), now, now);
+                """,
+                UUID.randomUUID(),
+                request.stars(),
+                request.name().trim(),
+                request.description().trim(),
+                request.submissionId(),
+                now,
+                now);
         return new ReviewSubmissionResponse("accepted");
     }
 
     private boolean inquiryExists(UUID submissionId) {
-        return !jdbc.query("select id from unclet.inquiry where submission_id = ?",
-                (resultSet, row) -> resultSet.getObject("id", UUID.class), submissionId).isEmpty();
+        return !jdbc.query(
+                        "select id from unclet.inquiry where submission_id = ?",
+                        (resultSet, row) -> resultSet.getObject("id", UUID.class),
+                        submissionId)
+                .isEmpty();
     }
 
     private boolean insertInquiry(InquirySubmissionRequest request, LocalDate date, UUID inquiryId) {
         var now = OffsetDateTime.now();
-        var inserted = jdbc.update("""
+        var inserted = jdbc.update(
+                """
                 INSERT INTO unclet.inquiry (id, status, name, email, phone, event_on, location, guest_count, note, submission_id, created_at, updated_at)
                 VALUES (?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (submission_id) DO NOTHING
-                """, inquiryId, request.name().trim(), request.email().trim().toLowerCase(), request.phone().trim(),
-                date, blankToNull(request.location()), request.guests(), blankToNull(request.note()),
-                request.submissionId(), now, now);
+                """,
+                inquiryId,
+                request.name().trim(),
+                request.email().trim().toLowerCase(),
+                request.phone().trim(),
+                date,
+                blankToNull(request.location()),
+                request.guests(),
+                blankToNull(request.note()),
+                request.submissionId(),
+                now,
+                now);
         return inserted != 0;
     }
 
@@ -100,15 +118,29 @@ public class UncletSubmissionService {
         var values = inquiryValues(request, reference);
         var notificationText = templates.render("unclet.inquiry.notification@v1", values);
         notifications.dispatch(
-                new NotificationContent("unclet.inquiry", "unclet", "inquiry", inquiryId,
-                        "Neue Eventanfrage", notificationText),
+                new NotificationContent(
+                        "unclet.inquiry", "unclet", "inquiry", inquiryId, "Neue Eventanfrage", notificationText),
                 recipient -> new EmailMessage(
-                        "unclet", sender, recipient.email(), blankToNull(request.email()),
-                        "Neue Eventanfrage", notificationText, html(notificationText), "default", null));
+                        "unclet",
+                        sender,
+                        recipient.email(),
+                        blankToNull(request.email()),
+                        "Neue Eventanfrage",
+                        notificationText,
+                        html(notificationText),
+                        "default",
+                        null));
         var confirmationText = templates.render("unclet.inquiry.confirmation@v1", values);
         queue.enqueue(new EmailMessage(
-                "unclet", sender, request.email().trim(), inbox,
-                "Deine Anfrage bei Uncle-T", confirmationText, html(confirmationText), "default", null));
+                "unclet",
+                sender,
+                request.email().trim(),
+                inbox,
+                "Deine Anfrage bei Uncle-T",
+                confirmationText,
+                html(confirmationText),
+                "default",
+                null));
     }
 
     private static InquirySubmissionResponse acceptedInquiry(String reference) {
@@ -148,7 +180,8 @@ public class UncletSubmissionService {
 
     public static String referenceFor(UUID submissionId) {
         try {
-            var digest = MessageDigest.getInstance("SHA-256").digest(submissionId.toString().getBytes(StandardCharsets.UTF_8));
+            var digest = MessageDigest.getInstance("SHA-256")
+                    .digest(submissionId.toString().getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest).substring(0, 12).toUpperCase();
         } catch (NoSuchAlgorithmException exception) {
             throw new IllegalStateException("SHA-256 unavailable", exception);
@@ -169,7 +202,13 @@ public class UncletSubmissionService {
     }
 
     private static String html(String text) {
-        return "<p>" + text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-                .replace("\"", "&quot;").replace("'", "&#039;").replace("\n", "<br>") + "</p>";
+        return "<p>"
+                + text.replace("&", "&amp;")
+                        .replace("<", "&lt;")
+                        .replace(">", "&gt;")
+                        .replace("\"", "&quot;")
+                        .replace("'", "&#039;")
+                        .replace("\n", "<br>")
+                + "</p>";
     }
 }

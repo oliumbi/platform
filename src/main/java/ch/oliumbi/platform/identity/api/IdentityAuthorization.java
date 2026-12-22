@@ -23,8 +23,8 @@ public class IdentityAuthorization {
     public ActorResponse requireAdmin(String authorization) {
         var actor = requireActor(authorization);
         if (actor.permissions() == null || !actor.permissions().contains(ADMIN_PERMISSION)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "auth.forbidden",
-                    "Missing required permission: " + ADMIN_PERMISSION);
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN, "auth.forbidden", "Missing required permission: " + ADMIN_PERMISSION);
         }
         return actor;
     }
@@ -38,7 +38,9 @@ public class IdentityAuthorization {
         var sitePermission = normalizedSite + ".manage";
         var permissions = actor.permissions() == null ? List.<String>of() : actor.permissions();
         if (!permissions.contains(ADMIN_PERMISSION) && !permissions.contains(sitePermission)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "auth.forbidden",
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN,
+                    "auth.forbidden",
                     "Missing required permission: " + sitePermission + " or " + ADMIN_PERMISSION);
         }
         return actor;

@@ -1,5 +1,14 @@
 package ch.oliumbi.platform.unclet.showcases;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import ch.oliumbi.platform.assets.api.AssetsService;
 import ch.oliumbi.platform.shared.web.ApiException;
 import ch.oliumbi.platform.unclet.showcases.ShowcaseImageStudioModels.ShowcaseImageInput;
@@ -10,14 +19,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 class ShowcaseImageStudioServiceTest {
 
@@ -35,8 +36,7 @@ class ShowcaseImageStudioServiceTest {
     void createTranslatesIntegrityConflictAndRequiresParentAndImage() {
         var input = new ShowcaseImageInput(SHOWCASE_ID.toString(), IMAGE_ID.toString(), "Gallery");
         when(showcases.existsById(SHOWCASE_ID)).thenReturn(true);
-        when(showcaseImages.saveAndFlush(any(ShowcaseImageEntity.class)))
-                .thenThrow(integrity("23505"));
+        when(showcaseImages.saveAndFlush(any(ShowcaseImageEntity.class))).thenThrow(integrity("23505"));
         assertApi(() -> service.create(input), "resource.conflict", "Record conflicts with an existing record");
         verify(images).requireImage(IMAGE_ID, "unclet");
 
@@ -46,24 +46,34 @@ class ShowcaseImageStudioServiceTest {
 
     @Test
     void updateValidatesKeysStalenessIntegrityAndMissingRows() {
-        var wrongKey = new ShowcaseImageInput(SHOWCASE_ID.toString(), UUID.randomUUID().toString(), "Wrong");
-        assertApi(() -> service.update(SHOWCASE_ID, IMAGE_ID, wrongKey, CREATED_AT.toString()),
-                "validation.failed", "Key does not match the identity columns of unclet.showcase_image");
+        var wrongKey =
+                new ShowcaseImageInput(SHOWCASE_ID.toString(), UUID.randomUUID().toString(), "Wrong");
+        assertApi(
+                () -> service.update(SHOWCASE_ID, IMAGE_ID, wrongKey, CREATED_AT.toString()),
+                "validation.failed",
+                "Key does not match the identity columns of unclet.showcase_image");
 
         var input = new ShowcaseImageInput(SHOWCASE_ID.toString(), IMAGE_ID.toString(), "Updated");
         var key = new ShowcaseImageId(SHOWCASE_ID, IMAGE_ID);
         when(showcaseImages.findForUpdate(key)).thenReturn(Optional.empty());
-        assertApi(() -> service.update(SHOWCASE_ID, IMAGE_ID, input, CREATED_AT.toString()),
-                "resource.not_found", "Showcase image not found");
+        assertApi(
+                () -> service.update(SHOWCASE_ID, IMAGE_ID, input, CREATED_AT.toString()),
+                "resource.not_found",
+                "Showcase image not found");
 
         var entity = new ShowcaseImageEntity(key, "Original", CREATED_AT, CREATED_AT);
         when(showcaseImages.findForUpdate(key)).thenReturn(Optional.of(entity));
-        assertApi(() -> service.update(SHOWCASE_ID, IMAGE_ID, input, CREATED_AT.plusSeconds(1).toString()),
-                "resource.conflict", "Record changed since it was loaded");
+        assertApi(
+                () -> service.update(
+                        SHOWCASE_ID, IMAGE_ID, input, CREATED_AT.plusSeconds(1).toString()),
+                "resource.conflict",
+                "Record changed since it was loaded");
 
         doThrow(integrity("23514")).when(showcaseImages).flush();
-        assertApi(() -> service.update(SHOWCASE_ID, IMAGE_ID, input, CREATED_AT.toString()),
-                "validation.failed", "Request failed validation");
+        assertApi(
+                () -> service.update(SHOWCASE_ID, IMAGE_ID, input, CREATED_AT.toString()),
+                "validation.failed",
+                "Request failed validation");
         assertThat(entity.getDescription()).isEqualTo("Updated");
     }
 
@@ -97,10 +107,9 @@ class ShowcaseImageStudioServiceTest {
     }
 
     private static void assertApi(Runnable action, String code, String message) {
-        assertThatThrownBy(action::run)
-                .isInstanceOfSatisfying(ApiException.class, exception -> {
-                    assertThat(exception.code()).isEqualTo(code);
-                    assertThat(exception.getMessage()).isEqualTo(message);
-                });
+        assertThatThrownBy(action::run).isInstanceOfSatisfying(ApiException.class, exception -> {
+            assertThat(exception.code()).isEqualTo(code);
+            assertThat(exception.getMessage()).isEqualTo(message);
+        });
     }
 }

@@ -118,6 +118,5 @@ final class OrphanCleanup {
         }
     }
 
-    private record Candidate(Path path, UUID id) {
-    }
+    private record Candidate(Path path, UUID id) {}
 }

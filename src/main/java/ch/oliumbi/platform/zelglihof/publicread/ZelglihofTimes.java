@@ -11,8 +11,7 @@ import org.springframework.http.HttpStatus;
 
 public final class ZelglihofTimes {
 
-    private ZelglihofTimes() {
-    }
+    private ZelglihofTimes() {}
 
     public static Instant instant(ResultSet resultSet, String column) throws SQLException {
         var value = resultSet.getObject(column, OffsetDateTime.class);

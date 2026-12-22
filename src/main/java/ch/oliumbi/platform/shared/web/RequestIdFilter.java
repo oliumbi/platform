@@ -15,10 +15,13 @@ public class RequestIdFilter extends OncePerRequestFilter {
     public static final String REQUEST_ID_ATTRIBUTE = "platform.requestId";
     public static final String REQUEST_ID_HEADER = "X-Request-Id";
 
+    private static final String SAFE_REQUEST_ID = "[A-Za-z0-9._-]{1,120}";
+
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+            throws ServletException, IOException {
         var requestId = request.getHeader(REQUEST_ID_HEADER);
-        if (requestId == null || requestId.isBlank() || requestId.length() > 120) {
+        if (requestId == null || !requestId.matches(SAFE_REQUEST_ID)) {
             requestId = UUID.randomUUID().toString();
         }
         request.setAttribute(REQUEST_ID_ATTRIBUTE, requestId);

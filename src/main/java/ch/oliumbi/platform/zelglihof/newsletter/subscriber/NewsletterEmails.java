@@ -19,19 +19,22 @@ public class NewsletterEmails {
     private static final String SITE = "zelglihof";
     private static final String MAILBOX = "zelglihof-newsletter";
     private static final String COMPANY = "Familienbetrieb Habegger \u00b7 5506 M\u00e4genwil";
-    private static final String REASON = "Du erh\u00e4ltst diese E-Mail, weil du den Hofpost-Newsletter abonniert hast.";
+    private static final String REASON =
+            "Du erh\u00e4ltst diese E-Mail, weil du den Hofpost-Newsletter abonniert hast.";
     private static final String UNSUBSCRIBE_LABEL = "Newsletter abbestellen";
-    private static final String TEST_NOTE = "Testversand \u2013 der Abmeldelink ist nur f\u00fcr eingetragene Abonnentinnen und Abonnenten aktiv.";
+    private static final String TEST_NOTE =
+            "Testversand \u2013 der Abmeldelink ist nur f\u00fcr eingetragene Abonnentinnen und Abonnenten aktiv.";
 
     private final TemplateService templates;
     private final String publicUrl;
     private final String sender;
     private final String replyTo;
 
-    public NewsletterEmails(TemplateService templates,
-                            @Value("${ZELGLIHOF_PUBLIC_URL:http://localhost:8003}") String publicUrl,
-                            @Value("${ZELGLIHOF_NEWSLETTER_EMAIL:newsletter@zelglihof-maegenwil.ch}") String sender,
-                            @Value("${ZELGLIHOF_REQUESTS_EMAIL:hof@zelglihof-maegenwil.ch}") String replyTo) {
+    public NewsletterEmails(
+            TemplateService templates,
+            @Value("${ZELGLIHOF_PUBLIC_URL:http://localhost:8003}") String publicUrl,
+            @Value("${ZELGLIHOF_NEWSLETTER_EMAIL:newsletter@zelglihof-maegenwil.ch}") String sender,
+            @Value("${ZELGLIHOF_REQUESTS_EMAIL:hof@zelglihof-maegenwil.ch}") String replyTo) {
         this.templates = templates;
         this.publicUrl = publicUrl;
         this.sender = sender;
@@ -45,53 +48,62 @@ public class NewsletterEmails {
                 + "<p><a href=\"" + escapeHtml(confirmUrl) + "\">Anmeldung best\u00e4tigen</a></p>"
                 + "<p>Falls du dich nicht angemeldet hast, kannst du diese Nachricht ignorieren.</p>";
         return new EmailMessage(
-                SITE, sender, recipient, replyTo, "Newsletter best\u00e4tigen",
-                text, frame(html), MAILBOX, null, null);
+                SITE, sender, recipient, replyTo, "Newsletter best\u00e4tigen", text, frame(html), MAILBOX, null, null);
     }
 
     public EmailMessage welcome(String recipient, String unsubscribeToken) {
         var unsubscribeUrl = url("/newsletter/unsubscribe/" + unsubscribeToken);
         var text = templates.render(WELCOME_TEMPLATE, Map.of("unsubscribeUrl", unsubscribeUrl));
-        var html = "<p>Danke f\u00fcr deine Anmeldung. Ab jetzt bekommst du die Hofpost, wenn es vom Hof etwas zu erz\u00e4hlen gibt.</p>"
-                + footer(unsubscribeUrl, null);
+        var html =
+                "<p>Danke f\u00fcr deine Anmeldung. Ab jetzt bekommst du die Hofpost, wenn es vom Hof etwas zu erz\u00e4hlen gibt.</p>"
+                        + footer(unsubscribeUrl, null);
         return new EmailMessage(
-                SITE, sender, recipient, replyTo, "Willkommen beim Zelglihof",
-                text, frame(html), MAILBOX, null, unsubscribeUrl);
+                SITE,
+                sender,
+                recipient,
+                replyTo,
+                "Willkommen beim Zelglihof",
+                text,
+                frame(html),
+                MAILBOX,
+                null,
+                unsubscribeUrl);
     }
 
-    public EmailMessage campaign(UUID campaignId,
-                                 String subject,
-                                 String body,
-                                 String recipient,
-                                 String unsubscribeToken) {
+    public EmailMessage campaign(
+            UUID campaignId, String subject, String body, String recipient, String unsubscribeToken) {
         var unsubscribeUrl = url("/newsletter/unsubscribe/" + unsubscribeToken);
-        var text = templates.render(CAMPAIGN_TEMPLATE, Map.of(
-                "body", body,
-                "unsubscribeUrl", unsubscribeUrl));
+        var text = templates.render(
+                CAMPAIGN_TEMPLATE,
+                Map.of(
+                        "body", body,
+                        "unsubscribeUrl", unsubscribeUrl));
         var html = "<p>" + escapeHtml(body).replace("\n", "<br>") + "</p>" + footer(unsubscribeUrl, null);
         return new EmailMessage(
-                SITE, sender, recipient, replyTo, subject,
-                text, frame(html), MAILBOX, campaignId, unsubscribeUrl);
+                SITE, sender, recipient, replyTo, subject, text, frame(html), MAILBOX, campaignId, unsubscribeUrl);
     }
 
-    public EmailMessage campaignTest(String subject,
-                                     String body,
-                                     String recipient,
-                                     String unsubscribeToken) {
-        var unsubscribeUrl = unsubscribeToken == null
-                ? null
-                : url("/newsletter/unsubscribe/" + unsubscribeToken);
-        var footerText = unsubscribeUrl == null
-                ? TEST_NOTE
-                : UNSUBSCRIBE_LABEL + ": " + unsubscribeUrl;
-        var text = templates.render(CAMPAIGN_TEST_TEMPLATE, Map.of(
-                "body", body,
-                "footer", footerText));
+    public EmailMessage campaignTest(String subject, String body, String recipient, String unsubscribeToken) {
+        var unsubscribeUrl = unsubscribeToken == null ? null : url("/newsletter/unsubscribe/" + unsubscribeToken);
+        var footerText = unsubscribeUrl == null ? TEST_NOTE : UNSUBSCRIBE_LABEL + ": " + unsubscribeUrl;
+        var text = templates.render(
+                CAMPAIGN_TEST_TEMPLATE,
+                Map.of(
+                        "body", body,
+                        "footer", footerText));
         var html = "<p>" + escapeHtml(body).replace("\n", "<br>") + "</p>"
                 + footer(unsubscribeUrl, unsubscribeUrl == null ? TEST_NOTE : null);
         return new EmailMessage(
-                SITE, sender, recipient, replyTo, "[Test] " + subject,
-                text, frame(html), MAILBOX, null, unsubscribeUrl);
+                SITE,
+                sender,
+                recipient,
+                replyTo,
+                "[Test] " + subject,
+                text,
+                frame(html),
+                MAILBOX,
+                null,
+                unsubscribeUrl);
     }
 
     private String url(String path) {
@@ -123,8 +135,7 @@ public class NewsletterEmails {
     }
 
     private static String escapeHtml(String value) {
-        return value
-                .replace("&", "&amp;")
+        return value.replace("&", "&amp;")
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")
                 .replace("\"", "&quot;")

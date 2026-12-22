@@ -59,25 +59,25 @@ public class DonationCommitmentEntity {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
-    protected DonationCommitmentEntity() {
-    }
+    protected DonationCommitmentEntity() {}
 
-    public DonationCommitmentEntity(UUID id,
-                                    UUID donationId,
-                                    UUID donationItemId,
-                                    String donationTitle,
-                                    String itemName,
-                                    String itemDetail,
-                                    BigDecimal itemQuantity,
-                                    BigDecimal step,
-                                    String unit,
-                                    String name,
-                                    String phone,
-                                    BigDecimal quantity,
-                                    String note,
-                                    UUID submissionId,
-                                    OffsetDateTime createdAt,
-                                    OffsetDateTime updatedAt) {
+    public DonationCommitmentEntity(
+            UUID id,
+            UUID donationId,
+            UUID donationItemId,
+            String donationTitle,
+            String itemName,
+            String itemDetail,
+            BigDecimal itemQuantity,
+            BigDecimal step,
+            String unit,
+            String name,
+            String phone,
+            BigDecimal quantity,
+            String note,
+            UUID submissionId,
+            OffsetDateTime createdAt,
+            OffsetDateTime updatedAt) {
         this.id = id;
         this.donationId = donationId;
         this.donationItemId = donationItemId;

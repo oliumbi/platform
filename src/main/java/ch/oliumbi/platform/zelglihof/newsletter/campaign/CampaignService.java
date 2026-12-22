@@ -24,9 +24,7 @@ public class CampaignService {
     private final NewsletterEmails emails;
     private final QueueService queue;
 
-    public CampaignService(CampaignRepository campaigns,
-                           NewsletterEmails emails,
-                           QueueService queue) {
+    public CampaignService(CampaignRepository campaigns, NewsletterEmails emails, QueueService queue) {
         this.campaigns = campaigns;
         this.emails = emails;
         this.queue = queue;
@@ -57,7 +55,8 @@ public class CampaignService {
     }
 
     private static String normalizeStatus(String status) {
-        var normalized = status == null || status.isBlank() ? null : status.trim().toLowerCase(Locale.ROOT);
+        var normalized =
+                status == null || status.isBlank() ? null : status.trim().toLowerCase(Locale.ROOT);
         if (normalized != null && !"draft".equals(normalized) && !"queued".equals(normalized)) {
             throw validation("status is invalid");
         }
@@ -147,11 +146,7 @@ public class CampaignService {
         var normalizedEmail = actorEmail.trim().toLowerCase(Locale.ROOT);
         var recipient = campaigns.recipientByEmail(normalizedEmail);
         var unsubscribeToken = recipient == null ? null : recipient.unsubscribeToken();
-        queue.enqueue(emails.campaignTest(
-                campaign.subject(),
-                campaign.body(),
-                normalizedEmail,
-                unsubscribeToken));
+        queue.enqueue(emails.campaignTest(campaign.subject(), campaign.body(), normalizedEmail, unsubscribeToken));
         return new CampaignTestResponse("queued");
     }
 
@@ -166,12 +161,7 @@ public class CampaignService {
         var total = Math.max(campaign.recipientCount(), summary.total());
         var pending = Math.max(0, total - summary.sent() - summary.failed());
         return new CampaignDeliveryResponse(
-                total,
-                summary.sent(),
-                summary.failed(),
-                pending,
-                failedMessages,
-                canViewMessages);
+                total, summary.sent(), summary.failed(), pending, failedMessages, canViewMessages);
     }
 
     private List<FailedMessageResponse> failedMessages(UUID id) {
@@ -206,11 +196,7 @@ public class CampaignService {
 
     private static FailedMessageResponse failedMessage(CampaignRepository.FailedMessageRow message) {
         return new FailedMessageResponse(
-                message.id(),
-                message.recipient(),
-                message.subject(),
-                message.attemptCount(),
-                message.finishedAt());
+                message.id(), message.recipient(), message.subject(), message.attemptCount(), message.finishedAt());
     }
 
     private static ApiException notFound() {

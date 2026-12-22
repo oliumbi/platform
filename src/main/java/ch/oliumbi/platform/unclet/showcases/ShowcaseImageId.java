@@ -15,8 +15,7 @@ public class ShowcaseImageId implements Serializable {
     @Column(name = "image_id", nullable = false)
     private UUID imageId;
 
-    protected ShowcaseImageId() {
-    }
+    protected ShowcaseImageId() {}
 
     public ShowcaseImageId(UUID showcaseId, UUID imageId) {
         this.showcaseId = showcaseId;

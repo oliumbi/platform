@@ -32,9 +32,8 @@ public class StoryImageStudioController {
     private final StoryImageStudioService storyImages;
     private final AuditRecorder audits;
 
-    public StoryImageStudioController(IdentityAuthorization authorization,
-                                      StoryImageStudioService storyImages,
-                                      AuditRecorder audits) {
+    public StoryImageStudioController(
+            IdentityAuthorization authorization, StoryImageStudioService storyImages, AuditRecorder audits) {
         this.authorization = authorization;
         this.storyImages = storyImages;
         this.audits = audits;
@@ -68,8 +67,13 @@ public class StoryImageStudioController {
             @Valid @RequestBody StoryImageInput body) {
         var actor = this.authorization.requireManager(authorization, SITE);
         var created = storyImages.create(body);
-        audits.record(actor, SITE, "story-image.create", "story-image",
-                composite(created.storyId(), created.imageId()), null);
+        audits.record(
+                actor,
+                SITE,
+                "story-image.create",
+                "story-image",
+                composite(created.storyId(), created.imageId()),
+                null);
         return created;
     }
 
@@ -81,8 +85,7 @@ public class StoryImageStudioController {
             @Valid @RequestBody StoryImageUpdate body) {
         var actor = this.authorization.requireManager(authorization, SITE);
         var updated = storyImages.update(storyId, imageId, body.values(), body.updatedAt());
-        audits.record(actor, SITE, "story-image.update", "story-image",
-                composite(storyId, imageId), null);
+        audits.record(actor, SITE, "story-image.update", "story-image", composite(storyId, imageId), null);
         return updated;
     }
 
@@ -94,8 +97,7 @@ public class StoryImageStudioController {
             @PathVariable UUID imageId) {
         var actor = this.authorization.requireManager(authorization, SITE);
         storyImages.delete(storyId, imageId);
-        audits.record(actor, SITE, "story-image.delete", "story-image",
-                composite(storyId, imageId), null);
+        audits.record(actor, SITE, "story-image.delete", "story-image", composite(storyId, imageId), null);
     }
 
     private static String composite(Object first, Object second) {

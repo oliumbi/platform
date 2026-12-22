@@ -1,5 +1,10 @@
 package ch.oliumbi.platform.zelglihof.reservations;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.OffsetDateTime;
@@ -17,15 +22,9 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {
-        "ZELGLIHOF_REQUESTS_EMAIL=inbox@zelglihof.test",
-        "MESSAGING_SENDER_EMAIL=sender@zelglihof.test"
-})
+@SpringBootTest(
+        properties = {"ZELGLIHOF_REQUESTS_EMAIL=inbox@zelglihof.test", "MESSAGING_SENDER_EMAIL=sender@zelglihof.test"})
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
 class ReservationIntegrationTest {
 
@@ -72,7 +71,8 @@ class ReservationIntegrationTest {
 
         assertThat(count("SELECT count(*) FROM zelglihof.product_reservation")).isEqualTo(1);
         assertThat(jdbc.queryForObject(
-                "SELECT quantity FROM zelglihof.product_variant WHERE id = ?", Integer.class, variantId)).isEqualTo(3);
+                        "SELECT quantity FROM zelglihof.product_variant WHERE id = ?", Integer.class, variantId))
+                .isEqualTo(3);
         var reservation = jdbc.queryForMap("""
                 SELECT status, product_name, variant_name, variant_quantity, variant_price,
                        name, phone, email, quantity, note, submission_id
@@ -109,7 +109,8 @@ class ReservationIntegrationTest {
         assertThat(confirmation.sender()).isEqualTo("sender@zelglihof.test");
         assertThat(confirmation.subject()).isEqualTo("Deine Reservation beim Zelglihof");
         assertThat(confirmation.mailbox()).isEqualTo("default");
-        assertThat(confirmation.text()).contains("Anna Muster", "Hofkiste", "Klein", "Referenz: " + referenceFor(submissionId));
+        assertThat(confirmation.text())
+                .contains("Anna Muster", "Hofkiste", "Klein", "Referenz: " + referenceFor(submissionId));
 
         var team = messages.get(1);
         assertThat(team.recipient()).isEqualTo("team@example.test");
@@ -132,7 +133,9 @@ class ReservationIntegrationTest {
                         .content(request))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.outcome").value("reserved"))
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
 
         mvc.perform(post("/api/v1/public/zelglihof/reservations")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -144,7 +147,8 @@ class ReservationIntegrationTest {
         assertThat(first).contains(referenceFor(submissionId));
         assertThat(count("SELECT count(*) FROM zelglihof.product_reservation")).isEqualTo(1);
         assertThat(jdbc.queryForObject(
-                "SELECT quantity FROM zelglihof.product_variant WHERE id = ?", Integer.class, variantId)).isEqualTo(3);
+                        "SELECT quantity FROM zelglihof.product_variant WHERE id = ?", Integer.class, variantId))
+                .isEqualTo(3);
         assertThat(count("SELECT count(*) FROM studio.notification")).isEqualTo(1);
         assertThat(queuedEmails()).hasSize(2);
     }
@@ -164,7 +168,8 @@ class ReservationIntegrationTest {
 
         assertThat(count("SELECT count(*) FROM zelglihof.product_reservation")).isZero();
         assertThat(jdbc.queryForObject(
-                "SELECT quantity FROM zelglihof.product_variant WHERE id = ?", Integer.class, variantId)).isEqualTo(1);
+                        "SELECT quantity FROM zelglihof.product_variant WHERE id = ?", Integer.class, variantId))
+                .isEqualTo(1);
         assertThat(count("SELECT count(*) FROM studio.notification")).isZero();
         assertThat(queuedEmails()).isEmpty();
 
@@ -182,7 +187,8 @@ class ReservationIntegrationTest {
         var expiredVariantId = insertVariant(expiredProductId, "Klein", 5);
         mvc.perform(post("/api/v1/public/zelglihof/reservations")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(body(UUID.randomUUID(), expiredProductId, expiredVariantId, 1, "anna@example.test", "")))
+                        .content(body(
+                                UUID.randomUUID(), expiredProductId, expiredVariantId, 1, "anna@example.test", "")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.outcome").value("unavailable"));
 
@@ -207,7 +213,8 @@ class ReservationIntegrationTest {
 
         assertThat(count("SELECT count(*) FROM zelglihof.product_reservation")).isZero();
         assertThat(jdbc.queryForObject(
-                "SELECT quantity FROM zelglihof.product_variant WHERE id = ?", Integer.class, variantId)).isEqualTo(5);
+                        "SELECT quantity FROM zelglihof.product_variant WHERE id = ?", Integer.class, variantId))
+                .isEqualTo(5);
         assertThat(count("SELECT count(*) FROM studio.notification")).isZero();
         assertThat(queuedEmails()).isEmpty();
     }
@@ -226,7 +233,8 @@ class ReservationIntegrationTest {
                 .andExpect(jsonPath("$.outcome").value("reserved"));
 
         assertThat(jdbc.queryForObject(
-                "SELECT quantity FROM zelglihof.product_variant WHERE id = ?", Integer.class, variantId)).isNull();
+                        "SELECT quantity FROM zelglihof.product_variant WHERE id = ?", Integer.class, variantId))
+                .isNull();
         var reservation = jdbc.queryForMap("""
                 SELECT email, variant_quantity FROM zelglihof.product_reservation WHERE submission_id = ?
                 """, submissionId);
@@ -269,12 +277,13 @@ class ReservationIntegrationTest {
                 """, id, now, now);
     }
 
-    private UUID insertProduct(String name,
-                               boolean visible,
-                               boolean reservable,
-                               OffsetDateTime startsAt,
-                               OffsetDateTime endsAt,
-                               OffsetDateTime archivedAt) {
+    private UUID insertProduct(
+            String name,
+            boolean visible,
+            boolean reservable,
+            OffsetDateTime startsAt,
+            OffsetDateTime endsAt,
+            OffsetDateTime archivedAt) {
         var id = UUID.randomUUID();
         var now = OffsetDateTime.now();
         jdbc.update("""
@@ -299,12 +308,8 @@ class ReservationIntegrationTest {
         return id;
     }
 
-    private static String body(UUID submissionId,
-                               UUID productId,
-                               UUID variantId,
-                               int quantity,
-                               String email,
-                               String website) {
+    private static String body(
+            UUID submissionId, UUID productId, UUID variantId, int quantity, String email, String website) {
         return """
                 {
                   "submissionId": "%s",
@@ -328,23 +333,20 @@ class ReservationIntegrationTest {
 
     @SuppressWarnings("unchecked")
     private java.util.List<QueuedEmailRow> queuedEmails() {
-        return jdbc.query("""
+        return jdbc.query(
+                """
                 SELECT recipient, reply_to, sender, subject, text, mailbox
                 FROM queue.message ORDER BY recipient
-                """, (resultSet, row) -> new QueuedEmailRow(
-                resultSet.getString("recipient"),
-                resultSet.getString("reply_to"),
-                resultSet.getString("sender"),
-                resultSet.getString("subject"),
-                resultSet.getString("text"),
-                resultSet.getString("mailbox")));
+                """,
+                (resultSet, row) -> new QueuedEmailRow(
+                        resultSet.getString("recipient"),
+                        resultSet.getString("reply_to"),
+                        resultSet.getString("sender"),
+                        resultSet.getString("subject"),
+                        resultSet.getString("text"),
+                        resultSet.getString("mailbox")));
     }
 
-    private record QueuedEmailRow(String recipient,
-                                  String replyTo,
-                                  String sender,
-                                  String subject,
-                                  String text,
-                                  String mailbox) {
-    }
+    private record QueuedEmailRow(
+            String recipient, String replyTo, String sender, String subject, String text, String mailbox) {}
 }

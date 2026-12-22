@@ -32,9 +32,8 @@ public class ReservationStudioController {
     private final IdentityAuthorization authorization;
     private final AuditRecorder audits;
 
-    public ReservationStudioController(ProductReservationStudioService reservations,
-                                       IdentityAuthorization authorization,
-                                       AuditRecorder audits) {
+    public ReservationStudioController(
+            ProductReservationStudioService reservations, IdentityAuthorization authorization, AuditRecorder audits) {
         this.reservations = reservations;
         this.authorization = authorization;
         this.audits = audits;
@@ -67,8 +66,7 @@ public class ReservationStudioController {
             @Valid @RequestBody ReservationUpdate request) {
         var actor = this.authorization.requireManager(authorization, SITE);
         var updated = reservations.updateStatus(id, request.values(), request.updatedAt());
-        audits.record(actor, SITE, "reservation.update", "product-reservation", id.toString(),
-                updated.status());
+        audits.record(actor, SITE, "reservation.update", "product-reservation", id.toString(), updated.status());
         return updated;
     }
 

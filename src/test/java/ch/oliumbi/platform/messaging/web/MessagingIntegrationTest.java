@@ -1,5 +1,17 @@
 package ch.oliumbi.platform.messaging.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import ch.oliumbi.platform.identity.api.SessionCreateRequest;
 import ch.oliumbi.platform.identity.api.SessionService;
 import ch.oliumbi.platform.messaging.api.EmailMessage;
@@ -30,21 +42,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {
-        "messaging.worker.initial-delay-ms=3600000"
-})
+@SpringBootTest(properties = {"messaging.worker.initial-delay-ms=3600000"})
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
 class MessagingIntegrationTest {
 
@@ -90,8 +89,8 @@ class MessagingIntegrationTest {
         jdbc.update("DELETE FROM queue.message");
         jdbc.update("DELETE FROM identity.account");
 
-        when(mailboxSenders.find("default")).thenReturn(Optional.of(
-                new MailboxSenders.Sender(mailSender, "sender@zelglihof.test")));
+        when(mailboxSenders.find("default"))
+                .thenReturn(Optional.of(new MailboxSenders.Sender(mailSender, "sender@zelglihof.test")));
         when(mailSender.createMimeMessage()).thenAnswer(invocation -> new MimeMessage((Session) null));
     }
 
@@ -99,8 +98,15 @@ class MessagingIntegrationTest {
     void consumesQueueRowDeliversEmailAndRecordsAttempt() throws Exception {
         var correlationId = UUID.randomUUID();
         var queueId = queue.enqueue(new EmailMessage(
-                "zelglihof", "sender@zelglihof.test", "visitor@example.test", "reply@example.test",
-                "Neue Reservation", "Plain body", "<p>Plain body</p>", "default", correlationId,
+                "zelglihof",
+                "sender@zelglihof.test",
+                "visitor@example.test",
+                "reply@example.test",
+                "Neue Reservation",
+                "Plain body",
+                "<p>Plain body</p>",
+                "default",
+                correlationId,
                 "https://zelglihof.test/unsubscribe"));
 
         worker.accept();
@@ -124,8 +130,7 @@ class MessagingIntegrationTest {
         verify(mailSender).send(captor.capture());
         var sent = captor.getValue();
         assertThat(sent.getSubject()).isEqualTo("Neue Reservation");
-        assertThat(sent.getHeader("List-Unsubscribe", null))
-                .isEqualTo("<https://zelglihof.test/unsubscribe>");
+        assertThat(sent.getHeader("List-Unsubscribe", null)).isEqualTo("<https://zelglihof.test/unsubscribe>");
         assertThat(sent.getHeader("List-Unsubscribe-Post", null)).isEqualTo("List-Unsubscribe=One-Click");
 
         var message = jdbc.queryForMap("""
@@ -151,10 +156,13 @@ class MessagingIntegrationTest {
 
     @Test
     void retriesFailedDeliveryWithBackoffAndKeepsAttemptHistory() {
-        doThrow(new MailSendException("Mail server connection failed", new MessagingException("refused"),
-                Map.of(new MimeMessage((Session) null), new MessagingException("refused"))))
+        doThrow(new MailSendException(
+                        "Mail server connection failed",
+                        new MessagingException("refused"),
+                        Map.of(new MimeMessage((Session) null), new MessagingException("refused"))))
                 .doNothing()
-                .when(mailSender).send(any(MimeMessage.class));
+                .when(mailSender)
+                .send(any(MimeMessage.class));
         var queueId = queue.enqueue(validMessage("visitor@example.test", UUID.randomUUID()));
 
         worker.accept();
@@ -176,12 +184,13 @@ class MessagingIntegrationTest {
         assertThat(retryAttempt.get("code")).isEqualTo("SMTP_DELIVERY_FAILED");
         assertThat(retryAttempt.get("finished_at")).isNotNull();
 
-        jdbc.update("UPDATE messaging.message SET available_at = now() - interval '1 second' WHERE queue_id = ?", queueId);
+        jdbc.update(
+                "UPDATE messaging.message SET available_at = now() - interval '1 second' WHERE queue_id = ?", queueId);
         worker.deliver();
 
         verify(mailSender, times(2)).send(any(MimeMessage.class));
-        var sent = jdbc.queryForMap("SELECT status, attempt_count, finished_at FROM messaging.message WHERE queue_id = ?",
-                queueId);
+        var sent = jdbc.queryForMap(
+                "SELECT status, attempt_count, finished_at FROM messaging.message WHERE queue_id = ?", queueId);
         assertThat(sent.get("status")).isEqualTo("SENT");
         assertThat(sent.get("attempt_count")).isEqualTo(2);
         assertThat(sent.get("finished_at")).isNotNull();
@@ -193,10 +202,26 @@ class MessagingIntegrationTest {
 
     @Test
     void rejectsUnknownMailboxAndMismatchedSenderWithoutTalkingToSmtp() {
-        queue.enqueue(new EmailMessage("zelglihof", "sender@zelglihof.test", "visitor@example.test", null,
-                "Subject", "Body", null, "missing", null));
-        queue.enqueue(new EmailMessage("zelglihof", "other@zelglihof.test", "visitor@example.test", null,
-                "Subject", "Body", null, "default", null));
+        queue.enqueue(new EmailMessage(
+                "zelglihof",
+                "sender@zelglihof.test",
+                "visitor@example.test",
+                null,
+                "Subject",
+                "Body",
+                null,
+                "missing",
+                null));
+        queue.enqueue(new EmailMessage(
+                "zelglihof",
+                "other@zelglihof.test",
+                "visitor@example.test",
+                null,
+                "Subject",
+                "Body",
+                null,
+                "default",
+                null));
 
         worker.accept();
         worker.deliver();
@@ -214,14 +239,21 @@ class MessagingIntegrationTest {
     void abandonsExpiredLeaseAndDefersTheRetry() {
         var messageId = UUID.randomUUID();
         var now = OffsetDateTime.now();
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO messaging.message (id, queue_id, site, type, sender, recipient, subject, text,
                     status, attempt_count, available_at, locked_at, requested_at, finished_at, created_at, updated_at, mailbox)
                 VALUES (?, ?, 'zelglihof', 'email', 'sender@zelglihof.test', 'visitor@example.test', 'Subject', 'Body',
                     'PROCESSING', 1, NULL, ?, ?, NULL, ?, ?, 'default')
-                """, messageId, UUID.randomUUID(), now.minusMinutes(15), now.minusMinutes(15),
-                now.minusMinutes(15), now.minusMinutes(15));
-        jdbc.update("""
+                """,
+                messageId,
+                UUID.randomUUID(),
+                now.minusMinutes(15),
+                now.minusMinutes(15),
+                now.minusMinutes(15),
+                now.minusMinutes(15));
+        jdbc.update(
+                """
                 INSERT INTO messaging.message_attempt (id, message_id, attempt_number, outcome, detail,
                     started_at, finished_at, created_at, updated_at)
                 VALUES (?, ?, 1, NULL, NULL, ?, NULL, ?, ?)
@@ -264,8 +296,16 @@ class MessagingIntegrationTest {
         var managerToken = token("messaging-manager", "zelglihof.manage");
         var correlationId = UUID.randomUUID();
         queue.enqueue(validMessage("visitor@example.test", correlationId));
-        queue.enqueue(new EmailMessage("zelglihof", "sender@zelglihof.test", "other@example.test", null,
-                "Subject", "Body", null, "missing", correlationId));
+        queue.enqueue(new EmailMessage(
+                "zelglihof",
+                "sender@zelglihof.test",
+                "other@example.test",
+                null,
+                "Subject",
+                "Body",
+                null,
+                "missing",
+                correlationId));
         worker.accept();
         worker.deliver();
 
@@ -280,32 +320,35 @@ class MessagingIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("auth.forbidden"));
 
-        mvc.perform(get("/api/v1/studio/messages").param("correlationId", correlationId.toString())
+        mvc.perform(get("/api/v1/studio/messages")
+                        .param("correlationId", correlationId.toString())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(2))
                 .andExpect(jsonPath("$.page.totalElements").value(2));
-        mvc.perform(get("/api/v1/studio/messages").param("correlationId", correlationId.toString())
+        mvc.perform(get("/api/v1/studio/messages")
+                        .param("correlationId", correlationId.toString())
                         .param("status", "sent")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].id").value(sentMessageId.toString()))
                 .andExpect(jsonPath("$.content[0].status").value("sent"));
-        mvc.perform(get("/api/v1/studio/messages").param("status", "unknown")
+        mvc.perform(get("/api/v1/studio/messages")
+                        .param("status", "unknown")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(0));
 
-        mvc.perform(get("/api/v1/studio/messages/summary").param("correlationId", correlationId.toString())
+        mvc.perform(get("/api/v1/studio/messages/summary")
+                        .param("correlationId", correlationId.toString())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pending").value(0))
                 .andExpect(jsonPath("$.processing").value(0))
                 .andExpect(jsonPath("$.sent").value(1))
                 .andExpect(jsonPath("$.failed").value(1));
-        mvc.perform(get("/api/v1/studio/messages/summary")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+        mvc.perform(get("/api/v1/studio/messages/summary").header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"));
 
@@ -323,8 +366,16 @@ class MessagingIntegrationTest {
     }
 
     private EmailMessage validMessage(String recipient, UUID correlationId) {
-        return new EmailMessage("zelglihof", "sender@zelglihof.test", recipient, "reply@example.test",
-                "Subject", "Body", "<p>Body</p>", "default", correlationId);
+        return new EmailMessage(
+                "zelglihof",
+                "sender@zelglihof.test",
+                recipient,
+                "reply@example.test",
+                "Subject",
+                "Body",
+                "<p>Body</p>",
+                "default",
+                correlationId);
     }
 
     private String token(String name, String permission) {

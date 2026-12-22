@@ -45,8 +45,12 @@ public class StudioDocumentController {
     private final AuditRecorder audits;
     private final IdentityAuthorization authorization;
 
-    public StudioDocumentController(DocumentService service, AssetUsageService usage, ContentResponse contentResponse,
-                                     AuditRecorder audits, IdentityAuthorization authorization) {
+    public StudioDocumentController(
+            DocumentService service,
+            AssetUsageService usage,
+            ContentResponse contentResponse,
+            AuditRecorder audits,
+            IdentityAuthorization authorization) {
         this.service = service;
         this.usage = usage;
         this.contentResponse = contentResponse;
@@ -60,7 +64,10 @@ public class StudioDocumentController {
             @RequestParam(required = false) String site,
             @RequestParam(required = false) Boolean visible,
             @PageableDefault(size = 50)
-            @SortDefault(sort = {"createdAt", "id"}, direction = Sort.Direction.DESC) Pageable pageable) {
+                    @SortDefault(
+                            sort = {"createdAt", "id"},
+                            direction = Sort.Direction.DESC)
+                    Pageable pageable) {
         this.authorization.requireManager(authorization, site);
         return new PagedModel<>(service.list(AssetRequests.requireSite(site), visible, pageable));
     }
@@ -71,7 +78,8 @@ public class StudioDocumentController {
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam(required = false) String site,
             @Valid @RequestPart("metadata") DocumentCreateRequest metadata,
-            @RequestPart("file") MultipartFile file) throws IOException {
+            @RequestPart("file") MultipartFile file)
+            throws IOException {
         var actor = this.authorization.requireManager(authorization, site);
         var scope = AssetRequests.requireSite(site);
         var created = service.create(scope, metadata, file);
@@ -107,8 +115,8 @@ public class StudioDocumentController {
         var actor = this.authorization.requireManager(authorization, site);
         var scope = AssetRequests.requireSite(site);
         var updated = service.visibility(id, scope, request);
-        audits.record(actor, scope, "asset.visibility", "document", id.toString(),
-                request.visible() ? "public" : "private");
+        audits.record(
+                actor, scope, "asset.visibility", "document", id.toString(), request.visible() ? "public" : "private");
         return updated;
     }
 

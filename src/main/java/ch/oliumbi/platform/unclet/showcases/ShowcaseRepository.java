@@ -14,8 +14,8 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository("uncletShowcaseRepository")
-public interface ShowcaseRepository extends JpaRepository<ShowcaseEntity, UUID>,
-        JpaSpecificationExecutor<ShowcaseEntity> {
+public interface ShowcaseRepository
+        extends JpaRepository<ShowcaseEntity, UUID>, JpaSpecificationExecutor<ShowcaseEntity> {
 
     Page<ShowcaseEntity> findByPublishedTrueAndPublishedOnLessThanEqual(LocalDate publishedOn, Pageable pageable);
 

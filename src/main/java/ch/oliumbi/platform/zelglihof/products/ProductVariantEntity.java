@@ -53,18 +53,18 @@ public class ProductVariantEntity implements Persistable<UUID> {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
-    protected ProductVariantEntity() {
-    }
+    protected ProductVariantEntity() {}
 
-    public ProductVariantEntity(UUID id,
-                                ProductEntity product,
-                                String name,
-                                String description,
-                                UUID imageId,
-                                String price,
-                                Integer quantity,
-                                OffsetDateTime createdAt,
-                                OffsetDateTime updatedAt) {
+    public ProductVariantEntity(
+            UUID id,
+            ProductEntity product,
+            String name,
+            String description,
+            UUID imageId,
+            String price,
+            Integer quantity,
+            OffsetDateTime createdAt,
+            OffsetDateTime updatedAt) {
         this.id = id;
         this.product = product;
         this.name = name;
@@ -76,12 +76,8 @@ public class ProductVariantEntity implements Persistable<UUID> {
         this.updatedAt = updatedAt;
     }
 
-    public void update(String name,
-                       String description,
-                       UUID imageId,
-                       String price,
-                       Integer quantity,
-                       OffsetDateTime updatedAt) {
+    public void update(
+            String name, String description, UUID imageId, String price, Integer quantity, OffsetDateTime updatedAt) {
         this.name = name;
         this.description = description;
         this.imageId = imageId;

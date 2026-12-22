@@ -1,5 +1,15 @@
 package ch.oliumbi.platform.messaging.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
 import ch.oliumbi.platform.messaging.api.EmailMessage;
 import ch.oliumbi.platform.messaging.data.MessageAttemptEntity;
 import ch.oliumbi.platform.messaging.data.MessageAttemptRepository;
@@ -23,15 +33,6 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 class MessageServiceTest {
 
@@ -46,8 +47,16 @@ class MessageServiceTest {
     private static MessageEntity pendingMessage() {
         var queued = new QueueMessageEntity(
                 UUID.randomUUID(),
-                new EmailMessage("zelglihof", "hof@zelglihof.ch", "visitor@example.com", null,
-                        "Neue Hofanfrage", "details", null, "default", null),
+                new EmailMessage(
+                        "zelglihof",
+                        "hof@zelglihof.ch",
+                        "visitor@example.com",
+                        null,
+                        "Neue Hofanfrage",
+                        "details",
+                        null,
+                        "default",
+                        null),
                 NOW.minusSeconds(60));
         return new MessageEntity(queued, new DeliveryState.Pending(0, NOW));
     }
@@ -74,8 +83,7 @@ class MessageServiceTest {
 
     @Test
     void historyMapsTheStatusFilterCaseInsensitively() {
-        when(messages.findByStatus(MessageStatus.SENT, PAGEABLE))
-                .thenReturn(new PageImpl<>(List.of(), PAGEABLE, 0));
+        when(messages.findByStatus(MessageStatus.SENT, PAGEABLE)).thenReturn(new PageImpl<>(List.of(), PAGEABLE, 0));
 
         service.history("sent", null, PAGEABLE);
         service.history("SENT", null, PAGEABLE);
@@ -87,7 +95,8 @@ class MessageServiceTest {
     @Test
     void summaryCountsTheCorrelationStates() {
         when(messages.countByCorrelationIdAndStatus(ID, MessageStatus.PENDING)).thenReturn(1L);
-        when(messages.countByCorrelationIdAndStatus(ID, MessageStatus.PROCESSING)).thenReturn(2L);
+        when(messages.countByCorrelationIdAndStatus(ID, MessageStatus.PROCESSING))
+                .thenReturn(2L);
         when(messages.countByCorrelationIdAndStatus(ID, MessageStatus.SENT)).thenReturn(3L);
         when(messages.countByCorrelationIdAndStatus(ID, MessageStatus.FAILED)).thenReturn(4L);
 
@@ -103,11 +112,10 @@ class MessageServiceTest {
     void getRejectsAnUnknownMessage() {
         when(messages.findById(ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.get(ID))
-                .isInstanceOfSatisfying(ApiException.class, exception -> {
-                    assertThat(exception.status()).isEqualTo(HttpStatus.NOT_FOUND);
-                    assertThat(exception.code()).isEqualTo("resource.not_found");
-                });
+        assertThatThrownBy(() -> service.get(ID)).isInstanceOfSatisfying(ApiException.class, exception -> {
+            assertThat(exception.status()).isEqualTo(HttpStatus.NOT_FOUND);
+            assertThat(exception.code()).isEqualTo("resource.not_found");
+        });
     }
 
     @Test

@@ -40,9 +40,11 @@ public class StoriesService {
                 .map(StoryEntity::getImageId)
                 .filter(Objects::nonNull)
                 .toList());
-        return new StoriesResponse(result.getContent().stream()
-                .map(story -> summary(story, assets.find(images, story.getImageId())))
-                .toList(), result.hasNext() ? result.getNumber() + 1 : null);
+        return new StoriesResponse(
+                result.getContent().stream()
+                        .map(story -> summary(story, assets.find(images, story.getImageId())))
+                        .toList(),
+                result.hasNext() ? result.getNumber() + 1 : null);
     }
 
     @Transactional(readOnly = true)
@@ -54,9 +56,8 @@ public class StoriesService {
         var gallery = gallery(descriptions, publicImages);
         var cover = coverImage(story, publicImages, gallery);
         var coverId = cover == null ? null : cover.id();
-        var remainingGallery = gallery.stream()
-                .filter(image -> !image.id().equals(coverId))
-                .toList();
+        var remainingGallery =
+                gallery.stream().filter(image -> !image.id().equals(coverId)).toList();
         return new StoryDetail(
                 story.getId().toString(),
                 story.getSlug(),
@@ -88,8 +89,7 @@ public class StoriesService {
         return candidateIds;
     }
 
-    private static List<ImageSummary> gallery(Map<UUID, String> descriptions,
-                                              Map<UUID, ImageSummary> publicImages) {
+    private static List<ImageSummary> gallery(Map<UUID, String> descriptions, Map<UUID, ImageSummary> publicImages) {
         // Cover alt comes from the canonical public image; gallery alt comes
         // from the story's own description. Non-public images are hidden.
         return descriptions.entrySet().stream()
@@ -98,9 +98,8 @@ public class StoriesService {
                 .toList();
     }
 
-    private ImageSummary coverImage(StoryEntity story,
-                                    Map<UUID, ImageSummary> publicImages,
-                                    List<ImageSummary> gallery) {
+    private ImageSummary coverImage(
+            StoryEntity story, Map<UUID, ImageSummary> publicImages, List<ImageSummary> gallery) {
         var cover = assets.find(publicImages, story.getImageId());
         if (cover == null && !gallery.isEmpty()) {
             return gallery.getFirst();

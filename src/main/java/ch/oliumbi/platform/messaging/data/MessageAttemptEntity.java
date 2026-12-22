@@ -54,8 +54,7 @@ public class MessageAttemptEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected MessageAttemptEntity() {
-    }
+    protected MessageAttemptEntity() {}
 
     public MessageAttemptEntity(UUID messageId, int attemptNumber, Instant startedAt) {
         this.messageId = messageId;

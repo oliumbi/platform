@@ -28,8 +28,7 @@ public class ProfileController {
     }
 
     @GetMapping("/profile")
-    public AccountResponse profile(
-            @RequestHeader(value = "Authorization", required = false) String authorization) {
+    public AccountResponse profile(@RequestHeader(value = "Authorization", required = false) String authorization) {
         var actor = this.authorization.requireActor(authorization);
         return accounts.profile(actor.id());
     }

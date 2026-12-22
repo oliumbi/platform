@@ -41,11 +41,17 @@ public class AuditEventEntity {
     @Column(columnDefinition = "text")
     private String summary;
 
-    protected AuditEventEntity() {
-    }
+    protected AuditEventEntity() {}
 
-    public AuditEventEntity(String site, UUID actorId, String actorName, String action, String entity,
-                            String entityId, String summary, Instant createdAt) {
+    public AuditEventEntity(
+            String site,
+            UUID actorId,
+            String actorName,
+            String action,
+            String entity,
+            String entityId,
+            String summary,
+            Instant createdAt) {
         this.site = site;
         this.actorId = actorId;
         this.actorName = actorName;

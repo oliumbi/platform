@@ -1,5 +1,7 @@
 package ch.oliumbi.platform.assets.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import ch.oliumbi.platform.assets.api.AssetContent;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -8,7 +10,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.ServletWebRequest;
-import static org.assertj.core.api.Assertions.assertThat;
 
 class ContentResponseTest {
 
@@ -73,6 +74,7 @@ class ContentResponseTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_MODIFIED);
         assertThat(response.getHeaders().getETag()).isEqualTo("\"abc123\"");
-        assertThat(response.getHeaders().getCacheControl()).isEqualTo("public, max-age=604800, immutable, must-revalidate");
+        assertThat(response.getHeaders().getCacheControl())
+                .isEqualTo("public, max-age=604800, immutable, must-revalidate");
     }
 }

@@ -1,7 +1,14 @@
 package ch.oliumbi.platform.jublawoma.donations;
 
-import ch.oliumbi.platform.jublawoma.home.StudioIntegrationSupport;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import ch.oliumbi.platform.identity.api.SessionService;
+import ch.oliumbi.platform.jublawoma.home.StudioIntegrationSupport;
 import com.jayway.jsonpath.JsonPath;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -20,12 +27,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
@@ -77,7 +78,8 @@ class DonationCommitmentStudioIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.title").value("Aktion"))
                 .andReturn();
-        var donationId = UUID.fromString(JsonPath.read(donationCreated.getResponse().getContentAsString(), "$.id"));
+        var donationId =
+                UUID.fromString(JsonPath.read(donationCreated.getResponse().getContentAsString(), "$.id"));
 
         mvc.perform(post("/api/v1/studio/jublawoma/donation-items")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
@@ -105,8 +107,8 @@ class DonationCommitmentStudioIntegrationTest {
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].quantity").value("10.00"))
                 .andExpect(jsonPath("$.content[0].step").value("0.5"));
-        var itemId = UUID.fromString((String) jdbc.queryForObject(
-                "SELECT id::text FROM jublawoma.donation_item WHERE name = 'Mehl'", String.class));
+        var itemId = UUID.fromString((String)
+                jdbc.queryForObject("SELECT id::text FROM jublawoma.donation_item WHERE name = 'Mehl'", String.class));
 
         mvc.perform(get("/api/v1/public/jublawoma/donations"))
                 .andExpect(status().isOk())
@@ -127,7 +129,8 @@ class DonationCommitmentStudioIntegrationTest {
         mvc.perform(put("/api/v1/studio/jublawoma/donation-items/" + itemId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(donationItemUpdateBody(UUID.randomUUID(), "Mehl", "Bio", "8", "0.5", "kg", itemUpdatedAt)))
+                        .content(donationItemUpdateBody(
+                                UUID.randomUUID(), "Mehl", "Bio", "8", "0.5", "kg", itemUpdatedAt)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"));
 
@@ -160,7 +163,8 @@ class DonationCommitmentStudioIntegrationTest {
                 .andExpect(jsonPath("$.error.code").value("validation.failed"));
         var commitmentId = UUID.fromString((String) jdbc.queryForObject(
                 "SELECT id::text FROM jublawoma.donation_commitment WHERE submission_id = ?",
-                String.class, submissionId));
+                String.class,
+                submissionId));
         mvc.perform(get("/api/v1/studio/jublawoma/donation-commitments/" + commitmentId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
@@ -187,7 +191,8 @@ class DonationCommitmentStudioIntegrationTest {
                 .andExpect(jsonPath("$.outcome").value("committed"));
         var secondCommitmentId = UUID.fromString((String) jdbc.queryForObject(
                 "SELECT id::text FROM jublawoma.donation_commitment WHERE submission_id = ?",
-                String.class, secondSubmission));
+                String.class,
+                secondSubmission));
 
         mvc.perform(delete("/api/v1/studio/jublawoma/donation-items/" + itemId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
@@ -211,11 +216,8 @@ class DonationCommitmentStudioIntegrationTest {
         return StudioIntegrationSupport.token(jdbc, passwords, sessions, name, permissions);
     }
 
-    private static String donationBody(String title,
-                                       String description,
-                                       String contact,
-                                       String startsAt,
-                                       String endsAt) {
+    private static String donationBody(
+            String title, String description, String contact, String startsAt, String endsAt) {
         return """
                 {
                   "title": "%s",
@@ -227,12 +229,8 @@ class DonationCommitmentStudioIntegrationTest {
                 """.formatted(title, description, contact, startsAt, endsAt);
     }
 
-    private static String donationItemBody(UUID donationId,
-                                           String name,
-                                           String detail,
-                                           String quantity,
-                                           String step,
-                                           String unit) {
+    private static String donationItemBody(
+            UUID donationId, String name, String detail, String quantity, String step, String unit) {
         return """
                 {
                   "donationId": "%s",
@@ -245,15 +243,10 @@ class DonationCommitmentStudioIntegrationTest {
                 """.formatted(donationId, name, jsonString(detail), quantity, step, unit);
     }
 
-    private static String donationItemUpdateBody(UUID donationId,
-                                                 String name,
-                                                 String detail,
-                                                 String quantity,
-                                                 String step,
-                                                 String unit,
-                                                 String updatedAt) {
-        return "{\"values\":" + donationItemBody(donationId, name, detail, quantity, step, unit)
-                + ",\"updatedAt\":\"" + updatedAt + "\"}";
+    private static String donationItemUpdateBody(
+            UUID donationId, String name, String detail, String quantity, String step, String unit, String updatedAt) {
+        return "{\"values\":" + donationItemBody(donationId, name, detail, quantity, step, unit) + ",\"updatedAt\":\""
+                + updatedAt + "\"}";
     }
 
     private static String commitmentBody(UUID submissionId, UUID donationId, UUID itemId, String quantity) {
@@ -272,6 +265,8 @@ class DonationCommitmentStudioIntegrationTest {
     }
 
     private static String jsonString(Object value) {
-        return value == null ? "null" : "\"" + value.toString().replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+        return value == null
+                ? "null"
+                : "\"" + value.toString().replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
     }
 }

@@ -53,8 +53,15 @@ public class EventStudioService {
         var values = validated(input);
         var now = StudioSupport.now();
         var entity = new EventEntity(
-                UUID.randomUUID(), values.name(), values.description(), values.location(), values.imageId(),
-                values.startsOn(), values.endsOn(), now, now);
+                UUID.randomUUID(),
+                values.name(),
+                values.description(),
+                values.location(),
+                values.imageId(),
+                values.startsOn(),
+                values.endsOn(),
+                now,
+                now);
         persist(entity);
         return toResponse(entity);
     }
@@ -63,13 +70,18 @@ public class EventStudioService {
     public EventResponse update(UUID id, EventInput input, String expectedUpdatedAt) {
         var values = validated(input);
         var expected = StudioSupport.parseTimestamp(expectedUpdatedAt, "updatedAt");
-        var entity = events.findLockedById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Event not found"));
+        var entity = events.findLockedById(id).orElseThrow(() -> StudioSupport.notFound("Event not found"));
         if (!StudioSupport.sameInstant(entity.getUpdatedAt(), expected)) {
             throw StudioSupport.conflict();
         }
-        entity.update(values.name(), values.description(), values.location(), values.imageId(),
-                values.startsOn(), values.endsOn(), StudioSupport.nextTimestamp(entity.getUpdatedAt()));
+        entity.update(
+                values.name(),
+                values.description(),
+                values.location(),
+                values.imageId(),
+                values.startsOn(),
+                values.endsOn(),
+                StudioSupport.nextTimestamp(entity.getUpdatedAt()));
         persist(entity);
         return toResponse(entity);
     }
@@ -123,11 +135,5 @@ public class EventStudioService {
     }
 
     record Validated(
-            String name,
-            String description,
-            String location,
-            UUID imageId,
-            LocalDate startsOn,
-            LocalDate endsOn) {
-    }
+            String name, String description, String location, UUID imageId, LocalDate startsOn, LocalDate endsOn) {}
 }

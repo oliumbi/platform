@@ -47,8 +47,7 @@ public class InquiryStudioService {
     @Transactional
     public InquiryResponse update(UUID id, InquiryInput input, String expectedUpdatedAt) {
         var expected = StudioSupport.parseTimestamp(expectedUpdatedAt, "updatedAt");
-        var entity = inquiries.findForUpdate(id)
-                .orElseThrow(() -> StudioSupport.notFound("Inquiry not found"));
+        var entity = inquiries.findForUpdate(id).orElseThrow(() -> StudioSupport.notFound("Inquiry not found"));
         if (!StudioSupport.sameInstant(entity.getUpdatedAt(), expected)) {
             throw StudioSupport.conflict();
         }
@@ -63,8 +62,7 @@ public class InquiryStudioService {
 
     @Transactional
     public void delete(UUID id) {
-        var entity = inquiries.findById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Inquiry not found"));
+        var entity = inquiries.findById(id).orElseThrow(() -> StudioSupport.notFound("Inquiry not found"));
         try {
             inquiries.delete(entity);
             inquiries.flush();
@@ -74,14 +72,12 @@ public class InquiryStudioService {
     }
 
     private InquiryEntity find(UUID id) {
-        return inquiries.findById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Inquiry not found"));
+        return inquiries.findById(id).orElseThrow(() -> StudioSupport.notFound("Inquiry not found"));
     }
 
     private static Specification<InquiryEntity> nameMatches(String pattern) {
         var lowerPattern = pattern.toLowerCase(Locale.ROOT);
-        return (root, query, builder) ->
-                builder.like(builder.lower(root.<String>get("name")), lowerPattern, '\\');
+        return (root, query, builder) -> builder.like(builder.lower(root.<String>get("name")), lowerPattern, '\\');
     }
 
     private static InquiryResponse response(InquiryEntity entity) {

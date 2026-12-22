@@ -40,7 +40,8 @@ public class ZelglihofInquiryStudioService {
 
     @Transactional(readOnly = true)
     public InquiryResponse get(UUID id) {
-        return inquiries.findById(id)
+        return inquiries
+                .findById(id)
                 .map(ZelglihofInquiryStudioService::response)
                 .orElseThrow(() -> StudioSupport.notFound("Inquiry not found"));
     }
@@ -48,8 +49,7 @@ public class ZelglihofInquiryStudioService {
     @Transactional
     public InquiryResponse update(UUID id, InquiryInput input, String expectedUpdatedAt) {
         var expected = StudioSupport.parseTimestamp(expectedUpdatedAt, "updatedAt");
-        var entity = inquiries.findLockedById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Inquiry not found"));
+        var entity = inquiries.findLockedById(id).orElseThrow(() -> StudioSupport.notFound("Inquiry not found"));
         if (!StudioSupport.sameInstant(entity.getUpdatedAt(), expected)) {
             throw StudioSupport.conflict();
         }
@@ -64,8 +64,7 @@ public class ZelglihofInquiryStudioService {
 
     @Transactional
     public void delete(UUID id) {
-        var entity = inquiries.findById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Inquiry not found"));
+        var entity = inquiries.findById(id).orElseThrow(() -> StudioSupport.notFound("Inquiry not found"));
         inquiries.delete(entity);
     }
 

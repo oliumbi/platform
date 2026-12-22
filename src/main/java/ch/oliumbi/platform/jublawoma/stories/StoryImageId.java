@@ -15,8 +15,7 @@ public class StoryImageId implements Serializable {
     @Column(name = "image_id", nullable = false)
     private UUID imageId;
 
-    protected StoryImageId() {
-    }
+    protected StoryImageId() {}
 
     public StoryImageId(UUID storyId, UUID imageId) {
         this.storyId = storyId;

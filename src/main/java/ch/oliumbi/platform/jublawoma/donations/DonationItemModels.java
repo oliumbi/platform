@@ -9,17 +9,19 @@ import jakarta.validation.constraints.Size;
 
 public final class DonationItemModels {
 
-    private DonationItemModels() {
-    }
+    private DonationItemModels() {}
 
     public record DonationItemInput(
             @NotBlank @Size(max = 64) String donationId,
             @NotBlank @Size(max = 240) String name,
             @Size(max = 240) String detail,
-            @NotBlank @Size(max = 120)
-            @Pattern(regexp = "^(?!0+(?:\\.0*)?$)\\d+(?:\\.\\d+)?$") String quantity,
-            @NotBlank @Size(max = 120)
-            @Pattern(regexp = "^(?!0+(?:\\.0*)?$)\\d+(?:\\.\\d+)?$") String step,
+
+            @NotBlank @Size(max = 120) @Pattern(regexp = "^(?!0+(?:\\.0*)?$)\\d+(?:\\.\\d+)?$")
+            String quantity,
+
+            @NotBlank @Size(max = 120) @Pattern(regexp = "^(?!0+(?:\\.0*)?$)\\d+(?:\\.\\d+)?$")
+            String step,
+
             @NotBlank @Size(max = 240) String unit) {
 
         public DonationItemInput {
@@ -50,6 +52,5 @@ public final class DonationItemModels {
             String step,
             String unit,
             String createdAt,
-            String updatedAt) {
-    }
+            String updatedAt) {}
 }

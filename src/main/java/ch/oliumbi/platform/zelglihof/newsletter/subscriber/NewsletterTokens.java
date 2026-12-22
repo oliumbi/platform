@@ -15,8 +15,7 @@ final class NewsletterTokens {
     private static final int TOKEN_BYTES = 32;
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    private NewsletterTokens() {
-    }
+    private NewsletterTokens() {}
 
     static String newToken() {
         var bytes = new byte[TOKEN_BYTES];
@@ -26,8 +25,7 @@ final class NewsletterTokens {
 
     static String hash(String value) {
         try {
-            var digest = MessageDigest.getInstance("SHA-256")
-                    .digest(value.getBytes(StandardCharsets.UTF_8));
+            var digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException exception) {
             throw new IllegalStateException("SHA-256 is unavailable", exception);

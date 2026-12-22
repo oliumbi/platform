@@ -46,14 +46,16 @@ public class CampaignRepository {
     }
 
     public CampaignRow get(UUID id) {
-        var rows = jdbc.query("SELECT " + COLUMNS + " FROM zelglihof.campaign WHERE id = ?",
-                (resultSet, row) -> map(resultSet), id);
+        var rows = jdbc.query(
+                "SELECT " + COLUMNS + " FROM zelglihof.campaign WHERE id = ?", (resultSet, row) -> map(resultSet), id);
         return rows.isEmpty() ? null : rows.getFirst();
     }
 
     public CampaignRow lock(UUID id) {
-        var rows = jdbc.query("SELECT " + COLUMNS + " FROM zelglihof.campaign WHERE id = ? FOR UPDATE",
-                (resultSet, row) -> map(resultSet), id);
+        var rows = jdbc.query(
+                "SELECT " + COLUMNS + " FROM zelglihof.campaign WHERE id = ? FOR UPDATE",
+                (resultSet, row) -> map(resultSet),
+                id);
         return rows.isEmpty() ? null : rows.getFirst();
     }
 
@@ -93,8 +95,8 @@ public class CampaignRepository {
     }
 
     public int countActiveRecipients() {
-        var count = jdbc.queryForObject(
-                "SELECT count(*) FROM zelglihof.subscriber WHERE status = 'active'", Long.class);
+        var count =
+                jdbc.queryForObject("SELECT count(*) FROM zelglihof.subscriber WHERE status = 'active'", Long.class);
         return count == null ? 0 : Math.toIntExact(count);
     }
 
@@ -130,7 +132,8 @@ public class CampaignRepository {
     // Delivery summary is a deliberate read model over the messaging module's
     // correlation id; no messaging internals or repositories cross this module.
     public DeliveryCounts deliveryCounts(UUID campaignId) {
-        return jdbc.queryForObject("""
+        return jdbc.queryForObject(
+                """
                 SELECT
                     count(*) FILTER (WHERE status = 'PENDING') AS pending,
                     count(*) FILTER (WHERE status = 'PROCESSING') AS processing,
@@ -138,26 +141,32 @@ public class CampaignRepository {
                     count(*) FILTER (WHERE status = 'FAILED') AS failed
                 FROM messaging.message
                 WHERE correlation_id = ?
-                """, (resultSet, row) -> new DeliveryCounts(
-                resultSet.getLong("pending"),
-                resultSet.getLong("processing"),
-                resultSet.getLong("sent"),
-                resultSet.getLong("failed")), campaignId);
+                """,
+                (resultSet, row) -> new DeliveryCounts(
+                        resultSet.getLong("pending"),
+                        resultSet.getLong("processing"),
+                        resultSet.getLong("sent"),
+                        resultSet.getLong("failed")),
+                campaignId);
     }
 
     public List<FailedMessageRow> failedMessages(UUID campaignId, int limit) {
-        return jdbc.query("""
+        return jdbc.query(
+                """
                 SELECT id, recipient, subject, attempt_count, finished_at
                 FROM messaging.message
                 WHERE correlation_id = ? AND status = 'FAILED'
                 ORDER BY created_at DESC, id ASC
                 LIMIT ?
-                """, (resultSet, row) -> new FailedMessageRow(
-                resultSet.getObject("id", UUID.class),
-                resultSet.getString("recipient"),
-                resultSet.getString("subject"),
-                resultSet.getInt("attempt_count"),
-                ZelglihofTimes.instant(resultSet, "finished_at")), campaignId, limit);
+                """,
+                (resultSet, row) -> new FailedMessageRow(
+                        resultSet.getObject("id", UUID.class),
+                        resultSet.getString("recipient"),
+                        resultSet.getString("subject"),
+                        resultSet.getInt("attempt_count"),
+                        ZelglihofTimes.instant(resultSet, "finished_at")),
+                campaignId,
+                limit);
     }
 
     private static RecipientRow recipient(ResultSet resultSet) throws SQLException {
@@ -189,11 +198,9 @@ public class CampaignRepository {
             String status,
             int recipientCount,
             Instant createdAt,
-            Instant updatedAt) {
-    }
+            Instant updatedAt) {}
 
-    public record RecipientRow(UUID id, String email, String unsubscribeToken) {
-    }
+    public record RecipientRow(UUID id, String email, String unsubscribeToken) {}
 
     public record DeliveryCounts(long pending, long processing, long sent, long failed) {
 
@@ -202,6 +209,5 @@ public class CampaignRepository {
         }
     }
 
-    public record FailedMessageRow(UUID id, String recipient, String subject, int attemptCount, Instant finishedAt) {
-    }
+    public record FailedMessageRow(UUID id, String recipient, String subject, int attemptCount, Instant finishedAt) {}
 }

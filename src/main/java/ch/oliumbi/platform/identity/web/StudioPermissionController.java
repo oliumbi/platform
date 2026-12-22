@@ -27,9 +27,8 @@ public class StudioPermissionController {
     private final IdentityAuthorization authorization;
     private final AuditRecorder audits;
 
-    public StudioPermissionController(PermissionService permissions,
-                                      IdentityAuthorization authorization,
-                                      AuditRecorder audits) {
+    public StudioPermissionController(
+            PermissionService permissions, IdentityAuthorization authorization, AuditRecorder audits) {
         this.permissions = permissions;
         this.authorization = authorization;
         this.audits = audits;
@@ -43,7 +42,12 @@ public class StudioPermissionController {
             @Valid @RequestBody PermissionGrantRequest request) {
         var actor = this.authorization.requireAdmin(authorization);
         permissions.grant(accountId, request);
-        audits.record(actor, AUDIT_SITE, "permission.grant", "account", accountId.toString(),
+        audits.record(
+                actor,
+                AUDIT_SITE,
+                "permission.grant",
+                "account",
+                accountId.toString(),
                 request.permission().trim());
     }
 
@@ -55,7 +59,12 @@ public class StudioPermissionController {
             @Valid @RequestBody PermissionRevokeRequest request) {
         var actor = this.authorization.requireAdmin(authorization);
         permissions.revoke(accountId, request);
-        audits.record(actor, AUDIT_SITE, "permission.revoke", "account", accountId.toString(),
+        audits.record(
+                actor,
+                AUDIT_SITE,
+                "permission.revoke",
+                "account",
+                accountId.toString(),
                 request.permission().trim());
     }
 }

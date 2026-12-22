@@ -14,9 +14,7 @@ public class NewsletterService {
     private final QueueService queue;
     private final NewsletterEmails emails;
 
-    public NewsletterService(SubscriberRepository subscribers,
-                             QueueService queue,
-                             NewsletterEmails emails) {
+    public NewsletterService(SubscriberRepository subscribers, QueueService queue, NewsletterEmails emails) {
         this.subscribers = subscribers;
         this.queue = queue;
         this.emails = emails;
@@ -64,8 +62,7 @@ public class NewsletterService {
             return new ConfirmationResponse("invalid");
         }
         var now = Instant.now();
-        if (now.toEpochMilli() - subscriber.requestedAt().toEpochMilli()
-                > NewsletterTokens.CONFIRMATION_LIFETIME_MS) {
+        if (now.toEpochMilli() - subscriber.requestedAt().toEpochMilli() > NewsletterTokens.CONFIRMATION_LIFETIME_MS) {
             return new ConfirmationResponse("expired");
         }
         subscribers.confirm(subscriber.id(), now);

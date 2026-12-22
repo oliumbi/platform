@@ -28,20 +28,16 @@ public class ShowcaseImageStudioService {
     private final ShowcaseRepository showcases;
     private final AssetsService images;
 
-    public ShowcaseImageStudioService(ShowcaseImageRepository showcaseImages,
-                                      ShowcaseRepository showcases,
-                                      AssetsService images) {
+    public ShowcaseImageStudioService(
+            ShowcaseImageRepository showcaseImages, ShowcaseRepository showcases, AssetsService images) {
         this.showcaseImages = showcaseImages;
         this.showcases = showcases;
         this.images = images;
     }
 
     @Transactional(readOnly = true)
-    public PagedModel<ShowcaseImageResponse> list(String showcaseId,
-                                                  String page,
-                                                  String size,
-                                                  String search,
-                                                  String sort) {
+    public PagedModel<ShowcaseImageResponse> list(
+            String showcaseId, String page, String size, String search, String sort) {
         var parent = StudioSupport.parseUuid(showcaseId, "showcaseId");
         var pageable = StudioSupport.pageRequest(page, size, sort, SORTS, "createdAt", true, "id.imageId");
         var term = StudioSupport.search(search);
@@ -63,8 +59,7 @@ public class ShowcaseImageStudioService {
         requireShowcase(showcaseId);
         images.requireImage(imageId, SITE);
         var now = StudioSupport.now();
-        var entity = new ShowcaseImageEntity(
-                new ShowcaseImageId(showcaseId, imageId), input.description(), now, now);
+        var entity = new ShowcaseImageEntity(new ShowcaseImageId(showcaseId, imageId), input.description(), now, now);
         try {
             showcaseImages.saveAndFlush(entity);
         } catch (DataIntegrityViolationException exception) {
@@ -74,10 +69,8 @@ public class ShowcaseImageStudioService {
     }
 
     @Transactional
-    public ShowcaseImageResponse update(UUID showcaseId,
-                                        UUID imageId,
-                                        ShowcaseImageInput input,
-                                        String expectedUpdatedAt) {
+    public ShowcaseImageResponse update(
+            UUID showcaseId, UUID imageId, ShowcaseImageInput input, String expectedUpdatedAt) {
         var inputShowcaseId = StudioSupport.parseUuid(input.showcaseId(), "showcaseId");
         var inputImageId = StudioSupport.parseUuid(input.imageId(), "imageId");
         if (!showcaseId.equals(inputShowcaseId) || !imageId.equals(inputImageId)) {
@@ -86,8 +79,8 @@ public class ShowcaseImageStudioService {
         images.requireImage(imageId, SITE);
         var expected = StudioSupport.parseTimestamp(expectedUpdatedAt, "updatedAt");
         var key = new ShowcaseImageId(showcaseId, imageId);
-        var entity = showcaseImages.findForUpdate(key)
-                .orElseThrow(() -> StudioSupport.notFound("Showcase image not found"));
+        var entity =
+                showcaseImages.findForUpdate(key).orElseThrow(() -> StudioSupport.notFound("Showcase image not found"));
         if (!StudioSupport.sameInstant(entity.getUpdatedAt(), expected)) {
             throw StudioSupport.conflict();
         }
@@ -102,7 +95,8 @@ public class ShowcaseImageStudioService {
 
     @Transactional
     public void delete(UUID showcaseId, UUID imageId) {
-        var entity = showcaseImages.findById(new ShowcaseImageId(showcaseId, imageId))
+        var entity = showcaseImages
+                .findById(new ShowcaseImageId(showcaseId, imageId))
                 .orElseThrow(() -> StudioSupport.notFound("Showcase image not found"));
         try {
             showcaseImages.delete(entity);
@@ -119,7 +113,8 @@ public class ShowcaseImageStudioService {
     }
 
     private ShowcaseImageEntity find(UUID showcaseId, UUID imageId) {
-        return showcaseImages.findById(new ShowcaseImageId(showcaseId, imageId))
+        return showcaseImages
+                .findById(new ShowcaseImageId(showcaseId, imageId))
                 .orElseThrow(() -> StudioSupport.notFound("Showcase image not found"));
     }
 

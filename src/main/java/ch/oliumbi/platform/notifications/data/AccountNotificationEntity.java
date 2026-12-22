@@ -26,11 +26,10 @@ public class AccountNotificationEntity {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
-    protected AccountNotificationEntity() {
-    }
+    protected AccountNotificationEntity() {}
 
-    public AccountNotificationEntity(UUID accountId, String event, boolean inApp, boolean emailEnabled,
-                                     OffsetDateTime now) {
+    public AccountNotificationEntity(
+            UUID accountId, String event, boolean inApp, boolean emailEnabled, OffsetDateTime now) {
         this.id = new AccountNotificationId(accountId, event);
         this.inApp = inApp;
         this.emailEnabled = emailEnabled;

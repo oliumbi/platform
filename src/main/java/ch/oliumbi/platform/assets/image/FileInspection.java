@@ -8,10 +8,10 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.Objects;
 
 public final class FileInspection {
-    private FileInspection() {
-    }
+    private FileInspection() {}
 
     public static StoredFile inspect(Path path, String contentType) {
         try (var input = Files.newInputStream(path)) {
@@ -21,7 +21,11 @@ public final class FileInspection {
             while ((count = input.read(buffer)) != -1) {
                 digest.update(buffer, 0, count);
             }
-            return new StoredFile(path.getFileName().toString(), contentType, Files.size(path),
+            return new StoredFile(
+                    Objects.requireNonNull(path.getFileName(), "path must have a file name")
+                            .toString(),
+                    contentType,
+                    Files.size(path),
                     HexFormat.of().formatHex(digest.digest()));
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);

@@ -32,9 +32,7 @@ public class ReviewStudioController {
     private final IdentityAuthorization identity;
     private final AuditRecorder audits;
 
-    public ReviewStudioController(ReviewStudioService reviews,
-                                  IdentityAuthorization identity,
-                                  AuditRecorder audits) {
+    public ReviewStudioController(ReviewStudioService reviews, IdentityAuthorization identity, AuditRecorder audits) {
         this.reviews = reviews;
         this.identity = identity;
         this.audits = audits;

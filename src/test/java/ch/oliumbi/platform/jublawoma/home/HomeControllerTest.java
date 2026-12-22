@@ -1,21 +1,21 @@
 package ch.oliumbi.platform.jublawoma.home;
 
-import ch.oliumbi.platform.shared.web.ApiExceptionHandler;
-import java.util.List;
-import org.junit.jupiter.api.Test;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ch.oliumbi.platform.shared.web.ApiExceptionHandler;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
 class HomeControllerTest {
 
     private final HomeService home = mock(HomeService.class);
-    private final MockMvc mvc = MockMvcBuilders
-            .standaloneSetup(new HomeController(home))
+    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new HomeController(home))
             .setControllerAdvice(new ApiExceptionHandler())
             .build();
 

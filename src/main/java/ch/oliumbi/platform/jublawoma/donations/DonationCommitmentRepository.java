@@ -22,7 +22,6 @@ public interface DonationCommitmentRepository extends JpaRepository<DonationComm
             WHERE c.donationId = :donationId
               AND LOWER(c.name) LIKE LOWER(:pattern) ESCAPE '\\'
             """)
-    Page<DonationCommitmentEntity> searchByDonationIdAndName(@Param("donationId") UUID donationId,
-                                                             @Param("pattern") String pattern,
-                                                             Pageable pageable);
+    Page<DonationCommitmentEntity> searchByDonationIdAndName(
+            @Param("donationId") UUID donationId, @Param("pattern") String pattern, Pageable pageable);
 }

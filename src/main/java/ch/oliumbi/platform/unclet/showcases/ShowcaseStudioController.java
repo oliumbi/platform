@@ -32,9 +32,8 @@ public class ShowcaseStudioController {
     private final IdentityAuthorization identity;
     private final AuditRecorder audits;
 
-    public ShowcaseStudioController(ShowcaseStudioService showcases,
-                                    IdentityAuthorization identity,
-                                    AuditRecorder audits) {
+    public ShowcaseStudioController(
+            ShowcaseStudioService showcases, IdentityAuthorization identity, AuditRecorder audits) {
         this.showcases = showcases;
         this.identity = identity;
         this.audits = audits;

@@ -1,5 +1,16 @@
 package ch.oliumbi.platform.assets.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import ch.oliumbi.platform.assets.api.AssetsService;
 import ch.oliumbi.platform.assets.data.ImageRepository;
 import com.jayway.jsonpath.JsonPath;
@@ -30,16 +41,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
@@ -122,8 +123,11 @@ class AssetsIntegrationTest {
                 .andExpect(content().contentType(MediaType.IMAGE_JPEG));
 
         var etag = mvc.perform(get("/api/v1/public/assets/images/" + imageId).param("size", "xl"))
-                .andReturn().getResponse().getHeader("ETag");
-        mvc.perform(get("/api/v1/public/assets/images/" + imageId).param("size", "xl")
+                .andReturn()
+                .getResponse()
+                .getHeader("ETag");
+        mvc.perform(get("/api/v1/public/assets/images/" + imageId)
+                        .param("size", "xl")
                         .header(HttpHeaders.IF_NONE_MATCH, etag))
                 .andExpect(status().isNotModified());
 
@@ -138,7 +142,8 @@ class AssetsIntegrationTest {
                 .andExpect(jsonPath("$[0].id").value(imageId.toString()))
                 .andExpect(jsonPath("$[0].alt").value("Hof im Abendlicht"));
 
-        mvc.perform(get("/api/v1/studio/assets/images/" + imageId).param("site", "jublawoma")
+        mvc.perform(get("/api/v1/studio/assets/images/" + imageId)
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.variants.length()").value(7));
@@ -149,21 +154,25 @@ class AssetsIntegrationTest {
         var token = token("manager", "jublawoma.manage");
         var imageId = uploadImage(token, true, "Old alt");
 
-        mvc.perform(patch("/api/v1/studio/assets/images/" + imageId).param("site", "jublawoma")
+        mvc.perform(patch("/api/v1/studio/assets/images/" + imageId)
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"alt\":\"  Abendlicht  \"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.alt").value("Abendlicht"));
 
-        mvc.perform(get("/api/v1/studio/assets/images").param("site", "jublawoma")
-                        .param("search", "abend").param("visible", "true")
+        mvc.perform(get("/api/v1/studio/assets/images")
+                        .param("site", "jublawoma")
+                        .param("search", "abend")
+                        .param("visible", "true")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].id").value(imageId.toString()));
 
-        mvc.perform(patch("/api/v1/studio/assets/images/" + imageId + "/visibility").param("site", "jublawoma")
+        mvc.perform(patch("/api/v1/studio/assets/images/" + imageId + "/visibility")
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"visible\":false}"))
@@ -176,13 +185,15 @@ class AssetsIntegrationTest {
         mvc.perform(get("/api/v1/public/assets/image-meta").param("ids", imageId.toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
-        mvc.perform(get("/api/v1/studio/assets/images/" + imageId + "/content").param("site", "jublawoma")
+        mvc.perform(get("/api/v1/studio/assets/images/" + imageId + "/content")
+                        .param("site", "jublawoma")
                         .param("size", "master")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "private, max-age=300, must-revalidate"));
 
-        mvc.perform(patch("/api/v1/studio/assets/images/" + imageId + "/visibility").param("site", "jublawoma")
+        mvc.perform(patch("/api/v1/studio/assets/images/" + imageId + "/visibility")
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"visible\":true}"))
@@ -199,13 +210,23 @@ class AssetsIntegrationTest {
         var imageId = uploadImage(token, true, "Used");
         var now = OffsetDateTime.now();
         var promotionId = UUID.randomUUID();
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO jublawoma.promotion (id, title, description, link, image_id, starts_at, ends_at, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, promotionId, "Promotion", "Description", "https://example.test", imageId,
-                now.minusDays(1), now.plusDays(1), now, now);
+                """,
+                promotionId,
+                "Promotion",
+                "Description",
+                "https://example.test",
+                imageId,
+                now.minusDays(1),
+                now.plusDays(1),
+                now,
+                now);
 
-        mvc.perform(get("/api/v1/studio/assets/images/" + imageId + "/usage").param("site", "jublawoma")
+        mvc.perform(get("/api/v1/studio/assets/images/" + imageId + "/usage")
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
@@ -215,19 +236,23 @@ class AssetsIntegrationTest {
                 .andExpect(jsonPath("$[0].label").value("Promotion"))
                 .andExpect(jsonPath("$[0].field").value("image"));
 
-        mvc.perform(delete("/api/v1/studio/assets/images/" + imageId).param("site", "jublawoma")
+        mvc.perform(delete("/api/v1/studio/assets/images/" + imageId)
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("asset.in_use"));
-        mvc.perform(get("/api/v1/studio/assets/images/" + imageId).param("site", "jublawoma")
+        mvc.perform(get("/api/v1/studio/assets/images/" + imageId)
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk());
 
         jdbc.update("UPDATE jublawoma.promotion SET image_id = NULL WHERE id = ?", promotionId);
-        mvc.perform(delete("/api/v1/studio/assets/images/" + imageId).param("site", "jublawoma")
+        mvc.perform(delete("/api/v1/studio/assets/images/" + imageId)
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isNoContent());
-        mvc.perform(get("/api/v1/studio/assets/images/" + imageId).param("site", "jublawoma")
+        mvc.perform(get("/api/v1/studio/assets/images/" + imageId)
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isNotFound());
     }
@@ -237,12 +262,14 @@ class AssetsIntegrationTest {
         var token = token("manager", "jublawoma.manage");
         var documentId = uploadDocument(token, "guide", true);
 
-        mvc.perform(get("/api/v1/studio/assets/documents").param("site", "jublawoma")
+        mvc.perform(get("/api/v1/studio/assets/documents")
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].slug").value("guide"));
-        mvc.perform(get("/api/v1/studio/assets/documents/" + documentId).param("site", "jublawoma")
+        mvc.perform(get("/api/v1/studio/assets/documents/" + documentId)
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.filename").value("guide.pdf"))
@@ -253,13 +280,15 @@ class AssetsIntegrationTest {
                 .andExpect(header().string("Cache-Control", "public, no-cache"))
                 .andExpect(header().exists("ETag"))
                 .andExpect(content().contentType(MediaType.APPLICATION_PDF));
-        mvc.perform(get("/api/v1/studio/assets/documents/" + documentId + "/content").param("site", "jublawoma")
+        mvc.perform(get("/api/v1/studio/assets/documents/" + documentId + "/content")
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "private, no-store"))
                 .andExpect(header().string("Content-Disposition", "attachment; filename=\"guide.pdf\""));
 
-        mvc.perform(post("/api/v1/studio/assets/document-slots/join-registration").param("site", "jublawoma")
+        mvc.perform(post("/api/v1/studio/assets/document-slots/join-registration")
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"documentId\":\"" + documentId + "\"}"))
@@ -267,7 +296,8 @@ class AssetsIntegrationTest {
                 .andExpect(jsonPath("$.key").value("join-registration"))
                 .andExpect(jsonPath("$.documentId").value(documentId.toString()));
 
-        mvc.perform(get("/api/v1/studio/assets/document-slots").param("site", "jublawoma")
+        mvc.perform(get("/api/v1/studio/assets/document-slots")
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
@@ -276,39 +306,43 @@ class AssetsIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_PDF));
 
-        mvc.perform(patch("/api/v1/studio/assets/documents/" + documentId + "/visibility").param("site", "jublawoma")
+        mvc.perform(patch("/api/v1/studio/assets/documents/" + documentId + "/visibility")
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"visible\":false}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.visible").value(false));
-        mvc.perform(get("/api/v1/public/assets/documents/" + documentId))
-                .andExpect(status().isNotFound());
-        mvc.perform(get("/api/v1/public/jublawoma/documents/join-registration"))
-                .andExpect(status().isNotFound());
-        mvc.perform(post("/api/v1/studio/assets/document-slots/events-calendar").param("site", "jublawoma")
+        mvc.perform(get("/api/v1/public/assets/documents/" + documentId)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/public/jublawoma/documents/join-registration")).andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/studio/assets/document-slots/events-calendar")
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"documentId\":\"" + documentId + "\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("asset.document_not_public"));
 
-        mvc.perform(get("/api/v1/studio/assets/documents/" + documentId + "/usage").param("site", "jublawoma")
+        mvc.perform(get("/api/v1/studio/assets/documents/" + documentId + "/usage")
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].field").value("document_slot"))
                 .andExpect(jsonPath("$[0].label").value("join-registration"));
-        mvc.perform(delete("/api/v1/studio/assets/documents/" + documentId).param("site", "jublawoma")
+        mvc.perform(delete("/api/v1/studio/assets/documents/" + documentId)
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("asset.in_use"));
 
-        mvc.perform(delete("/api/v1/studio/assets/document-slots/join-registration").param("site", "jublawoma")
+        mvc.perform(delete("/api/v1/studio/assets/document-slots/join-registration")
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.documentId").doesNotExist());
-        mvc.perform(delete("/api/v1/studio/assets/documents/" + documentId).param("site", "jublawoma")
+        mvc.perform(delete("/api/v1/studio/assets/documents/" + documentId)
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isNoContent());
     }
@@ -317,7 +351,11 @@ class AssetsIntegrationTest {
     void rejectsNonPdfDocumentsAndInvalidUploads() throws Exception {
         var token = token("manager", "jublawoma.manage");
         mvc.perform(multipart(HttpMethod.POST, "/api/v1/studio/assets/documents")
-                        .file(new MockMultipartFile("file", "guide.pdf", MediaType.APPLICATION_PDF_VALUE, "not a pdf".getBytes(StandardCharsets.US_ASCII)))
+                        .file(new MockMultipartFile(
+                                "file",
+                                "guide.pdf",
+                                MediaType.APPLICATION_PDF_VALUE,
+                                "not a pdf".getBytes(StandardCharsets.US_ASCII)))
                         .part(jsonPart("metadata", "{\"slug\":\"guide\",\"visible\":true}"))
                         .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
@@ -325,7 +363,11 @@ class AssetsIntegrationTest {
                 .andExpect(jsonPath("$.error.code").value("asset.unsupported_media_type"));
 
         mvc.perform(multipart(HttpMethod.POST, "/api/v1/studio/assets/images")
-                        .file(new MockMultipartFile("file", "photo.jpg", MediaType.IMAGE_JPEG_VALUE, "not an image".getBytes(StandardCharsets.US_ASCII)))
+                        .file(new MockMultipartFile(
+                                "file",
+                                "photo.jpg",
+                                MediaType.IMAGE_JPEG_VALUE,
+                                "not an image".getBytes(StandardCharsets.US_ASCII)))
                         .part(jsonPart("metadata", "{\"visible\":true,\"alt\":\"\"}"))
                         .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
@@ -338,42 +380,47 @@ class AssetsIntegrationTest {
         mvc.perform(get("/api/v1/studio/assets/images").param("site", "jublawoma"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("auth.unauthorized"));
-        mvc.perform(get("/api/v1/studio/assets/images").param("site", "jublawoma")
+        mvc.perform(get("/api/v1/studio/assets/images")
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer wrong-token"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("auth.unauthorized"));
 
         var uncletToken = token("unclet-manager", "unclet.manage");
-        mvc.perform(get("/api/v1/studio/assets/images").param("site", "jublawoma")
+        mvc.perform(get("/api/v1/studio/assets/images")
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + uncletToken))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("auth.forbidden"));
 
         var siteToken = token("jublawoma-manager", "jublawoma.manage");
-        mvc.perform(get("/api/v1/studio/assets/images").param("site", "jublawoma")
+        mvc.perform(get("/api/v1/studio/assets/images")
+                        .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + siteToken))
                 .andExpect(status().isOk());
 
         var adminToken = token("admin", "studio.admin");
-        mvc.perform(get("/api/v1/studio/assets/images").param("site", "unclet")
+        mvc.perform(get("/api/v1/studio/assets/images")
+                        .param("site", "unclet")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isOk());
-        mvc.perform(get("/api/v1/studio/assets/images").param("site", " jublawoma ")
+        mvc.perform(get("/api/v1/studio/assets/images")
+                        .param("site", " jublawoma ")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + siteToken))
                 .andExpect(status().isOk());
-        mvc.perform(get("/api/v1/studio/assets/images").param("site", "x".repeat(101))
+        mvc.perform(get("/api/v1/studio/assets/images")
+                        .param("site", "x".repeat(101))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"));
-        mvc.perform(get("/api/v1/studio/assets/images")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+        mvc.perform(get("/api/v1/studio/assets/images").header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"));
-        mvc.perform(get("/api/v1/studio/assets/images")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + siteToken))
+        mvc.perform(get("/api/v1/studio/assets/images").header(HttpHeaders.AUTHORIZATION, "Bearer " + siteToken))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("auth.forbidden"));
-        mvc.perform(get("/api/v1/public/assets/image-meta").param("ids", UUID.randomUUID().toString()))
+        mvc.perform(get("/api/v1/public/assets/image-meta")
+                        .param("ids", UUID.randomUUID().toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
     }
@@ -428,7 +475,8 @@ class AssetsIntegrationTest {
                     VALUES (?, ?, ?, ?)
                     """, accountId, permission, now, now);
         }
-        return sessions.create(new ch.oliumbi.platform.identity.api.SessionCreateRequest(name, PASSWORD)).token();
+        return sessions.create(new ch.oliumbi.platform.identity.api.SessionCreateRequest(name, PASSWORD))
+                .token();
     }
 
     private UUID insertImageRow(String alt, boolean visible) {

@@ -21,7 +21,9 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 @Entity
-@Table(name = "image_variant", schema = "assets",
+@Table(
+        name = "image_variant",
+        schema = "assets",
         uniqueConstraints = @UniqueConstraint(columnNames = {"image_id", "size"}))
 public class ImageVariantEntity {
 
@@ -64,8 +66,7 @@ public class ImageVariantEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected ImageVariantEntity() {
-    }
+    protected ImageVariantEntity() {}
 
     public ImageVariantEntity(ImageEntity image, ImageRendition rendition) {
         this.image = image;

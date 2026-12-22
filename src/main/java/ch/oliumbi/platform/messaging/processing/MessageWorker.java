@@ -20,15 +20,16 @@ public class MessageWorker {
     private final EmailDelivery delivery;
     private final int batchSize;
 
-    public MessageWorker(MessageIntakeService intake, DeliveryStore store, EmailDelivery delivery,
-                         WorkerProperties properties) {
+    public MessageWorker(
+            MessageIntakeService intake, DeliveryStore store, EmailDelivery delivery, WorkerProperties properties) {
         this.intake = intake;
         this.store = store;
         this.delivery = delivery;
         this.batchSize = properties.batchSize();
     }
 
-    @Scheduled(fixedDelayString = "${messaging.worker.accept-poll-delay-ms:1000}",
+    @Scheduled(
+            fixedDelayString = "${messaging.worker.accept-poll-delay-ms:1000}",
             initialDelayString = "${messaging.worker.initial-delay-ms:30000}")
     public void accept() {
         var skipped = new HashSet<UUID>();
@@ -43,7 +44,8 @@ public class MessageWorker {
         }
     }
 
-    @Scheduled(fixedDelayString = "${messaging.worker.deliver-poll-delay-ms:1000}",
+    @Scheduled(
+            fixedDelayString = "${messaging.worker.deliver-poll-delay-ms:1000}",
             initialDelayString = "${messaging.worker.initial-delay-ms:30000}")
     public void deliver() {
         var skipped = new HashSet<UUID>();
@@ -72,8 +74,10 @@ public class MessageWorker {
                         store.complete(claimed.claim(), outcome);
                     } catch (RuntimeException exception) {
                         skipped.add(claimed.claim().messageId());
-                        log.error("Delivery of message {} failed; continuing with the next message",
-                                claimed.claim().messageId(), exception);
+                        log.error(
+                                "Delivery of message {} failed; continuing with the next message",
+                                claimed.claim().messageId(),
+                                exception);
                     }
                 }
             }

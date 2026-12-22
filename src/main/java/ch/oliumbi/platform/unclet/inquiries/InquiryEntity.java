@@ -53,21 +53,21 @@ public class InquiryEntity implements Persistable<UUID> {
     @Transient
     private boolean isNew = true;
 
-    protected InquiryEntity() {
-    }
+    protected InquiryEntity() {}
 
-    public InquiryEntity(UUID id,
-                         String status,
-                         String name,
-                         String email,
-                         String phone,
-                         LocalDate eventOn,
-                         String location,
-                         Integer guestCount,
-                         String note,
-                         UUID submissionId,
-                         OffsetDateTime createdAt,
-                         OffsetDateTime updatedAt) {
+    public InquiryEntity(
+            UUID id,
+            String status,
+            String name,
+            String email,
+            String phone,
+            LocalDate eventOn,
+            String location,
+            Integer guestCount,
+            String note,
+            UUID submissionId,
+            OffsetDateTime createdAt,
+            OffsetDateTime updatedAt) {
         this.id = id;
         this.status = status;
         this.name = name;

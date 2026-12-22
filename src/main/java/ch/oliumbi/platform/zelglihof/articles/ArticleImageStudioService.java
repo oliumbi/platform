@@ -28,20 +28,16 @@ public class ArticleImageStudioService {
     private final ArticleRepository articles;
     private final AssetsService images;
 
-    public ArticleImageStudioService(ArticleImageRepository articleImages,
-                                     ArticleRepository articles,
-                                     AssetsService images) {
+    public ArticleImageStudioService(
+            ArticleImageRepository articleImages, ArticleRepository articles, AssetsService images) {
         this.articleImages = articleImages;
         this.articles = articles;
         this.images = images;
     }
 
     @Transactional(readOnly = true)
-    public PagedModel<ArticleImageResponse> list(String articleId,
-                                                 String page,
-                                                 String size,
-                                                 String search,
-                                                 String sort) {
+    public PagedModel<ArticleImageResponse> list(
+            String articleId, String page, String size, String search, String sort) {
         var parent = StudioSupport.parseUuid(articleId, "articleId");
         var pageRequest = StudioSupport.pageRequest(page, size, sort, SORTS, "createdAt", true, "id.articleId");
         var searchValue = StudioSupport.search(search);
@@ -51,7 +47,8 @@ public class ArticleImageStudioService {
 
     @Transactional(readOnly = true)
     public ArticleImageResponse get(UUID articleId, UUID imageId) {
-        return articleImages.findById(new ArticleImageId(articleId, imageId))
+        return articleImages
+                .findById(new ArticleImageId(articleId, imageId))
                 .map(ArticleImageStudioService::response)
                 .orElseThrow(() -> StudioSupport.notFound("Article image not found"));
     }
@@ -65,28 +62,22 @@ public class ArticleImageStudioService {
         }
         images.requireImage(imageId, SITE);
         var now = StudioSupport.now();
-        var entity = new ArticleImageEntity(
-                new ArticleImageId(articleId, imageId),
-                input.description(),
-                now,
-                now);
+        var entity = new ArticleImageEntity(new ArticleImageId(articleId, imageId), input.description(), now, now);
         return response(save(entity));
     }
 
     @Transactional
-    public ArticleImageResponse update(UUID articleId,
-                                       UUID imageId,
-                                       ArticleImageInput input,
-                                       String expectedUpdatedAt) {
+    public ArticleImageResponse update(
+            UUID articleId, UUID imageId, ArticleImageInput input, String expectedUpdatedAt) {
         var inputArticleId = StudioSupport.parseUuid(input.articleId(), "articleId");
         var inputImageId = StudioSupport.parseUuid(input.imageId(), "imageId");
         if (!articleId.equals(inputArticleId) || !imageId.equals(inputImageId)) {
-            throw StudioSupport.validation(
-                    "Key does not match the identity columns of zelglihof.article_image");
+            throw StudioSupport.validation("Key does not match the identity columns of zelglihof.article_image");
         }
         images.requireImage(imageId, SITE);
         var expected = StudioSupport.parseTimestamp(expectedUpdatedAt, "updatedAt");
-        var entity = articleImages.findLocked(articleId, imageId)
+        var entity = articleImages
+                .findLocked(articleId, imageId)
                 .orElseThrow(() -> StudioSupport.notFound("Article image not found"));
         if (!StudioSupport.sameInstant(entity.getUpdatedAt(), expected)) {
             throw StudioSupport.conflict();
@@ -97,7 +88,8 @@ public class ArticleImageStudioService {
 
     @Transactional
     public void delete(UUID articleId, UUID imageId) {
-        var entity = articleImages.findById(new ArticleImageId(articleId, imageId))
+        var entity = articleImages
+                .findById(new ArticleImageId(articleId, imageId))
                 .orElseThrow(() -> StudioSupport.notFound("Article image not found"));
         articleImages.delete(entity);
     }

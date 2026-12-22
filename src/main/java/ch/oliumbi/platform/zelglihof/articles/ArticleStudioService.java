@@ -72,8 +72,7 @@ public class ArticleStudioService {
     public ArticleResponse update(UUID id, ArticleInput input, String expectedUpdatedAt) {
         var values = validated(input);
         var expected = StudioSupport.parseTimestamp(expectedUpdatedAt, "updatedAt");
-        var entity = articles.findLockedById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Article not found"));
+        var entity = articles.findLockedById(id).orElseThrow(() -> StudioSupport.notFound("Article not found"));
         if (!StudioSupport.sameInstant(entity.getUpdatedAt(), expected)) {
             throw StudioSupport.conflict();
         }
@@ -91,8 +90,7 @@ public class ArticleStudioService {
 
     @Transactional
     public void delete(UUID id) {
-        var entity = articles.findById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Article not found"));
+        var entity = articles.findById(id).orElseThrow(() -> StudioSupport.notFound("Article not found"));
         articles.delete(entity);
     }
 
@@ -113,8 +111,8 @@ public class ArticleStudioService {
         if (imageId != null) {
             images.requireImage(imageId, SITE);
         }
-        return new Validated(input.slug(), input.title(), input.description(), imageId,
-                input.body(), published, publishedOn);
+        return new Validated(
+                input.slug(), input.title(), input.description(), imageId, input.body(), published, publishedOn);
     }
 
     private static Specification<ArticleEntity> searchSpec(String search) {
@@ -147,6 +145,5 @@ public class ArticleStudioService {
             UUID imageId,
             String body,
             boolean published,
-            LocalDate publishedOn) {
-    }
+            LocalDate publishedOn) {}
 }

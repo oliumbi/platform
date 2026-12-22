@@ -28,8 +28,7 @@ public class DocumentSlotEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected DocumentSlotEntity() {
-    }
+    protected DocumentSlotEntity() {}
 
     public DocumentSlotEntity(String key, UUID documentId) {
         this.key = key;

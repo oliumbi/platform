@@ -20,7 +20,8 @@ public class PublicReadRepository {
     }
 
     public List<ProductRow> products(int page, int size) {
-        return jdbc.query("""
+        return jdbc.query(
+                """
                 SELECT id, name, description, body, image_id, visible, reservable,
                        starts_at, ends_at, created_at, updated_at,
                        (starts_at IS NULL OR starts_at <= now())
@@ -29,7 +30,8 @@ public class PublicReadRepository {
                 WHERE visible = true AND archived_at IS NULL
                 ORDER BY created_at DESC, id ASC
                 LIMIT ? OFFSET ?
-                """, (resultSet, row) -> new ProductRow(
+                """,
+                (resultSet, row) -> new ProductRow(
                         resultSet.getObject("id", UUID.class),
                         resultSet.getString("name"),
                         resultSet.getString("description"),
@@ -42,11 +44,13 @@ public class PublicReadRepository {
                         ZelglihofTimes.instant(resultSet, "created_at"),
                         ZelglihofTimes.instant(resultSet, "updated_at"),
                         resultSet.getBoolean("window_open")),
-                size + 1, page * size);
+                size + 1,
+                page * size);
     }
 
     public ProductRow product(UUID id) {
-        var rows = jdbc.query("""
+        var rows = jdbc.query(
+                """
                 SELECT id, name, description, body, image_id, visible, reservable,
                        starts_at, ends_at, created_at, updated_at,
                        (starts_at IS NULL OR starts_at <= now())
@@ -54,7 +58,8 @@ public class PublicReadRepository {
                 FROM zelglihof.product
                 WHERE id = ? AND visible = true AND archived_at IS NULL
                 LIMIT 1
-                """, (resultSet, row) -> new ProductRow(
+                """,
+                (resultSet, row) -> new ProductRow(
                         resultSet.getObject("id", UUID.class),
                         resultSet.getString("name"),
                         resultSet.getString("description"),
@@ -83,30 +88,37 @@ public class PublicReadRepository {
                 ORDER BY created_at ASC, id ASC
                 """.formatted(placeholders);
         var byProduct = new LinkedHashMap<UUID, List<VariantRow>>();
-        jdbc.query(sql, resultSet -> {
-            var variant = new VariantRow(
-                    resultSet.getObject("id", UUID.class),
-                    resultSet.getObject("product_id", UUID.class),
-                    resultSet.getString("name"),
-                    resultSet.getString("description"),
-                    resultSet.getObject("image_id", UUID.class),
-                    resultSet.getString("price"),
-                    resultSet.getObject("quantity", Integer.class),
-                    ZelglihofTimes.instant(resultSet, "created_at"),
-                    ZelglihofTimes.instant(resultSet, "updated_at"));
-            byProduct.computeIfAbsent(variant.productId(), key -> new ArrayList<>()).add(variant);
-        }, productIds.toArray());
+        jdbc.query(
+                sql,
+                resultSet -> {
+                    var variant = new VariantRow(
+                            resultSet.getObject("id", UUID.class),
+                            resultSet.getObject("product_id", UUID.class),
+                            resultSet.getString("name"),
+                            resultSet.getString("description"),
+                            resultSet.getObject("image_id", UUID.class),
+                            resultSet.getString("price"),
+                            resultSet.getObject("quantity", Integer.class),
+                            ZelglihofTimes.instant(resultSet, "created_at"),
+                            ZelglihofTimes.instant(resultSet, "updated_at"));
+                    byProduct
+                            .computeIfAbsent(variant.productId(), key -> new ArrayList<>())
+                            .add(variant);
+                },
+                productIds.toArray());
         return byProduct;
     }
 
     public List<PromotionRow> promotions(int page, int size) {
-        return jdbc.query("""
+        return jdbc.query(
+                """
                 SELECT id, title, description, link, image_id, starts_at, ends_at
                 FROM zelglihof.promotion
                 WHERE starts_at <= now() AND ends_at >= now()
                 ORDER BY created_at DESC, id ASC
                 LIMIT ? OFFSET ?
-                """, (resultSet, row) -> new PromotionRow(
+                """,
+                (resultSet, row) -> new PromotionRow(
                         resultSet.getObject("id", UUID.class),
                         resultSet.getString("title"),
                         resultSet.getString("description"),
@@ -114,7 +126,8 @@ public class PublicReadRepository {
                         resultSet.getObject("image_id", UUID.class),
                         ZelglihofTimes.instant(resultSet, "starts_at"),
                         ZelglihofTimes.instant(resultSet, "ends_at")),
-                size + 1, page * size);
+                size + 1,
+                page * size);
     }
 
     public List<ArticleRow> articles(int page, int size) {
@@ -124,8 +137,7 @@ public class PublicReadRepository {
                 WHERE published = true AND published_on <= current_date
                 ORDER BY created_at DESC, id ASC
                 LIMIT ? OFFSET ?
-                """, (resultSet, row) -> articleRow(resultSet),
-                size + 1, page * size);
+                """, (resultSet, row) -> articleRow(resultSet), size + 1, page * size);
     }
 
     public ArticleRow article(String slug) {
@@ -139,14 +151,15 @@ public class PublicReadRepository {
     }
 
     public List<ArticleImageRow> articleImages(UUID articleId) {
-        return jdbc.query("""
+        return jdbc.query(
+                """
                 SELECT image_id, description
                 FROM zelglihof.article_image
                 WHERE article_id = ?
                 ORDER BY created_at ASC, image_id ASC
-                """, (resultSet, row) -> new ArticleImageRow(
-                        resultSet.getObject("image_id", UUID.class),
-                        resultSet.getString("description")),
+                """,
+                (resultSet, row) -> new ArticleImageRow(
+                        resultSet.getObject("image_id", UUID.class), resultSet.getString("description")),
                 articleId);
     }
 
@@ -173,8 +186,7 @@ public class PublicReadRepository {
             Instant endsAt,
             Instant createdAt,
             Instant updatedAt,
-            boolean windowOpen) {
-    }
+            boolean windowOpen) {}
 
     public record VariantRow(
             UUID id,
@@ -185,29 +197,13 @@ public class PublicReadRepository {
             String price,
             Integer quantity,
             Instant createdAt,
-            Instant updatedAt) {
-    }
+            Instant updatedAt) {}
 
     public record PromotionRow(
-            UUID id,
-            String title,
-            String description,
-            String link,
-            UUID imageId,
-            Instant startsAt,
-            Instant endsAt) {
-    }
+            UUID id, String title, String description, String link, UUID imageId, Instant startsAt, Instant endsAt) {}
 
     public record ArticleRow(
-            UUID id,
-            String slug,
-            String title,
-            String description,
-            UUID imageId,
-            String body,
-            LocalDate publishedOn) {
-    }
+            UUID id, String slug, String title, String description, UUID imageId, String body, LocalDate publishedOn) {}
 
-    public record ArticleImageRow(UUID imageId, String description) {
-    }
+    public record ArticleImageRow(UUID imageId, String description) {}
 }

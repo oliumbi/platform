@@ -1,5 +1,9 @@
 package ch.oliumbi.platform.unclet.showcases;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -14,9 +18,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
@@ -45,7 +46,14 @@ class ShowcasesIntegrationTest {
     void showcasesListOnlyPublishedVisibleAndExposeExcerptAndImage() throws Exception {
         var now = OffsetDateTime.now();
         var imageId = insertImage("Showcase alt", true);
-        insertShowcase("published-showcase", "Published", LocalDate.now().minusDays(1), true, imageId, "**Bold** body text", now);
+        insertShowcase(
+                "published-showcase",
+                "Published",
+                LocalDate.now().minusDays(1),
+                true,
+                imageId,
+                "**Bold** body text",
+                now);
         insertShowcase("draft-showcase", "Draft", LocalDate.now().minusDays(1), false, null, "draft", now);
         insertShowcase("future-showcase", "Future", LocalDate.now().plusDays(1), true, null, "future", now);
 
@@ -106,16 +114,18 @@ class ShowcasesIntegrationTest {
     }
 
     private UUID insertImage(String alt, boolean publicVisible) {
-        return ch.oliumbi.platform.unclet.service.UncletIntegrationSupport.insertImage(jdbc, "unclet", publicVisible, alt);
+        return ch.oliumbi.platform.unclet.service.UncletIntegrationSupport.insertImage(
+                jdbc, "unclet", publicVisible, alt);
     }
 
-    private UUID insertShowcase(String slug,
-                                String title,
-                                LocalDate publishedOn,
-                                boolean published,
-                                UUID imageId,
-                                String body,
-                                OffsetDateTime now) {
+    private UUID insertShowcase(
+            String slug,
+            String title,
+            LocalDate publishedOn,
+            boolean published,
+            UUID imageId,
+            String body,
+            OffsetDateTime now) {
         var id = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO unclet.showcase (id, slug, title, location, guest_count, image_id, published, published_on, body, created_at, updated_at)

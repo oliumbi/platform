@@ -7,5 +7,4 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @Configuration
 @EnableScheduling
 @EnableConfigurationProperties(RetentionProperties.class)
-public class MaintenanceConfiguration {
-}
+public class MaintenanceConfiguration {}

@@ -14,9 +14,7 @@ import org.springframework.data.repository.query.Param;
 public interface PromotionRepository extends JpaRepository<PromotionEntity, UUID> {
 
     Page<PromotionEntity> findByStartsAtLessThanEqualAndEndsAtGreaterThanEqual(
-            OffsetDateTime startsAt,
-            OffsetDateTime endsAt,
-            Pageable pageable);
+            OffsetDateTime startsAt, OffsetDateTime endsAt, Pageable pageable);
 
     @Query("""
             SELECT p FROM PromotionEntity p

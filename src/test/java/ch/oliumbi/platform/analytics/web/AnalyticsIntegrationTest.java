@@ -1,5 +1,10 @@
 package ch.oliumbi.platform.analytics.web;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,10 +19,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
@@ -97,14 +98,18 @@ class AnalyticsIntegrationTest {
         // Create a real session token through the public API is not possible with 'x' hash;
         // use the session repository hash by creating a token via a fresh BCrypt hash.
         var passwordEncoder = new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(12);
-        jdbc.update("UPDATE identity.account SET password_hash = ? WHERE id = ?", passwordEncoder.encode("Password123"), id);
+        jdbc.update(
+                "UPDATE identity.account SET password_hash = ? WHERE id = ?",
+                passwordEncoder.encode("Password123"),
+                id);
         var result = mvc.perform(post("/api/v1/auth/sessions")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"analytics-test\",\"password\":\"Password123\"}"))
                 .andExpect(status().isOk())
                 .andReturn();
         var body = result.getResponse().getContentAsString();
-        var matcher = java.util.regex.Pattern.compile("\"token\"\\s*:\\s*\"([^\"]+)\"").matcher(body);
+        var matcher = java.util.regex.Pattern.compile("\"token\"\\s*:\\s*\"([^\"]+)\"")
+                .matcher(body);
         if (!matcher.find()) {
             throw new IllegalStateException("No token in response: " + body);
         }

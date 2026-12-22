@@ -1,5 +1,13 @@
 package ch.oliumbi.platform.identity.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.jayway.jsonpath.JsonPath;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -18,13 +26,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
@@ -67,7 +68,8 @@ class AccountAdministrationIntegrationTest {
         var created = mvc.perform(post("/api/v1/studio/accounts")
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"  New User  \",\"email\":\" New.User@Example.COM \",\"password\":\"" + PASSWORD + "\"}"))
+                        .content("{\"name\":\"  New User  \",\"email\":\" New.User@Example.COM \",\"password\":\""
+                                + PASSWORD + "\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("new user"))
                 .andExpect(jsonPath("$.email").value("new.user@example.com"))
@@ -87,8 +89,7 @@ class AccountAdministrationIntegrationTest {
                 .andExpect(jsonPath("$.page.totalElements").value(2))
                 .andExpect(jsonPath("$.page.totalPages").value(2));
 
-        mvc.perform(get("/api/v1/studio/accounts/" + accountId)
-                        .header("Authorization", "Bearer " + adminToken))
+        mvc.perform(get("/api/v1/studio/accounts/" + accountId).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.account.id").value(accountId.toString()))
                 .andExpect(jsonPath("$.account.name").value("new user"))
@@ -103,7 +104,8 @@ class AccountAdministrationIntegrationTest {
         mvc.perform(put("/api/v1/studio/accounts/" + accountId)
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"  Updated User \",\"email\":\" UPDATED@EXAMPLE.COM \",\"enabled\":false}"))
+                        .content(
+                                "{\"name\":\"  Updated User \",\"email\":\" UPDATED@EXAMPLE.COM \",\"enabled\":false}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("updated user"))
                 .andExpect(jsonPath("$.email").value("updated@example.com"))
@@ -132,12 +134,10 @@ class AccountAdministrationIntegrationTest {
                         .content("{\"permission\":\"studio.editor\"}"))
                 .andExpect(status().isNoContent());
 
-        mvc.perform(delete("/api/v1/studio/accounts/" + accountId)
-                        .header("Authorization", "Bearer " + adminToken))
+        mvc.perform(delete("/api/v1/studio/accounts/" + accountId).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isNoContent());
 
-        mvc.perform(get("/api/v1/studio/accounts/" + accountId)
-                        .header("Authorization", "Bearer " + adminToken))
+        mvc.perform(get("/api/v1/studio/accounts/" + accountId).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("identity.not_found"));
 
@@ -146,10 +146,12 @@ class AccountAdministrationIntegrationTest {
                 .andExpect(jsonPath("$.error.code").value("auth.unauthorized"));
 
         assertThat(jdbc.queryForObject(
-                "SELECT COUNT(*) FROM identity.account_permission WHERE account_id = ?", Integer.class, accountId))
+                        "SELECT COUNT(*) FROM identity.account_permission WHERE account_id = ?",
+                        Integer.class,
+                        accountId))
                 .isZero();
         assertThat(jdbc.queryForObject(
-                "SELECT COUNT(*) FROM identity.account_session WHERE account_id = ?", Integer.class, accountId))
+                        "SELECT COUNT(*) FROM identity.account_session WHERE account_id = ?", Integer.class, accountId))
                 .isZero();
     }
 
@@ -172,8 +174,7 @@ class AccountAdministrationIntegrationTest {
                         .content("{\"permission\":\"studio.admin\"}"))
                 .andExpect(status().isNoContent());
 
-        mvc.perform(get("/api/v1/studio/accounts/" + targetId)
-                        .header("Authorization", "Bearer " + adminToken))
+        mvc.perform(get("/api/v1/studio/accounts/" + targetId).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.permissions.length()").value(1))
                 .andExpect(jsonPath("$.permissions[0].permission").value("studio.admin"));
@@ -194,8 +195,7 @@ class AccountAdministrationIntegrationTest {
                         .content("{\"permission\":\"studio.admin\"}"))
                 .andExpect(status().isNoContent());
 
-        mvc.perform(get("/api/v1/studio/accounts/" + targetId)
-                        .header("Authorization", "Bearer " + adminToken))
+        mvc.perform(get("/api/v1/studio/accounts/" + targetId).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.permissions").isEmpty());
         mvc.perform(get("/api/v1/auth/session").header("Authorization", "Bearer " + targetToken))
@@ -266,14 +266,16 @@ class AccountAdministrationIntegrationTest {
         insertAccount("alice", "alice@example.com", true, PASSWORD);
         var token = login("alice", PASSWORD);
 
-        for (var weak : new String[]{"short", "alllowercase1", "ALLUPPERCASE1", "NoDigitsHere", "Aa1" + "x".repeat(70)}) {
+        for (var weak :
+                new String[] {"short", "alllowercase1", "ALLUPPERCASE1", "NoDigitsHere", "Aa1" + "x".repeat(70)}) {
             mvc.perform(put("/api/v1/account/password")
                             .header("Authorization", "Bearer " + token)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"password\":\"" + weak + "\"}"))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error.code").value("validation.failed"))
-                    .andExpect(jsonPath("$.error.fields[?(@.path == 'password')]").isNotEmpty());
+                    .andExpect(
+                            jsonPath("$.error.fields[?(@.path == 'password')]").isNotEmpty());
         }
         mvc.perform(put("/api/v1/account/password")
                         .header("Authorization", "Bearer " + token)
@@ -308,7 +310,9 @@ class AccountAdministrationIntegrationTest {
         var aliceId = UUID.fromString(JsonPath.read(
                 mvc.perform(get("/api/v1/auth/session").header("Authorization", "Bearer " + newToken))
                         .andExpect(status().isOk())
-                        .andReturn().getResponse().getContentAsString(),
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString(),
                 "$.id"));
 
         mvc.perform(put("/api/v1/studio/accounts/" + aliceId + "/password")
@@ -341,7 +345,8 @@ class AccountAdministrationIntegrationTest {
         mvc.perform(post("/api/v1/studio/accounts")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"created\",\"email\":\"created@example.com\",\"password\":\"" + PASSWORD + "\"}"))
+                        .content("{\"name\":\"created\",\"email\":\"created@example.com\",\"password\":\"" + PASSWORD
+                                + "\"}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("auth.forbidden"));
         mvc.perform(put("/api/v1/studio/accounts/" + targetId)
@@ -404,13 +409,15 @@ class AccountAdministrationIntegrationTest {
         mvc.perform(post("/api/v1/studio/accounts")
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"admin\",\"email\":\"other@example.com\",\"password\":\"" + PASSWORD + "\"}"))
+                        .content("{\"name\":\"admin\",\"email\":\"other@example.com\",\"password\":\"" + PASSWORD
+                                + "\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("identity.conflict"));
         mvc.perform(post("/api/v1/studio/accounts")
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"other\",\"email\":\"admin@example.com\",\"password\":\"" + PASSWORD + "\"}"))
+                        .content("{\"name\":\"other\",\"email\":\"admin@example.com\",\"password\":\"" + PASSWORD
+                                + "\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("identity.conflict"));
 
@@ -462,7 +469,8 @@ class AccountAdministrationIntegrationTest {
         var result = mvc.perform(post("/api/v1/studio/accounts")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"" + name + "\",\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}"))
+                        .content("{\"name\":\"" + name + "\",\"email\":\"" + email + "\",\"password\":\"" + PASSWORD
+                                + "\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
         return UUID.fromString(JsonPath.read(result.getResponse().getContentAsString(), "$.id"));

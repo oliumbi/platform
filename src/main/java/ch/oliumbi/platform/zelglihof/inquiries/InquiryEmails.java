@@ -18,18 +18,22 @@ public class InquiryEmails {
         this.templates = templates;
     }
 
-    public EmailMessage notification(InquiryRequest input,
-                                     String reference,
-                                     String recipientEmail,
-                                     String senderEmail) {
+    public EmailMessage notification(
+            InquiryRequest input, String reference, String recipientEmail, String senderEmail) {
         var subjectLabel = subjectLabel(input.subject());
         var values = Map.<String, Object>of(
-                "name", input.name(),
-                "email", input.email() == null ? "\u2014" : input.email(),
-                "phone", input.phone(),
-                "subject", subjectLabel,
-                "message", input.message(),
-                "reference", reference);
+                "name",
+                input.name(),
+                "email",
+                input.email() == null ? "\u2014" : input.email(),
+                "phone",
+                input.phone(),
+                "subject",
+                subjectLabel,
+                "message",
+                input.message(),
+                "reference",
+                reference);
         var text = templates.render(NOTIFICATION_TEMPLATE, values);
         return new EmailMessage(
                 SITE,
@@ -53,8 +57,7 @@ public class InquiryEmails {
     }
 
     private static String html(String text) {
-        var escaped = text
-                .replace("&", "&amp;")
+        var escaped = text.replace("&", "&amp;")
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")
                 .replace("\"", "&quot;")

@@ -9,8 +9,8 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface ProductVariantRepository extends JpaRepository<ProductVariantEntity, UUID>,
-        JpaSpecificationExecutor<ProductVariantEntity> {
+public interface ProductVariantRepository
+        extends JpaRepository<ProductVariantEntity, UUID>, JpaSpecificationExecutor<ProductVariantEntity> {
 
     // Row lock serializes concurrent fills; archived products/variants are
     // excluded so they behave like an unknown variant at the public boundary.
@@ -23,8 +23,8 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariantEn
               AND v.archivedAt IS NULL
               AND p.archivedAt IS NULL
             """)
-    Optional<ProductVariantEntity> lockForReservation(@Param("productId") UUID productId,
-                                                      @Param("variantId") UUID variantId);
+    Optional<ProductVariantEntity> lockForReservation(
+            @Param("productId") UUID productId, @Param("variantId") UUID variantId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT v FROM ProductVariantEntity v WHERE v.id = :id")

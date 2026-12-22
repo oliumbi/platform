@@ -11,7 +11,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface NotificationRepository extends JpaRepository<NotificationEntity, UUID> {
 
-    List<NotificationEntity> findTop100ByAccountIdAndSiteInOrderByCreatedAtDescIdDesc(UUID accountId, Collection<String> sites);
+    List<NotificationEntity> findTop100ByAccountIdAndSiteInOrderByCreatedAtDescIdDesc(
+            UUID accountId, Collection<String> sites);
 
     long countByAccountIdAndSiteInAndReadAtIsNull(UUID accountId, Collection<String> sites);
 
@@ -24,8 +25,11 @@ public interface NotificationRepository extends JpaRepository<NotificationEntity
             and n.site in :sites
             and n.readAt is null
             """)
-    int markRead(@Param("id") UUID id, @Param("accountId") UUID accountId,
-                 @Param("sites") Collection<String> sites, @Param("now") OffsetDateTime now);
+    int markRead(
+            @Param("id") UUID id,
+            @Param("accountId") UUID accountId,
+            @Param("sites") Collection<String> sites,
+            @Param("now") OffsetDateTime now);
 
     @Modifying
     @Query("""
@@ -35,6 +39,8 @@ public interface NotificationRepository extends JpaRepository<NotificationEntity
             and n.site in :sites
             and n.readAt is null
             """)
-    int markAllRead(@Param("accountId") UUID accountId,
-                    @Param("sites") Collection<String> sites, @Param("now") OffsetDateTime now);
+    int markAllRead(
+            @Param("accountId") UUID accountId,
+            @Param("sites") Collection<String> sites,
+            @Param("now") OffsetDateTime now);
 }

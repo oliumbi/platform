@@ -9,12 +9,11 @@ import jakarta.validation.constraints.Size;
 
 public final class ProductReservationStudioModels {
 
-    private ProductReservationStudioModels() {
-    }
+    private ProductReservationStudioModels() {}
 
     public record ReservationStatusInput(
-            @NotBlank
-            @Pattern(regexp = "^(new|in-progress|completed|cancelled)$") String status) {
+            @NotBlank @Pattern(regexp = "^(new|in-progress|completed|cancelled)$")
+            String status) {
 
         public ReservationStatusInput {
             status = StudioSupport.trim(status);
@@ -61,6 +60,5 @@ public final class ProductReservationStudioModels {
             boolean stockRestored,
             String submissionId,
             String createdAt,
-            String updatedAt) {
-    }
+            String updatedAt) {}
 }

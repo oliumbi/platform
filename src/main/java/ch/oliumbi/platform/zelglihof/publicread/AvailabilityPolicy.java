@@ -9,12 +9,9 @@ import java.util.Arrays;
  */
 final class AvailabilityPolicy {
 
-    private AvailabilityPolicy() {
-    }
+    private AvailabilityPolicy() {}
 
-    static ProductAvailability productAvailability(boolean reservable,
-                                                   boolean windowOpen,
-                                                   Integer... stock) {
+    static ProductAvailability productAvailability(boolean reservable, boolean windowOpen, Integer... stock) {
         if (!reservable) {
             return new ProductAvailability("farm-shop", "zelglihof_availability_farm_shop");
         }

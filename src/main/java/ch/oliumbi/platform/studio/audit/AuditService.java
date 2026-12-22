@@ -39,7 +39,8 @@ public class AuditService implements AuditRecorder {
     }
 
     @Override
-    public void record(ActorResponse actor, String site, String action, String entity, String entityId, String summary) {
+    public void record(
+            ActorResponse actor, String site, String action, String entity, String entityId, String summary) {
         try {
             var scope = normalizeSite(site);
             transactions.executeWithoutResult(status -> events.save(new AuditEventEntity(

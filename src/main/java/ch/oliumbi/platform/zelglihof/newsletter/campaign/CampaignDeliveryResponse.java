@@ -8,5 +8,4 @@ public record CampaignDeliveryResponse(
         long failed,
         long pending,
         List<FailedMessageResponse> failedMessages,
-        boolean canViewMessages) {
-}
+        boolean canViewMessages) {}

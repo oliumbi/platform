@@ -24,8 +24,7 @@ public class EventsService {
     @Transactional(readOnly = true)
     public EventsResponse page(int page) {
         var result = events.findByEndsOnGreaterThanEqual(
-                LocalDate.now(),
-                PageRequest.of(page, PAGE_SIZE, Sort.by("startsOn", "id")));
+                LocalDate.now(), PageRequest.of(page, PAGE_SIZE, Sort.by("startsOn", "id")));
         var images = assets.publicImages(result.getContent().stream()
                 .map(EventEntity::getImageId)
                 .filter(java.util.Objects::nonNull)
@@ -38,9 +37,8 @@ public class EventsService {
 
     @Transactional(readOnly = true)
     public EventSummary next() {
-        var result = events.findByEndsOnGreaterThanEqual(
-                LocalDate.now(),
-                PageRequest.of(0, 1, Sort.by("startsOn", "id")));
+        var result =
+                events.findByEndsOnGreaterThanEqual(LocalDate.now(), PageRequest.of(0, 1, Sort.by("startsOn", "id")));
         if (result.isEmpty()) {
             return null;
         }

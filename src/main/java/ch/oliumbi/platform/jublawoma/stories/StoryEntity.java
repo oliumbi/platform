@@ -50,20 +50,20 @@ public class StoryEntity implements Persistable<UUID> {
     @Transient
     private boolean newEntity;
 
-    protected StoryEntity() {
-    }
+    protected StoryEntity() {}
 
-    public StoryEntity(UUID id,
-                       String slug,
-                       String title,
-                       String description,
-                       String author,
-                       UUID imageId,
-                       String body,
-                       boolean published,
-                       LocalDate publishedOn,
-                       OffsetDateTime createdAt,
-                       OffsetDateTime updatedAt) {
+    public StoryEntity(
+            UUID id,
+            String slug,
+            String title,
+            String description,
+            String author,
+            UUID imageId,
+            String body,
+            boolean published,
+            LocalDate publishedOn,
+            OffsetDateTime createdAt,
+            OffsetDateTime updatedAt) {
         this.id = id;
         this.slug = slug;
         this.title = title;
@@ -83,15 +83,16 @@ public class StoryEntity implements Persistable<UUID> {
         return newEntity;
     }
 
-    public void update(String slug,
-                       String title,
-                       String description,
-                       String author,
-                       UUID imageId,
-                       String body,
-                       boolean published,
-                       LocalDate publishedOn,
-                       OffsetDateTime updatedAt) {
+    public void update(
+            String slug,
+            String title,
+            String description,
+            String author,
+            UUID imageId,
+            String body,
+            boolean published,
+            LocalDate publishedOn,
+            OffsetDateTime updatedAt) {
         this.slug = slug;
         this.title = title;
         this.description = description;

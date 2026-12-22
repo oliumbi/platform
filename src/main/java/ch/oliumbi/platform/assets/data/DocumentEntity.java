@@ -39,8 +39,7 @@ public class DocumentEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected DocumentEntity() {
-    }
+    protected DocumentEntity() {}
 
     public DocumentEntity(UUID id, String site, boolean visible, String slug, long byteCount, String checksum) {
         this.id = id;

@@ -1,5 +1,9 @@
 package ch.oliumbi.platform.jublawoma.events;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import ch.oliumbi.platform.assets.api.AssetsService;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -15,9 +19,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
@@ -65,13 +66,19 @@ class EventsIntegrationTest {
     void publishesTheCodeFirstOpenApiDocument() throws Exception {
         mvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/events']").exists())
+                .andExpect(
+                        jsonPath("$.paths['/api/v1/public/jublawoma/events']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/home']").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/members']").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/stories']").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/stories/{slug}']").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/donations']").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/donation-commitments']").exists());
+                .andExpect(
+                        jsonPath("$.paths['/api/v1/public/jublawoma/members']").exists())
+                .andExpect(
+                        jsonPath("$.paths['/api/v1/public/jublawoma/stories']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/stories/{slug}']")
+                        .exists())
+                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/donations']")
+                        .exists())
+                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/donation-commitments']")
+                        .exists());
     }
 
     @Test
@@ -193,7 +200,8 @@ class EventsIntegrationTest {
     void listsRunningAndUpcomingEventsOrderedByStartDate() throws Exception {
         var now = OffsetDateTime.now();
         insertEvent("Later event", LocalDate.now().plusDays(10), LocalDate.now().plusDays(11), now, null);
-        insertEvent("Running event", LocalDate.now().minusDays(1), LocalDate.now().plusDays(1), now, null);
+        insertEvent(
+                "Running event", LocalDate.now().minusDays(1), LocalDate.now().plusDays(1), now, null);
         insertEvent("Past event", LocalDate.now().minusDays(10), LocalDate.now().minusDays(9), now, null);
 
         mvc.perform(get("/api/v1/public/jublawoma/events"))
@@ -221,11 +229,22 @@ class EventsIntegrationTest {
                 """, UUID.randomUUID(), name, "Club", imageId, startsOn, endsOn, now, now);
     }
 
-    private void insertPromotion(String title, OffsetDateTime startsAt, OffsetDateTime endsAt, OffsetDateTime now, UUID imageId) {
-        jdbc.update("""
+    private void insertPromotion(
+            String title, OffsetDateTime startsAt, OffsetDateTime endsAt, OffsetDateTime now, UUID imageId) {
+        jdbc.update(
+                """
                 INSERT INTO jublawoma.promotion (id, title, description, link, image_id, starts_at, ends_at, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, UUID.randomUUID(), title, "Description", "https://example.test", imageId, startsAt, endsAt, now, now);
+                """,
+                UUID.randomUUID(),
+                title,
+                "Description",
+                "https://example.test",
+                imageId,
+                startsAt,
+                endsAt,
+                now,
+                now);
     }
 
     private void insertMember(String name, boolean leadership, UUID imageId) {

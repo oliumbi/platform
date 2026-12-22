@@ -15,13 +15,14 @@ public final class DocumentProcessor {
     public static final String CONTENT_TYPE = "application/pdf";
     private static final byte[] SIGNATURE = "%PDF-".getBytes(StandardCharsets.US_ASCII);
 
-    private DocumentProcessor() {
-    }
+    private DocumentProcessor() {}
 
     public static StoredFile process(Path upload) throws IOException {
         try (var input = Files.newInputStream(upload)) {
             if (!Arrays.equals(input.readNBytes(SIGNATURE.length), SIGNATURE)) {
-                throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "asset.unsupported_media_type",
+                throw new ApiException(
+                        HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                        "asset.unsupported_media_type",
                         "Only PDF documents are supported");
             }
         }

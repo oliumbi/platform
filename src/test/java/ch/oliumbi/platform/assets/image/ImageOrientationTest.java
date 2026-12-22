@@ -1,14 +1,5 @@
 package ch.oliumbi.platform.assets.image;
 
-import ch.oliumbi.platform.shared.web.ApiException;
-import java.awt.Color;
-import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import org.springframework.http.HttpStatus;
 import static ch.oliumbi.platform.assets.image.ImageFixtures.displayPosition;
 import static ch.oliumbi.platform.assets.image.ImageFixtures.exifSegment;
 import static ch.oliumbi.platform.assets.image.ImageFixtures.jpeg;
@@ -18,6 +9,16 @@ import static ch.oliumbi.platform.assets.image.ImageFixtures.withChunksAfterIhdr
 import static ch.oliumbi.platform.assets.image.ImageFixtures.withSegmentsAfterSoi;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import ch.oliumbi.platform.shared.web.ApiException;
+import java.awt.Color;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.http.HttpStatus;
 
 class ImageOrientationTest {
 
@@ -45,13 +46,17 @@ class ImageOrientationTest {
     void readMapsEveryExifOrientationValueForJpegAndPng() throws IOException {
         for (int orientation = 1; orientation <= 8; orientation++) {
             var expected = ImageOrientation.values()[orientation - 1];
-            var jpeg = write("orientation-" + orientation + ".jpg",
-                    withSegmentsAfterSoi(jpeg(), exifSegment(orientation)));
-            var png = write("orientation-" + orientation + ".png",
-                    withChunksAfterIhdr(png(), pngExifChunk(orientation)));
+            var jpeg = write(
+                    "orientation-" + orientation + ".jpg", withSegmentsAfterSoi(jpeg(), exifSegment(orientation)));
+            var png =
+                    write("orientation-" + orientation + ".png", withChunksAfterIhdr(png(), pngExifChunk(orientation)));
 
-            assertThat(ImageOrientation.read(jpeg)).as("jpeg orientation %d", orientation).isEqualTo(expected);
-            assertThat(ImageOrientation.read(png)).as("png orientation %d", orientation).isEqualTo(expected);
+            assertThat(ImageOrientation.read(jpeg))
+                    .as("jpeg orientation %d", orientation)
+                    .isEqualTo(expected);
+            assertThat(ImageOrientation.read(png))
+                    .as("png orientation %d", orientation)
+                    .isEqualTo(expected);
         }
     }
 
@@ -66,8 +71,9 @@ class ImageOrientationTest {
         var invalid = write("invalid.jpg", withSegmentsAfterSoi(jpeg(), exifSegment(9)));
 
         assertThatThrownBy(() -> ImageOrientation.read(invalid))
-                .isInstanceOfSatisfying(ApiException.class, exception ->
-                        assertThat(exception.status()).isEqualTo(HttpStatus.UNSUPPORTED_MEDIA_TYPE));
+                .isInstanceOfSatisfying(
+                        ApiException.class,
+                        exception -> assertThat(exception.status()).isEqualTo(HttpStatus.UNSUPPORTED_MEDIA_TYPE));
     }
 
     @Test
@@ -78,9 +84,11 @@ class ImageOrientationTest {
             var displayed = ImageOrientation.values()[orientation - 1].apply(source);
             var swaps = ImageFixtures.swapsAxes(orientation);
 
-            assertThat(displayed.getWidth()).as("orientation %d width", orientation)
+            assertThat(displayed.getWidth())
+                    .as("orientation %d width", orientation)
                     .isEqualTo(swaps ? HEIGHT : WIDTH);
-            assertThat(displayed.getHeight()).as("orientation %d height", orientation)
+            assertThat(displayed.getHeight())
+                    .as("orientation %d height", orientation)
                     .isEqualTo(swaps ? WIDTH : HEIGHT);
             for (int y = 0; y < HEIGHT; y++) {
                 for (int x = 0; x < WIDTH; x++) {

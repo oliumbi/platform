@@ -33,9 +33,8 @@ public class ProductStudioController {
     private final IdentityAuthorization authorization;
     private final AuditRecorder audits;
 
-    public ProductStudioController(ProductStudioService products,
-                                   IdentityAuthorization authorization,
-                                   AuditRecorder audits) {
+    public ProductStudioController(
+            ProductStudioService products, IdentityAuthorization authorization, AuditRecorder audits) {
         this.products = products;
         this.authorization = authorization;
         this.audits = audits;

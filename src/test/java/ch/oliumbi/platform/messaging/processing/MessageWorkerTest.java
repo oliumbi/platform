@@ -1,5 +1,14 @@
 package ch.oliumbi.platform.messaging.processing;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import ch.oliumbi.platform.messaging.config.WorkerProperties;
 import ch.oliumbi.platform.messaging.delivery.EmailDelivery;
 import ch.oliumbi.platform.messaging.domain.DeliveryClaim;
@@ -12,27 +21,28 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.scheduling.annotation.Scheduled;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 class MessageWorkerTest {
 
     private static final DeliveryClaim CLAIM = new DeliveryClaim(
-            UUID.fromString("11111111-2222-3333-4444-555555555555"), 1,
-            "zelglihof", "email",
-            "hof@zelglihof.ch", "visitor@example.com", null,
-            "Neue Hofanfrage", "details", null);
+            UUID.fromString("11111111-2222-3333-4444-555555555555"),
+            1,
+            "zelglihof",
+            "email",
+            "hof@zelglihof.ch",
+            "visitor@example.com",
+            null,
+            "Neue Hofanfrage",
+            "details",
+            null);
 
     private final MessageIntakeService intake = mock(MessageIntakeService.class);
     private final DeliveryStore store = mock(DeliveryStore.class);
     private final EmailDelivery delivery = mock(EmailDelivery.class);
-    private final MessageWorker worker = new MessageWorker(intake, store, delivery,
+    private final MessageWorker worker = new MessageWorker(
+            intake,
+            store,
+            delivery,
             new WorkerProperties(3, 1000, 1000, 30000, Duration.ofMinutes(5), List.of(Duration.ofMinutes(2))));
 
     @Test

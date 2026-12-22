@@ -1,13 +1,14 @@
 package ch.oliumbi.platform.unclet.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import ch.oliumbi.platform.shared.web.ApiException;
 import ch.oliumbi.platform.unclet.inquiries.InquirySubmissionRequest;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class UncletSubmissionServiceTest {
 
@@ -38,8 +39,15 @@ class UncletSubmissionServiceTest {
         assertThat(UncletSubmissionService.isHoneypot("spam")).isTrue();
 
         var request = new InquirySubmissionRequest(
-                UUID.randomUUID(), "  Alice  ", " alice@example.test ", " +41 79 ", "2026-12-31",
-                "  Hall  ", 12, "  note  ", null);
+                UUID.randomUUID(),
+                "  Alice  ",
+                " alice@example.test ",
+                " +41 79 ",
+                "2026-12-31",
+                "  Hall  ",
+                12,
+                "  note  ",
+                null);
         Map<String, Object> values = UncletSubmissionService.inquiryValues(request, "ABC123");
         assertThat(values)
                 .containsEntry("name", "Alice")

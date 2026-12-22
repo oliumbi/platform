@@ -36,15 +36,17 @@ public class ReservationService {
     private final String inboxEmail;
     private final String senderEmail;
 
-    public ReservationService(ProductRepository products,
-                              ProductVariantRepository variants,
-                              ProductReservationRepository reservations,
-                              JdbcTemplate jdbc,
-                              NotificationsService notifications,
-                              QueueService queue,
-                              ReservationEmails emails,
-                              @Value("${ZELGLIHOF_REQUESTS_EMAIL:hof@zelglihof-maegenwil.ch}") String inboxEmail,
-                              @Value("${MESSAGING_SENDER_EMAIL:${ZELGLIHOF_REQUESTS_EMAIL:hof@zelglihof-maegenwil.ch}}") String senderEmail) {
+    public ReservationService(
+            ProductRepository products,
+            ProductVariantRepository variants,
+            ProductReservationRepository reservations,
+            JdbcTemplate jdbc,
+            NotificationsService notifications,
+            QueueService queue,
+            ReservationEmails emails,
+            @Value("${ZELGLIHOF_REQUESTS_EMAIL:hof@zelglihof-maegenwil.ch}") String inboxEmail,
+            @Value("${MESSAGING_SENDER_EMAIL:${ZELGLIHOF_REQUESTS_EMAIL:hof@zelglihof-maegenwil.ch}}")
+                    String senderEmail) {
         this.products = products;
         this.variants = variants;
         this.reservations = reservations;
@@ -80,9 +82,8 @@ public class ReservationService {
         var variant = locked.get();
         var product = variant.getProduct();
         var stock = variant.getQuantity();
-        var available = product.isVisible()
-                && product.isReservable()
-                && products.isReservationWindowOpen(product.getId());
+        var available =
+                product.isVisible() && product.isReservable() && products.isReservationWindowOpen(product.getId());
         if (!available || (stock != null && stock < input.quantity())) {
             return ReservationResponse.unavailable();
         }
@@ -107,7 +108,8 @@ public class ReservationService {
                         NOTIFICATION_ENTITY,
                         reservationId,
                         "Neue Reservation: " + product.getName(),
-                        input.name() + " \u00b7 " + input.quantity() + " x " + variant.getName() + "\n" + input.phone()),
+                        input.name() + " \u00b7 " + input.quantity() + " x " + variant.getName() + "\n"
+                                + input.phone()),
                 recipient -> emails.notification(input, variant, reference, recipient.email(), senderEmail));
 
         if (input.email() != null && !input.email().isBlank()) {
@@ -116,13 +118,12 @@ public class ReservationService {
         return reserved;
     }
 
-    private boolean insertReservation(UUID reservationId,
-                                      ReservationRequest input,
-                                      ProductVariantEntity variant,
-                                      OffsetDateTime now) {
+    private boolean insertReservation(
+            UUID reservationId, ReservationRequest input, ProductVariantEntity variant, OffsetDateTime now) {
         var email = input.email() == null || input.email().isBlank() ? null : input.email();
         var note = input.note() == null || input.note().isBlank() ? null : input.note();
-        return jdbc.update("""
+        return jdbc.update(
+                        """
                 INSERT INTO zelglihof.product_reservation (
                     id, product_id, product_variant_id, product_name, variant_name,
                     variant_description, variant_quantity, variant_price, name, phone,
@@ -131,22 +132,23 @@ public class ReservationService {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?)
                 ON CONFLICT (submission_id) DO NOTHING
                 """,
-                reservationId,
-                input.productId(),
-                input.variantId(),
-                variant.getProduct().getName(),
-                variant.getName(),
-                variant.getDescription(),
-                variant.getQuantity(),
-                variant.getPrice(),
-                input.name(),
-                input.phone(),
-                email,
-                input.quantity(),
-                note,
-                input.submissionId(),
-                now,
-                now) > 0;
+                        reservationId,
+                        input.productId(),
+                        input.variantId(),
+                        variant.getProduct().getName(),
+                        variant.getName(),
+                        variant.getDescription(),
+                        variant.getQuantity(),
+                        variant.getPrice(),
+                        input.name(),
+                        input.phone(),
+                        email,
+                        input.quantity(),
+                        note,
+                        input.submissionId(),
+                        now,
+                        now)
+                > 0;
     }
 
     public static String referenceFor(UUID submissionId) {

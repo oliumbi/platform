@@ -27,11 +27,12 @@ public class SessionService {
     private final TokenService tokens;
     private final PasswordService passwords;
 
-    public SessionService(AccountRepository accounts,
-                          AccountPermissionRepository permissions,
-                          AccountSessionRepository sessions,
-                          TokenService tokens,
-                          PasswordService passwords) {
+    public SessionService(
+            AccountRepository accounts,
+            AccountPermissionRepository permissions,
+            AccountSessionRepository sessions,
+            TokenService tokens,
+            PasswordService passwords) {
         this.accounts = accounts;
         this.permissions = permissions;
         this.sessions = sessions;

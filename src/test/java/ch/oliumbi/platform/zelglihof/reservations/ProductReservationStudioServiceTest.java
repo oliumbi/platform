@@ -1,5 +1,13 @@
 package ch.oliumbi.platform.zelglihof.reservations;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import ch.oliumbi.platform.shared.web.ApiException;
 import ch.oliumbi.platform.zelglihof.products.ProductEntity;
 import ch.oliumbi.platform.zelglihof.products.ProductVariantEntity;
@@ -13,13 +21,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 class ProductReservationStudioServiceTest {
 
@@ -40,25 +41,38 @@ class ProductReservationStudioServiceTest {
     void updateStatusGuardsCancellationMissingStaleAndCancelledRows() {
         var id = UUID.randomUUID();
         var now = OffsetDateTime.parse("2026-12-01T10:00:00Z");
-        assertApi(() -> service.updateStatus(id, new ReservationStatusInput("cancelled"), now.toString()),
-                HttpStatus.FORBIDDEN, "auth.forbidden");
+        assertApi(
+                () -> service.updateStatus(id, new ReservationStatusInput("cancelled"), now.toString()),
+                HttpStatus.FORBIDDEN,
+                "auth.forbidden");
         verify(reservations, never()).findLockedById(any());
 
         when(reservations.findLockedById(id)).thenReturn(Optional.empty());
-        assertApi(() -> service.updateStatus(id, new ReservationStatusInput("completed"), now.toString()),
-                HttpStatus.NOT_FOUND, "resource.not_found");
+        assertApi(
+                () -> service.updateStatus(id, new ReservationStatusInput("completed"), now.toString()),
+                HttpStatus.NOT_FOUND,
+                "resource.not_found");
 
         var cancelled = reservation(id, now, "cancelled", 5, null);
         when(reservations.findLockedById(id)).thenReturn(Optional.of(cancelled));
-        assertApi(() -> service.updateStatus(id, new ReservationStatusInput("completed"), now.toString()),
-                HttpStatus.FORBIDDEN, "auth.forbidden");
+        assertApi(
+                () -> service.updateStatus(id, new ReservationStatusInput("completed"), now.toString()),
+                HttpStatus.FORBIDDEN,
+                "auth.forbidden");
 
         var active = reservation(id, now, "new", 5, null);
         when(reservations.findLockedById(id)).thenReturn(Optional.of(active));
-        assertApi(() -> service.updateStatus(id, new ReservationStatusInput("completed"), now.plusSeconds(1).toString()),
-                HttpStatus.CONFLICT, "resource.conflict");
-        assertApi(() -> service.updateStatus(id, new ReservationStatusInput("completed"), "bad"),
-                HttpStatus.BAD_REQUEST, "validation.failed");
+        assertApi(
+                () -> service.updateStatus(
+                        id,
+                        new ReservationStatusInput("completed"),
+                        now.plusSeconds(1).toString()),
+                HttpStatus.CONFLICT,
+                "resource.conflict");
+        assertApi(
+                () -> service.updateStatus(id, new ReservationStatusInput("completed"), "bad"),
+                HttpStatus.BAD_REQUEST,
+                "validation.failed");
 
         var updated = service.updateStatus(id, new ReservationStatusInput("completed"), now.toString());
         assertThat(updated.status()).isEqualTo("completed");
@@ -83,8 +97,10 @@ class ProductReservationStudioServiceTest {
         assertThat(variant.getQuantity()).isEqualTo(5);
         assertThat(OffsetDateTime.parse(cancelled.updatedAt())).isAfter(now);
 
-        assertApi(() -> service.cancel(id, new ReservationCancelRequest(cancelled.updatedAt(), "Again"), "manager"),
-                HttpStatus.FORBIDDEN, "auth.forbidden");
+        assertApi(
+                () -> service.cancel(id, new ReservationCancelRequest(cancelled.updatedAt(), "Again"), "manager"),
+                HttpStatus.FORBIDDEN,
+                "auth.forbidden");
         assertThat(variant.getQuantity()).isEqualTo(5);
     }
 
@@ -107,20 +123,73 @@ class ProductReservationStudioServiceTest {
         var id = UUID.randomUUID();
         var now = OffsetDateTime.parse("2026-12-01T10:00:00Z");
         when(reservations.findLockedById(id)).thenReturn(Optional.empty());
-        assertApi(() -> service.cancel(id, new ReservationCancelRequest(now.toString(), null), "manager"),
-                HttpStatus.NOT_FOUND, "resource.not_found");
+        assertApi(
+                () -> service.cancel(id, new ReservationCancelRequest(now.toString(), null), "manager"),
+                HttpStatus.NOT_FOUND,
+                "resource.not_found");
 
         var reservation = reservation(id, now, "new", 1, null);
         when(reservations.findLockedById(id)).thenReturn(Optional.of(reservation));
-        assertApi(() -> service.cancel(id, new ReservationCancelRequest(now.plusSeconds(1).toString(), null), "manager"),
-                HttpStatus.CONFLICT, "resource.conflict");
-        assertApi(() -> service.cancel(id, new ReservationCancelRequest("bad", null), "manager"),
-                HttpStatus.BAD_REQUEST, "validation.failed");
+        assertApi(
+                () -> service.cancel(
+                        id, new ReservationCancelRequest(now.plusSeconds(1).toString(), null), "manager"),
+                HttpStatus.CONFLICT,
+                "resource.conflict");
+        assertApi(
+                () -> service.cancel(id, new ReservationCancelRequest("bad", null), "manager"),
+                HttpStatus.BAD_REQUEST,
+                "validation.failed");
 
         var completed = reservation(id, now, "completed", 1, null);
         when(reservations.findLockedById(id)).thenReturn(Optional.of(completed));
-        assertApi(() -> service.cancel(id, new ReservationCancelRequest(now.toString(), null), "manager"),
-                HttpStatus.FORBIDDEN, "auth.forbidden");
+        assertApi(
+                () -> service.cancel(id, new ReservationCancelRequest(now.toString(), null), "manager"),
+                HttpStatus.FORBIDDEN,
+                "auth.forbidden");
+    }
+
+    @Test
+    void getMapsStoredSnapshotAndCancellationFields() {
+        var id = UUID.randomUUID();
+        var productId = UUID.randomUUID();
+        var variantId = UUID.randomUUID();
+        var submissionId = UUID.randomUUID();
+        var now = OffsetDateTime.parse("2026-12-01T10:00:00Z");
+        var entity = reservation(id, now, "cancelled", 4, variantId);
+        ReflectionTestUtils.setField(entity, "productId", productId);
+        ReflectionTestUtils.setField(entity, "variantDescription", "Mit Saisongem\u00fcse");
+        ReflectionTestUtils.setField(entity, "email", "anna@example.test");
+        ReflectionTestUtils.setField(entity, "note", "Abholung am Samstag");
+        ReflectionTestUtils.setField(entity, "cancelledAt", now);
+        ReflectionTestUtils.setField(entity, "cancelledBy", "manager");
+        ReflectionTestUtils.setField(entity, "cancellationReason", "Nicht abgeholt");
+        ReflectionTestUtils.setField(entity, "stockRestored", true);
+        ReflectionTestUtils.setField(entity, "submissionId", submissionId);
+        when(reservations.findById(id)).thenReturn(Optional.of(entity));
+
+        var response = service.get(id);
+
+        assertThat(response.id()).isEqualTo(id.toString());
+        assertThat(response.productId()).isEqualTo(productId.toString());
+        assertThat(response.productVariantId()).isEqualTo(variantId.toString());
+        assertThat(response.productName()).isEqualTo("Hofkiste");
+        assertThat(response.variantName()).isEqualTo("Klein");
+        assertThat(response.variantDescription()).isEqualTo("Mit Saisongem\u00fcse");
+        assertThat(response.variantQuantity()).isEqualTo(5);
+        assertThat(response.variantPrice()).isEqualTo("CHF 20.00");
+        assertThat(response.name()).isEqualTo("Anna");
+        assertThat(response.phone()).isEqualTo("079");
+        assertThat(response.email()).isEqualTo("anna@example.test");
+        assertThat(response.quantity()).isEqualTo(4);
+        assertThat(response.note()).isEqualTo("Abholung am Samstag");
+        assertThat(response.status()).isEqualTo("cancelled");
+        assertThat(response.cancelledAt()).isEqualTo(now.toString());
+        assertThat(response.cancelledBy()).isEqualTo("manager");
+        assertThat(response.cancellationReason()).isEqualTo("Nicht abgeholt");
+        assertThat(response.stockRestored()).isTrue();
+        assertThat(response.submissionId()).isEqualTo(submissionId.toString());
+        assertThat(response.createdAt()).isEqualTo(now.toString());
+        assertThat(response.updatedAt()).isEqualTo(now.toString());
     }
 
     @Test
@@ -131,11 +200,8 @@ class ProductReservationStudioServiceTest {
         assertApi(() -> service.get(id), HttpStatus.NOT_FOUND, "resource.not_found");
     }
 
-    private static ProductReservationEntity reservation(UUID id,
-                                                       OffsetDateTime updatedAt,
-                                                       String status,
-                                                       int quantity,
-                                                       UUID variantId) {
+    private static ProductReservationEntity reservation(
+            UUID id, OffsetDateTime updatedAt, String status, int quantity, UUID variantId) {
         var entity = new ProductReservationEntity();
         ReflectionTestUtils.setField(entity, "id", id);
         ReflectionTestUtils.setField(entity, "productVariantId", variantId);
@@ -153,19 +219,27 @@ class ProductReservationStudioServiceTest {
     }
 
     private static ProductVariantEntity variant(UUID id, int quantity) {
-        var product = new ProductEntity(UUID.randomUUID(), "Hofkiste", "D", "B", null, true, true,
-                null, null, OffsetDateTime.now(), OffsetDateTime.now());
-        return new ProductVariantEntity(id, product, "Klein", null, null, "CHF 20.00", quantity,
-                OffsetDateTime.now(), OffsetDateTime.now());
+        var product = new ProductEntity(
+                UUID.randomUUID(),
+                "Hofkiste",
+                "D",
+                "B",
+                null,
+                true,
+                true,
+                null,
+                null,
+                OffsetDateTime.now(),
+                OffsetDateTime.now());
+        return new ProductVariantEntity(
+                id, product, "Klein", null, null, "CHF 20.00", quantity, OffsetDateTime.now(), OffsetDateTime.now());
     }
 
     private static void assertApi(Runnable action, HttpStatus status, String code) {
-        assertThatThrownBy(action::run)
-                .isInstanceOf(ApiException.class)
-                .satisfies(exception -> {
-                    var api = (ApiException) exception;
-                    assertThat(api.status()).isEqualTo(status);
-                    assertThat(api.code()).isEqualTo(code);
-                });
+        assertThatThrownBy(action::run).isInstanceOf(ApiException.class).satisfies(exception -> {
+            var api = (ApiException) exception;
+            assertThat(api.status()).isEqualTo(status);
+            assertThat(api.code()).isEqualTo(code);
+        });
     }
 }

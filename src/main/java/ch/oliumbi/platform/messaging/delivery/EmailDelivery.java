@@ -96,23 +96,21 @@ public class EmailDelivery {
             // Authentication problems are operational (rotated credentials, transient outage),
             // not content defects, so the retry budget bounds them instead of failing on sight.
             case MailAuthenticationException ignored ->
-                    new DeliveryResult.RetryableFailure(new FailureDetail(
-                            "SMTP_AUTHENTICATION_FAILED", "The SMTP server rejected the configured credentials."));
+                new DeliveryResult.RetryableFailure(new FailureDetail(
+                        "SMTP_AUTHENTICATION_FAILED", "The SMTP server rejected the configured credentials."));
             // JavaMailSenderImpl only throws an empty failed-message map when transport.close()
             // fails after SMTP accepted the message; retrying would duplicate the email.
-            case MailSendException sendException when sendException.getFailedMessages().isEmpty() ->
-                    new DeliveryResult.Sent();
-            case MailParseException ignored ->
-                    rejected("INVALID_MESSAGE", "The email could not be parsed.");
-            case MailPreparationException ignored ->
-                    rejected("INVALID_MESSAGE", "The email could not be prepared.");
-            case IllegalArgumentException ignored ->
-                    rejected("INVALID_MESSAGE", "The email contains invalid values.");
+            case MailSendException sendException
+            when sendException.getFailedMessages().isEmpty() -> new DeliveryResult.Sent();
+            case MailParseException ignored -> rejected("INVALID_MESSAGE", "The email could not be parsed.");
+            case MailPreparationException ignored -> rejected("INVALID_MESSAGE", "The email could not be prepared.");
+            case IllegalArgumentException ignored -> rejected("INVALID_MESSAGE", "The email contains invalid values.");
             case MailException ignored ->
-                    new DeliveryResult.RetryableFailure(new FailureDetail(
-                            "SMTP_DELIVERY_FAILED", "The SMTP server did not confirm delivery."));
-            default -> new DeliveryResult.RetryableFailure(new FailureDetail(
-                    "DELIVERY_FAILED", "Delivery failed unexpectedly."));
+                new DeliveryResult.RetryableFailure(
+                        new FailureDetail("SMTP_DELIVERY_FAILED", "The SMTP server did not confirm delivery."));
+            default ->
+                new DeliveryResult.RetryableFailure(
+                        new FailureDetail("DELIVERY_FAILED", "Delivery failed unexpectedly."));
         };
     }
 

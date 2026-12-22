@@ -8,8 +8,7 @@ import jakarta.validation.constraints.Size;
 
 public final class ArticleImageStudioModels {
 
-    private ArticleImageStudioModels() {
-    }
+    private ArticleImageStudioModels() {}
 
     public record ArticleImageInput(
             @NotBlank @Size(max = 64) String articleId,
@@ -33,10 +32,5 @@ public final class ArticleImageStudioModels {
     }
 
     public record ArticleImageResponse(
-            String articleId,
-            String imageId,
-            String description,
-            String createdAt,
-            String updatedAt) {
-    }
+            String articleId, String imageId, String description, String createdAt, String updatedAt) {}
 }

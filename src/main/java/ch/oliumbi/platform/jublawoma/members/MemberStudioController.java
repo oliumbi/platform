@@ -32,9 +32,8 @@ public class MemberStudioController {
     private final MemberStudioService members;
     private final AuditRecorder audits;
 
-    public MemberStudioController(IdentityAuthorization authorization,
-                                  MemberStudioService members,
-                                  AuditRecorder audits) {
+    public MemberStudioController(
+            IdentityAuthorization authorization, MemberStudioService members, AuditRecorder audits) {
         this.authorization = authorization;
         this.members = members;
         this.audits = audits;

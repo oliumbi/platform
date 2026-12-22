@@ -46,8 +46,7 @@ public class AccountSessionEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected AccountSessionEntity() {
-    }
+    protected AccountSessionEntity() {}
 
     public AccountSessionEntity(AccountEntity account, String tokenHash, Instant expiresAt, Instant lastSeenAt) {
         this.account = account;

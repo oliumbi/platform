@@ -33,10 +33,11 @@ public class CampaignStudioController {
     private final IdentityAuthorization authorization;
     private final AuditRecorder audits;
 
-    public CampaignStudioController(CampaignService campaigns,
-                                    AccountService accounts,
-                                    IdentityAuthorization authorization,
-                                    AuditRecorder audits) {
+    public CampaignStudioController(
+            CampaignService campaigns,
+            AccountService accounts,
+            IdentityAuthorization authorization,
+            AuditRecorder audits) {
         this.campaigns = campaigns;
         this.accounts = accounts;
         this.authorization = authorization;
@@ -102,8 +103,7 @@ public class CampaignStudioController {
         var actor = this.authorization.requireManager(authorization, SITE);
         var result = campaigns.send(id, request.updatedAt());
         if ("queued".equals(result.outcome())) {
-            audits.record(actor, SITE, "campaign.send", "campaign", id.toString(),
-                    result.count() + " recipients");
+            audits.record(actor, SITE, "campaign.send", "campaign", id.toString(), result.count() + " recipients");
         }
         return result;
     }

@@ -1,9 +1,16 @@
 package ch.oliumbi.platform.zelglihof.promotions;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import ch.oliumbi.platform.identity.api.SessionCreateRequest;
 import ch.oliumbi.platform.identity.api.SessionService;
 import com.jayway.jsonpath.JsonPath;
-
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -22,21 +29,15 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {
-        "ZELGLIHOF_REQUESTS_EMAIL=inbox@zelglihof.test",
-        "ZELGLIHOF_NEWSLETTER_EMAIL=newsletter@zelglihof.test",
-        "MESSAGING_SENDER_EMAIL=sender@zelglihof.test",
-        "ZELGLIHOF_PUBLIC_URL=https://zelglihof.test",
-        "messaging.worker.initial-delay-ms=3600000"
-})
+@SpringBootTest(
+        properties = {
+            "ZELGLIHOF_REQUESTS_EMAIL=inbox@zelglihof.test",
+            "ZELGLIHOF_NEWSLETTER_EMAIL=newsletter@zelglihof.test",
+            "MESSAGING_SENDER_EMAIL=sender@zelglihof.test",
+            "ZELGLIHOF_PUBLIC_URL=https://zelglihof.test",
+            "messaging.worker.initial-delay-ms=3600000"
+        })
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
 class StudioPromotionIntegrationTest {
     private static final String PASSWORD = "Password123";
@@ -71,6 +72,7 @@ class StudioPromotionIntegrationTest {
     void cleanAfter() {
         cleanTables();
     }
+
     private void cleanTables() {
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
         jdbc.update("DELETE FROM studio.notification");
@@ -102,8 +104,13 @@ class StudioPromotionIntegrationTest {
         var created = mvc.perform(post("/api/v1/studio/zelglihof/promotions")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(promotionBody("  Active promotion  ", "Description", "https://example.test",
-                                imageId, startsAt, endsAt)))
+                        .content(promotionBody(
+                                "  Active promotion  ",
+                                "Description",
+                                "https://example.test",
+                                imageId,
+                                startsAt,
+                                endsAt)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.title").value("Active promotion"))
                 .andExpect(jsonPath("$.imageId").value(imageId.toString()))
@@ -121,8 +128,13 @@ class StudioPromotionIntegrationTest {
         mvc.perform(post("/api/v1/studio/zelglihof/promotions")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(promotionBody("Later promotion", "Description", "/relative", null,
-                                now.plusDays(2).toString(), now.plusDays(3).toString())))
+                        .content(promotionBody(
+                                "Later promotion",
+                                "Description",
+                                "/relative",
+                                null,
+                                now.plusDays(2).toString(),
+                                now.plusDays(3).toString())))
                 .andExpect(status().isCreated());
 
         mvc.perform(get("/api/v1/studio/zelglihof/promotions")
@@ -176,7 +188,8 @@ class StudioPromotionIntegrationTest {
         mvc.perform(post("/api/v1/studio/zelglihof/promotions")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(promotionBody("Bad link", "Description", "javascript:alert(1)", null, startsAt, endsAt)))
+                        .content(promotionBody(
+                                "Bad link", "Description", "javascript:alert(1)", null, startsAt, endsAt)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"));
         mvc.perform(post("/api/v1/studio/zelglihof/promotions")
@@ -188,7 +201,8 @@ class StudioPromotionIntegrationTest {
         mvc.perform(post("/api/v1/studio/zelglihof/promotions")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(promotionBody("Wrong image", "Description", "/ok", wrongSiteImageId, startsAt, endsAt)))
+                        .content(
+                                promotionBody("Wrong image", "Description", "/ok", wrongSiteImageId, startsAt, endsAt)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("resource.not_found"));
 
@@ -203,7 +217,13 @@ class StudioPromotionIntegrationTest {
         mvc.perform(put("/api/v1/studio/zelglihof/promotions/" + id)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(promotionUpdateBody("Stale", "Description", "/ok", null, startsAt, endsAt,
+                        .content(promotionUpdateBody(
+                                "Stale",
+                                "Description",
+                                "/ok",
+                                null,
+                                startsAt,
+                                endsAt,
                                 now.minusDays(1).toString())))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("resource.conflict"));
@@ -211,7 +231,8 @@ class StudioPromotionIntegrationTest {
         var updated = mvc.perform(put("/api/v1/studio/zelglihof/promotions/" + id)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(promotionUpdateBody("Updated promotion", "Description", "/ok", null, startsAt, endsAt, updatedAt)))
+                        .content(promotionUpdateBody(
+                                "Updated promotion", "Description", "/ok", null, startsAt, endsAt, updatedAt)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Updated promotion"))
                 .andReturn();
@@ -241,7 +262,7 @@ class StudioPromotionIntegrationTest {
     void requiresSessionAndZelglihofPermission() throws Exception {
         var outsider = token("outsider", "jublawoma.manage");
         var manager = token("manager", "zelglihof.manage");
-        var endpoints = new String[]{"/api/v1/studio/zelglihof/promotions"};
+        var endpoints = new String[] {"/api/v1/studio/zelglihof/promotions"};
         for (var endpoint : endpoints) {
             mvc.perform(get(endpoint))
                     .andExpect(status().isUnauthorized())
@@ -283,13 +304,8 @@ class StudioPromotionIntegrationTest {
         return id;
     }
 
-
-    private static String promotionBody(String title,
-                                        String description,
-                                        String link,
-                                        UUID imageId,
-                                        String startsAt,
-                                        String endsAt) {
+    private static String promotionBody(
+            String title, String description, String link, UUID imageId, String startsAt, String endsAt) {
         return """
                 {
                   "title": %s,
@@ -302,17 +318,17 @@ class StudioPromotionIntegrationTest {
                 """.formatted(jsonString(title), description, link, jsonString(imageId), startsAt, endsAt);
     }
 
-    private static String promotionUpdateBody(String title,
-                                              String description,
-                                              String link,
-                                              UUID imageId,
-                                              String startsAt,
-                                              String endsAt,
-                                              String updatedAt) {
-        return "{\"values\":" + promotionBody(title, description, link, imageId, startsAt, endsAt)
-                + ",\"updatedAt\":" + jsonString(updatedAt) + "}";
+    private static String promotionUpdateBody(
+            String title,
+            String description,
+            String link,
+            UUID imageId,
+            String startsAt,
+            String endsAt,
+            String updatedAt) {
+        return "{\"values\":" + promotionBody(title, description, link, imageId, startsAt, endsAt) + ",\"updatedAt\":"
+                + jsonString(updatedAt) + "}";
     }
-
 
     private static String jsonString(Object value) {
         if (value == null) {

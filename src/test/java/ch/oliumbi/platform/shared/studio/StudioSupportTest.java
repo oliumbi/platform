@@ -1,5 +1,8 @@
 package ch.oliumbi.platform.shared.studio;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import ch.oliumbi.platform.shared.web.ApiException;
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -11,8 +14,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class StudioSupportTest {
 
@@ -26,42 +27,72 @@ class StudioSupportTest {
         assertThat(spec.size()).isEqualTo(30);
         assertThat(spec.search()).isEqualTo("brot");
         assertThat(spec.orderBy()).isEqualTo("name ASC, id ASC");
-        assertThat(StudioSupport.page("2", "5", null, "name,desc", SORTS, "createdAt", true, null).orderBy())
+        assertThat(StudioSupport.page("2", "5", null, "name,desc", SORTS, "createdAt", true, null)
+                        .orderBy())
                 .isEqualTo("name DESC");
-        assertThat(StudioSupport.page("0", "10", "", "createdAt", SORTS, "createdAt", false, "id ASC").orderBy())
+        assertThat(StudioSupport.page("0", "10", "", "createdAt", SORTS, "createdAt", false, "id ASC")
+                        .orderBy())
                 .isEqualTo("createdAt ASC, id ASC");
+        assertThat(StudioSupport.page("0", "30", "x".repeat(240), null, SORTS, "createdAt", true, null)
+                        .search())
+                .hasSize(240);
+        assertThat(StudioSupport.page("0", "30", null, "name,", SORTS, "createdAt", true, null)
+                        .orderBy())
+                .isEqualTo("name DESC");
         assertThat(StudioSupport.pageRequest("1", "20", "name,desc", SORTS, "createdAt", true, "id"))
                 .satisfies(request -> {
                     assertThat(request.getPageNumber()).isEqualTo(1);
                     assertThat(request.getPageSize()).isEqualTo(20);
                     assertThat(request.getSort()).isEqualTo(Sort.by(Sort.Order.desc("name"), Sort.Order.asc("id")));
                 });
-        assertThat(StudioSupport.pageRequest(null, null, null, SORTS, "createdAt", true, null).getSort())
+        assertThat(StudioSupport.pageRequest(null, null, null, SORTS, "createdAt", true, null)
+                        .getSort())
                 .isEqualTo(Sort.by(Sort.Order.desc("createdAt")));
+        assertThat(StudioSupport.pageRequest("0", "100", null, SORTS, "createdAt", true, null)
+                        .getPageSize())
+                .isEqualTo(100);
+        assertThat(StudioSupport.pageRequest("0", "30", "name,", SORTS, "createdAt", true, null)
+                        .getSort())
+                .isEqualTo(Sort.by(Sort.Order.desc("name")));
     }
 
     @Test
     void pageAndSearchValidationRejectInvalidInput() {
-        assertValidation(() -> StudioSupport.page("-1", "30", null, null, SORTS, "createdAt", true, null),
+        assertValidation(
+                () -> StudioSupport.page("-1", "30", null, null, SORTS, "createdAt", true, null),
                 "page must not be negative");
-        assertValidation(() -> StudioSupport.page("x", "30", null, null, SORTS, "createdAt", true, null),
-                "Invalid page");
-        assertValidation(() -> StudioSupport.page("0", "0", null, null, SORTS, "createdAt", true, null),
+        assertValidation(
+                () -> StudioSupport.page("x", "30", null, null, SORTS, "createdAt", true, null), "Invalid page");
+        assertValidation(
+                () -> StudioSupport.page("0", "0", null, null, SORTS, "createdAt", true, null),
                 "size must be between 1 and 100");
-        assertValidation(() -> StudioSupport.page("0", "101", null, null, SORTS, "createdAt", true, null),
+        assertValidation(
+                () -> StudioSupport.page("0", "101", null, null, SORTS, "createdAt", true, null),
                 "size must be between 1 and 100");
-        assertValidation(() -> StudioSupport.page("0", "30", "x".repeat(241), null, SORTS, "createdAt", true, null),
+        assertValidation(
+                () -> StudioSupport.page("0", "30", "x".repeat(241), null, SORTS, "createdAt", true, null),
                 "search is too long");
-        assertValidation(() -> StudioSupport.page("0", "30", null, "name,sideways", SORTS, "createdAt", true, null),
+        assertValidation(
+                () -> StudioSupport.page("0", "30", null, "name,sideways", SORTS, "createdAt", true, null),
                 "Invalid sort direction");
-        assertValidation(() -> StudioSupport.page("0", "30", null, "name,asc,extra", SORTS, "createdAt", true, null),
+        assertValidation(
+                () -> StudioSupport.page("0", "30", null, "name,asc,extra", SORTS, "createdAt", true, null),
                 "Invalid sort");
-        assertValidation(() -> StudioSupport.page("0", "30", null, "unknown", SORTS, "createdAt", true, null),
+        assertValidation(
+                () -> StudioSupport.page("0", "30", null, "unknown", SORTS, "createdAt", true, null),
                 "Unsupported sort field");
-        assertValidation(() -> StudioSupport.pageRequest("0", "30", "unknown", SORTS, "createdAt", true, null),
+        assertValidation(
+                () -> StudioSupport.pageRequest("0", "30", "unknown", SORTS, "createdAt", true, null),
                 "Unsupported sort field");
+        assertValidation(
+                () -> StudioSupport.pageRequest("0", "0", null, SORTS, "createdAt", true, null),
+                "size must be between 1 and 100");
+        assertValidation(
+                () -> StudioSupport.pageRequest("0", "101", null, SORTS, "createdAt", true, null),
+                "size must be between 1 and 100");
         assertThat(StudioSupport.search("  brot  ")).isEqualTo("brot");
         assertThat(StudioSupport.search(null)).isEmpty();
+        assertThat(StudioSupport.search("x".repeat(240))).hasSize(240);
         assertValidation(() -> StudioSupport.search("x".repeat(241)), "search is too long");
     }
 
@@ -80,9 +111,11 @@ class StudioSupportTest {
     @Test
     void parsersHandleRequiredOptionalAndInvalidValues() {
         var timestamp = OffsetDateTime.of(2026, 1, 2, 3, 4, 5, 0, ZoneOffset.UTC);
-        assertThat(StudioSupport.parseTimestamp(" 2026-01-02T03:04:05Z ", "startsAt")).isEqualTo(timestamp);
+        assertThat(StudioSupport.parseTimestamp(" 2026-01-02T03:04:05Z ", "startsAt"))
+                .isEqualTo(timestamp);
         assertThat(StudioSupport.parseOptionalTimestamp(null, "startsAt")).isNull();
-        assertThat(StudioSupport.parseOptionalTimestamp("2026-01-02T03:04:05Z", "startsAt")).isEqualTo(timestamp);
+        assertThat(StudioSupport.parseOptionalTimestamp("2026-01-02T03:04:05Z", "startsAt"))
+                .isEqualTo(timestamp);
         assertThat(StudioSupport.parseDate(" 2026-01-02 ", "day")).isEqualTo(LocalDate.of(2026, 1, 2));
         assertThat(StudioSupport.parseOptionalDate(null, "day")).isNull();
         assertThat(StudioSupport.parseOptionalDate("2026-01-02", "day")).isEqualTo(LocalDate.of(2026, 1, 2));
@@ -119,16 +152,20 @@ class StudioSupportTest {
         assertValidation(() -> StudioSupport.requireTimestampRange(end, start), "Start must precede end");
         assertValidation(() -> StudioSupport.requireTimestampRange(start, start), "Start must precede end");
         assertValidation(() -> StudioSupport.requireOptionalTimestampRange(end, start), "Start must precede end");
-        assertValidation(() -> StudioSupport.requireDateRange(LocalDate.of(2026, 1, 2), LocalDate.of(2026, 1, 1)),
+        assertValidation(
+                () -> StudioSupport.requireDateRange(LocalDate.of(2026, 1, 2), LocalDate.of(2026, 1, 1)),
                 "End must not be before start");
         assertValidation(() -> StudioSupport.requirePublication(true, null), "A publication date is required");
-        assertValidation(() -> StudioSupport.requireValidLink("javascript:alert(1)"),
+        assertValidation(
+                () -> StudioSupport.requireValidLink("javascript:alert(1)"),
                 "Use a relative path, HTTP(S) URL, or email link");
         assertThat(StudioSupport.validLink(null)).isFalse();
         assertThat(StudioSupport.validLink("   ")).isFalse();
         assertThat(StudioSupport.validLink("//evil.example")).isFalse();
         assertThat(StudioSupport.validLink("a\nb")).isFalse();
         assertThat(StudioSupport.validLink("a\\b")).isFalse();
+        assertThat(StudioSupport.validLink("/a b")).isFalse();
+        assertThat(StudioSupport.validLink("/a\\b")).isFalse();
         assertThat(StudioSupport.validLink("http://[bad")).isFalse();
     }
 
@@ -136,7 +173,8 @@ class StudioSupportTest {
     void formattingTimestampAndIdentityHelpersAreStable() {
         var instant = OffsetDateTime.of(2026, 2, 3, 4, 5, 6, 0, ZoneOffset.UTC);
         var uuid = UUID.fromString("11111111-1111-4111-8111-111111111111");
-        assertThat(StudioSupport.sameInstant(instant, instant.withOffsetSameInstant(ZoneOffset.ofHours(2)))).isTrue();
+        assertThat(StudioSupport.sameInstant(instant, instant.withOffsetSameInstant(ZoneOffset.ofHours(2))))
+                .isTrue();
         assertThat(StudioSupport.sameInstant(instant, null)).isFalse();
         assertThat(StudioSupport.sameInstant(null, instant)).isFalse();
         assertThat(StudioSupport.trim("  x ")).isEqualTo("x");
@@ -184,12 +222,10 @@ class StudioSupportTest {
     }
 
     private static void assertValidation(Runnable run, String message) {
-        assertThatThrownBy(run::run)
-                .isInstanceOf(ApiException.class)
-                .satisfies(error -> {
-                    var api = (ApiException) error;
-                    assertThat(api.code()).isEqualTo("validation.failed");
-                    assertThat(api.getMessage()).isEqualTo(message);
-                });
+        assertThatThrownBy(run::run).isInstanceOf(ApiException.class).satisfies(error -> {
+            var api = (ApiException) error;
+            assertThat(api.code()).isEqualTo("validation.failed");
+            assertThat(api.getMessage()).isEqualTo(message);
+        });
     }
 }

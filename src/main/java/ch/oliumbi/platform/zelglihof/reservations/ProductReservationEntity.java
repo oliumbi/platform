@@ -72,18 +72,14 @@ public class ProductReservationEntity {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
-    protected ProductReservationEntity() {
-    }
+    protected ProductReservationEntity() {}
 
     public void updateStatus(String status, OffsetDateTime updatedAt) {
         this.status = status;
         this.updatedAt = updatedAt;
     }
 
-    public void cancel(String actor,
-                       String reason,
-                       boolean restoredStock,
-                       OffsetDateTime timestamp) {
+    public void cancel(String actor, String reason, boolean restoredStock, OffsetDateTime timestamp) {
         this.status = "cancelled";
         this.cancelledAt = timestamp;
         this.cancelledBy = actor;

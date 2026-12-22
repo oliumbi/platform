@@ -26,11 +26,12 @@ public class AccountService {
     private final IdentityInputNormalizer normalizer;
     private final PasswordService passwords;
 
-    public AccountService(AccountRepository accounts,
-                          AccountPermissionRepository permissions,
-                          AccountSessionRepository sessions,
-                          IdentityInputNormalizer normalizer,
-                          PasswordService passwords) {
+    public AccountService(
+            AccountRepository accounts,
+            AccountPermissionRepository permissions,
+            AccountSessionRepository sessions,
+            IdentityInputNormalizer normalizer,
+            PasswordService passwords) {
         this.accounts = accounts;
         this.permissions = permissions;
         this.sessions = sessions;

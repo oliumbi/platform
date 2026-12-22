@@ -52,8 +52,15 @@ public class PromotionStudioService {
         var values = validated(input);
         var now = StudioSupport.now();
         var entity = new PromotionEntity(
-                UUID.randomUUID(), values.title(), values.description(), values.link(), values.imageId(),
-                values.startsAt(), values.endsAt(), now, now);
+                UUID.randomUUID(),
+                values.title(),
+                values.description(),
+                values.link(),
+                values.imageId(),
+                values.startsAt(),
+                values.endsAt(),
+                now,
+                now);
         persist(entity);
         return toResponse(entity);
     }
@@ -62,13 +69,18 @@ public class PromotionStudioService {
     public PromotionResponse update(UUID id, PromotionInput input, String expectedUpdatedAt) {
         var values = validated(input);
         var expected = StudioSupport.parseTimestamp(expectedUpdatedAt, "updatedAt");
-        var entity = promotions.findLockedById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Promotion not found"));
+        var entity = promotions.findLockedById(id).orElseThrow(() -> StudioSupport.notFound("Promotion not found"));
         if (!StudioSupport.sameInstant(entity.getUpdatedAt(), expected)) {
             throw StudioSupport.conflict();
         }
-        entity.update(values.title(), values.description(), values.link(), values.imageId(),
-                values.startsAt(), values.endsAt(), StudioSupport.nextTimestamp(entity.getUpdatedAt()));
+        entity.update(
+                values.title(),
+                values.description(),
+                values.link(),
+                values.imageId(),
+                values.startsAt(),
+                values.endsAt(),
+                StudioSupport.nextTimestamp(entity.getUpdatedAt()));
         persist(entity);
         return toResponse(entity);
     }
@@ -128,6 +140,5 @@ public class PromotionStudioService {
             String link,
             UUID imageId,
             OffsetDateTime startsAt,
-            OffsetDateTime endsAt) {
-    }
+            OffsetDateTime endsAt) {}
 }

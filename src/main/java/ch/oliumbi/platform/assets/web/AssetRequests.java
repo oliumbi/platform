@@ -7,8 +7,7 @@ final class AssetRequests {
     private static final int SITE_MAX_LENGTH = 100;
     private static final int SEARCH_MAX_LENGTH = 240;
 
-    private AssetRequests() {
-    }
+    private AssetRequests() {}
 
     static String requireSite(String site) {
         if (site == null || site.isBlank()) {

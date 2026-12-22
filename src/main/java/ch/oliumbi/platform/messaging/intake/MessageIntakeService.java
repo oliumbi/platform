@@ -19,9 +19,8 @@ public class MessageIntakeService {
     private final MessageRepository messages;
     private final Clock clock;
 
-    public MessageIntakeService(QueueMessageRepository queue,
-                                MessageRepository messages,
-                                @Qualifier("messagingClock") Clock clock) {
+    public MessageIntakeService(
+            QueueMessageRepository queue, MessageRepository messages, @Qualifier("messagingClock") Clock clock) {
         this.queue = queue;
         this.messages = messages;
         this.clock = clock;

@@ -11,5 +11,4 @@ public record RetentionResult(
         int zelglihofInquiries,
         int uncletInquiries,
         int zelglihofReservations,
-        int jublawomaDonationCommitments) {
-}
+        int jublawomaDonationCommitments) {}

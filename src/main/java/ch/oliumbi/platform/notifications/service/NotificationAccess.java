@@ -19,17 +19,14 @@ public final class NotificationAccess {
             "unclet.inquiry", "unclet",
             "jublawoma.donation", "jublawoma");
 
-    private NotificationAccess() {
-    }
+    private NotificationAccess() {}
 
     public static List<String> visibleSites(Collection<String> permissions) {
         var granted = granted(permissions);
         if (granted.contains(STUDIO_ADMIN)) {
             return SITES;
         }
-        return SITES.stream()
-                .filter(site -> granted.contains(site + ".manage"))
-                .toList();
+        return SITES.stream().filter(site -> granted.contains(site + ".manage")).toList();
     }
 
     public static boolean canManage(Collection<String> permissions, String site) {

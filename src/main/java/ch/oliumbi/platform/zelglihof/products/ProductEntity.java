@@ -57,20 +57,20 @@ public class ProductEntity implements Persistable<UUID> {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
-    protected ProductEntity() {
-    }
+    protected ProductEntity() {}
 
-    public ProductEntity(UUID id,
-                         String name,
-                         String description,
-                         String body,
-                         UUID imageId,
-                         boolean visible,
-                         boolean reservable,
-                         OffsetDateTime startsAt,
-                         OffsetDateTime endsAt,
-                         OffsetDateTime createdAt,
-                         OffsetDateTime updatedAt) {
+    public ProductEntity(
+            UUID id,
+            String name,
+            String description,
+            String body,
+            UUID imageId,
+            boolean visible,
+            boolean reservable,
+            OffsetDateTime startsAt,
+            OffsetDateTime endsAt,
+            OffsetDateTime createdAt,
+            OffsetDateTime updatedAt) {
         this.id = id;
         this.name = name;
         this.description = description;
@@ -84,15 +84,16 @@ public class ProductEntity implements Persistable<UUID> {
         this.updatedAt = updatedAt;
     }
 
-    public void update(String name,
-                       String description,
-                       String body,
-                       UUID imageId,
-                       boolean visible,
-                       boolean reservable,
-                       OffsetDateTime startsAt,
-                       OffsetDateTime endsAt,
-                       OffsetDateTime updatedAt) {
+    public void update(
+            String name,
+            String description,
+            String body,
+            UUID imageId,
+            boolean visible,
+            boolean reservable,
+            OffsetDateTime startsAt,
+            OffsetDateTime endsAt,
+            OffsetDateTime updatedAt) {
         this.name = name;
         this.description = description;
         this.body = body;

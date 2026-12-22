@@ -1,5 +1,13 @@
 package ch.oliumbi.platform.zelglihof.articles;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import ch.oliumbi.platform.identity.api.SessionCreateRequest;
 import ch.oliumbi.platform.identity.api.SessionService;
 import com.jayway.jsonpath.JsonPath;
@@ -21,21 +29,15 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {
-        "ZELGLIHOF_REQUESTS_EMAIL=inbox@zelglihof.test",
-        "ZELGLIHOF_NEWSLETTER_EMAIL=newsletter@zelglihof.test",
-        "MESSAGING_SENDER_EMAIL=sender@zelglihof.test",
-        "ZELGLIHOF_PUBLIC_URL=https://zelglihof.test",
-        "messaging.worker.initial-delay-ms=3600000"
-})
+@SpringBootTest(
+        properties = {
+            "ZELGLIHOF_REQUESTS_EMAIL=inbox@zelglihof.test",
+            "ZELGLIHOF_NEWSLETTER_EMAIL=newsletter@zelglihof.test",
+            "MESSAGING_SENDER_EMAIL=sender@zelglihof.test",
+            "ZELGLIHOF_PUBLIC_URL=https://zelglihof.test",
+            "messaging.worker.initial-delay-ms=3600000"
+        })
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
 class StudioArticleIntegrationTest {
     private static final String PASSWORD = "Password123";
@@ -70,6 +72,7 @@ class StudioArticleIntegrationTest {
     void cleanAfter() {
         cleanTables();
     }
+
     private void cleanTables() {
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
         jdbc.update("DELETE FROM studio.notification");
@@ -100,8 +103,7 @@ class StudioArticleIntegrationTest {
         var created = mvc.perform(post("/api/v1/studio/zelglihof/articles")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(articleBody("my-article", "My Article", "Description", coverId, "Body",
-                                true, today)))
+                        .content(articleBody("my-article", "My Article", "Description", coverId, "Body", true, today)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.slug").value("my-article"))
                 .andExpect(jsonPath("$.published").value(true))
@@ -120,48 +122,48 @@ class StudioArticleIntegrationTest {
         mvc.perform(post("/api/v1/studio/zelglihof/articles")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(articleBody("my-article", "Duplicate", "Description", null, "Body",
-                                false, null)))
+                        .content(articleBody("my-article", "Duplicate", "Description", null, "Body", false, null)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("resource.conflict"));
         mvc.perform(post("/api/v1/studio/zelglihof/articles")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(articleBody("missing-date", "Title", "Description", null, "Body",
-                                true, null)))
+                        .content(articleBody("missing-date", "Title", "Description", null, "Body", true, null)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"));
         mvc.perform(post("/api/v1/studio/zelglihof/articles")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(articleBody("Bad Slug", "Title", "Description", null, "Body",
-                                false, null)))
+                        .content(articleBody("Bad Slug", "Title", "Description", null, "Body", false, null)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"));
         mvc.perform(post("/api/v1/studio/zelglihof/articles")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(articleBody("wrong-image", "Title", "Description", wrongSiteImageId, "Body",
-                                false, null)))
+                        .content(articleBody(
+                                "wrong-image", "Title", "Description", wrongSiteImageId, "Body", false, null)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("resource.not_found"));
 
         mvc.perform(post("/api/v1/studio/zelglihof/articles")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(articleBody("draft-article", "Draft", "Description", null, "Body",
-                                false, null)))
+                        .content(articleBody("draft-article", "Draft", "Description", null, "Body", false, null)))
                 .andExpect(status().isCreated());
-        mvc.perform(get("/api/v1/public/zelglihof/latest/draft-article"))
-                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/public/zelglihof/latest/draft-article")).andExpect(status().isNotFound());
         mvc.perform(post("/api/v1/studio/zelglihof/articles")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(articleBody("future-article", "Future", "Description", null, "Body",
-                                true, LocalDate.now().plusDays(1).toString())))
+                        .content(articleBody(
+                                "future-article",
+                                "Future",
+                                "Description",
+                                null,
+                                "Body",
+                                true,
+                                LocalDate.now().plusDays(1).toString())))
                 .andExpect(status().isCreated());
-        mvc.perform(get("/api/v1/public/zelglihof/latest/future-article"))
-                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/public/zelglihof/latest/future-article")).andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/public/zelglihof/latest"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1));
@@ -194,8 +196,7 @@ class StudioArticleIntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("resource.not_found"));
 
-        mvc.perform(get("/api/v1/studio/zelglihof/article-images")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+        mvc.perform(get("/api/v1/studio/zelglihof/article-images").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"));
         mvc.perform(get("/api/v1/studio/zelglihof/article-images")
@@ -232,29 +233,35 @@ class StudioArticleIntegrationTest {
         mvc.perform(put("/api/v1/studio/zelglihof/articles/" + articleId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(articleUpdateBody("my-article", "Stale", "Description", coverId, "Body",
-                                true, today, OffsetDateTime.now().minusDays(1).toString())))
+                        .content(articleUpdateBody(
+                                "my-article",
+                                "Stale",
+                                "Description",
+                                coverId,
+                                "Body",
+                                true,
+                                today,
+                                OffsetDateTime.now().minusDays(1).toString())))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("resource.conflict"));
 
         var updated = mvc.perform(put("/api/v1/studio/zelglihof/articles/" + articleId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(articleUpdateBody("my-article", "Unpublished", "Description", coverId, "Body",
-                                false, today, updatedAt)))
+                        .content(articleUpdateBody(
+                                "my-article", "Unpublished", "Description", coverId, "Body", false, today, updatedAt)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.published").value(false))
                 .andReturn();
         assertThat((String) JsonPath.read(updated.getResponse().getContentAsString(), "$.updatedAt"))
                 .isNotEqualTo(updatedAt);
-        mvc.perform(get("/api/v1/public/zelglihof/latest/my-article"))
-                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/public/zelglihof/latest/my-article")).andExpect(status().isNotFound());
 
         mvc.perform(put("/api/v1/studio/zelglihof/articles/" + articleId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(articleUpdateBody("my-article", "Stale", "Description", coverId, "Body",
-                                false, today, updatedAt)))
+                        .content(articleUpdateBody(
+                                "my-article", "Stale", "Description", coverId, "Body", false, today, updatedAt)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("resource.conflict"));
 
@@ -292,7 +299,7 @@ class StudioArticleIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isNoContent());
         assertThat(jdbc.queryForObject(
-                "SELECT count(*) FROM zelglihof.article_image WHERE article_id = ?", Integer.class, articleId))
+                        "SELECT count(*) FROM zelglihof.article_image WHERE article_id = ?", Integer.class, articleId))
                 .isZero();
         mvc.perform(get("/api/v1/studio/zelglihof/articles/" + articleId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
@@ -308,7 +315,7 @@ class StudioArticleIntegrationTest {
     void requiresSessionAndZelglihofPermission() throws Exception {
         var outsider = token("outsider", "jublawoma.manage");
         var manager = token("manager", "zelglihof.manage");
-        var endpoints = new String[]{"/api/v1/studio/zelglihof/articles", "/api/v1/studio/zelglihof/article-images"};
+        var endpoints = new String[] {"/api/v1/studio/zelglihof/articles", "/api/v1/studio/zelglihof/article-images"};
         for (var endpoint : endpoints) {
             mvc.perform(get(endpoint))
                     .andExpect(status().isUnauthorized())
@@ -320,8 +327,7 @@ class StudioArticleIntegrationTest {
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.error.code").value("auth.forbidden"));
         }
-        mvc.perform(get("/api/v1/studio/zelglihof/articles")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + manager))
+        mvc.perform(get("/api/v1/studio/zelglihof/articles").header(HttpHeaders.AUTHORIZATION, "Bearer " + manager))
                 .andExpect(status().isOk());
     }
 
@@ -351,14 +357,14 @@ class StudioArticleIntegrationTest {
         return id;
     }
 
-
-    private static String articleBody(String slug,
-                                      String title,
-                                      String description,
-                                      UUID imageId,
-                                      String body,
-                                      boolean published,
-                                      String publishedOn) {
+    private static String articleBody(
+            String slug,
+            String title,
+            String description,
+            UUID imageId,
+            String body,
+            boolean published,
+            String publishedOn) {
         return """
                 {
                   "slug": "%s",
@@ -369,18 +375,18 @@ class StudioArticleIntegrationTest {
                   "published": %s,
                   "publishedOn": %s
                 }
-                """.formatted(slug, title, description, jsonString(imageId), body, published,
-                jsonString(publishedOn));
+                """.formatted(slug, title, description, jsonString(imageId), body, published, jsonString(publishedOn));
     }
 
-    private static String articleUpdateBody(String slug,
-                                            String title,
-                                            String description,
-                                            UUID imageId,
-                                            String body,
-                                            boolean published,
-                                            String publishedOn,
-                                            String updatedAt) {
+    private static String articleUpdateBody(
+            String slug,
+            String title,
+            String description,
+            UUID imageId,
+            String body,
+            boolean published,
+            String publishedOn,
+            String updatedAt) {
         return "{\"values\":" + articleBody(slug, title, description, imageId, body, published, publishedOn)
                 + ",\"updatedAt\":" + jsonString(updatedAt) + "}";
     }
@@ -392,10 +398,9 @@ class StudioArticleIntegrationTest {
     }
 
     private static String articleImageUpdateBody(UUID articleId, UUID imageId, String description, String updatedAt) {
-        return "{\"values\":" + articleImageBody(articleId, imageId, description)
-                + ",\"updatedAt\":" + jsonString(updatedAt) + "}";
+        return "{\"values\":" + articleImageBody(articleId, imageId, description) + ",\"updatedAt\":"
+                + jsonString(updatedAt) + "}";
     }
-
 
     private static String jsonString(Object value) {
         if (value == null) {

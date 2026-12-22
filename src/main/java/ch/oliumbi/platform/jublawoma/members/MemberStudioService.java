@@ -50,8 +50,7 @@ public class MemberStudioService {
         var values = validated(input);
         var now = StudioSupport.now();
         var entity = new MemberEntity(
-                UUID.randomUUID(), values.name(), values.leadership(), values.imageId(), values.groupName(),
-                now, now);
+                UUID.randomUUID(), values.name(), values.leadership(), values.imageId(), values.groupName(), now, now);
         persist(entity);
         return toResponse(entity);
     }
@@ -60,12 +59,15 @@ public class MemberStudioService {
     public MemberResponse update(UUID id, MemberInput input, String expectedUpdatedAt) {
         var values = validated(input);
         var expected = StudioSupport.parseTimestamp(expectedUpdatedAt, "updatedAt");
-        var entity = members.findLockedById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Member not found"));
+        var entity = members.findLockedById(id).orElseThrow(() -> StudioSupport.notFound("Member not found"));
         if (!StudioSupport.sameInstant(entity.getUpdatedAt(), expected)) {
             throw StudioSupport.conflict();
         }
-        entity.update(values.name(), values.leadership(), values.imageId(), values.groupName(),
+        entity.update(
+                values.name(),
+                values.leadership(),
+                values.imageId(),
+                values.groupName(),
                 StudioSupport.nextTimestamp(entity.getUpdatedAt()));
         persist(entity);
         return toResponse(entity);
@@ -114,6 +116,5 @@ public class MemberStudioService {
         }
     }
 
-    record Validated(String name, boolean leadership, UUID imageId, String groupName) {
-    }
+    record Validated(String name, boolean leadership, UUID imageId, String groupName) {}
 }

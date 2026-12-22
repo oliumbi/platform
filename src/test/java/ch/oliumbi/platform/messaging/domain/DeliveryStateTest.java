@@ -1,8 +1,9 @@
 package ch.oliumbi.platform.messaging.domain;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DeliveryStateTest {
 
@@ -12,25 +13,20 @@ class DeliveryStateTest {
     void pendingAllowsZeroAttemptsButNoneNegative() {
         new DeliveryState.Pending(0, NOW);
 
-        assertThatThrownBy(() -> new DeliveryState.Pending(-1, NOW))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new DeliveryState.Pending(0, null))
-                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new DeliveryState.Pending(-1, NOW)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new DeliveryState.Pending(0, null)).isInstanceOf(NullPointerException.class);
     }
 
     @Test
     void processingRequiresAnAttempt() {
         new DeliveryState.Processing(1, NOW);
 
-        assertThatThrownBy(() -> new DeliveryState.Processing(0, NOW))
-                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new DeliveryState.Processing(0, NOW)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void completedStatesRequireAnAttempt() {
-        assertThatThrownBy(() -> new DeliveryState.Sent(0, NOW))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new DeliveryState.Failed(0, NOW))
-                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new DeliveryState.Sent(0, NOW)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new DeliveryState.Failed(0, NOW)).isInstanceOf(IllegalArgumentException.class);
     }
 }

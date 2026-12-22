@@ -1,7 +1,15 @@
 package ch.oliumbi.platform.jublawoma.promotions;
 
-import ch.oliumbi.platform.jublawoma.home.StudioIntegrationSupport;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import ch.oliumbi.platform.identity.api.SessionService;
+import ch.oliumbi.platform.jublawoma.home.StudioIntegrationSupport;
 import com.jayway.jsonpath.JsonPath;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -20,13 +28,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
@@ -69,8 +70,7 @@ class PromotionStudioIntegrationTest {
         mvc.perform(get("/api/v1/studio/jublawoma/promotions"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("auth.unauthorized"));
-        mvc.perform(get("/api/v1/studio/jublawoma/promotions")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer wrong-token"))
+        mvc.perform(get("/api/v1/studio/jublawoma/promotions").header(HttpHeaders.AUTHORIZATION, "Bearer wrong-token"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("auth.unauthorized"));
 
@@ -81,14 +81,12 @@ class PromotionStudioIntegrationTest {
                 .andExpect(jsonPath("$.error.code").value("auth.forbidden"));
 
         var siteToken = token("jublawoma-manager", "jublawoma.manage");
-        mvc.perform(get("/api/v1/studio/jublawoma/promotions")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + siteToken))
+        mvc.perform(get("/api/v1/studio/jublawoma/promotions").header(HttpHeaders.AUTHORIZATION, "Bearer " + siteToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").isEmpty());
 
         var adminToken = token("admin", "studio.admin");
-        mvc.perform(get("/api/v1/studio/jublawoma/events")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+        mvc.perform(get("/api/v1/studio/jublawoma/events").header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isOk());
     }
 
@@ -104,7 +102,13 @@ class PromotionStudioIntegrationTest {
         var created = mvc.perform(post("/api/v1/studio/jublawoma/promotions")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(promotionBody("  Active promotion  ", "Description", "https://example.test", imageId, startsAt, endsAt)))
+                        .content(promotionBody(
+                                "  Active promotion  ",
+                                "Description",
+                                "https://example.test",
+                                imageId,
+                                startsAt,
+                                endsAt)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.title").value("Active promotion"))
                 .andExpect(jsonPath("$.imageId").value(imageId.toString()))
@@ -127,8 +131,13 @@ class PromotionStudioIntegrationTest {
         mvc.perform(post("/api/v1/studio/jublawoma/promotions")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(promotionBody("Later promotion", "Description", "/relative", null,
-                                now.plusDays(2).toString(), now.plusDays(3).toString())))
+                        .content(promotionBody(
+                                "Later promotion",
+                                "Description",
+                                "/relative",
+                                null,
+                                now.plusDays(2).toString(),
+                                now.plusDays(3).toString())))
                 .andExpect(status().isCreated());
 
         mvc.perform(get("/api/v1/studio/jublawoma/promotions")
@@ -182,7 +191,8 @@ class PromotionStudioIntegrationTest {
         mvc.perform(post("/api/v1/studio/jublawoma/promotions")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(promotionBody("Bad link", "Description", "javascript:alert(1)", null, startsAt, endsAt)))
+                        .content(promotionBody(
+                                "Bad link", "Description", "javascript:alert(1)", null, startsAt, endsAt)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"));
         mvc.perform(post("/api/v1/studio/jublawoma/promotions")
@@ -194,7 +204,8 @@ class PromotionStudioIntegrationTest {
         mvc.perform(post("/api/v1/studio/jublawoma/promotions")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(promotionBody("Wrong image", "Description", "/ok", wrongSiteImageId, startsAt, endsAt)))
+                        .content(
+                                promotionBody("Wrong image", "Description", "/ok", wrongSiteImageId, startsAt, endsAt)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("resource.not_found"));
 
@@ -207,7 +218,13 @@ class PromotionStudioIntegrationTest {
                 .andExpect(jsonPath("$.error.code").value("validation.failed"))
                 .andExpect(jsonPath("$.error.fields").isArray());
 
-        var staleUpdate = promotionUpdateBody("Stale", "Description", "/ok", null, startsAt, endsAt,
+        var staleUpdate = promotionUpdateBody(
+                "Stale",
+                "Description",
+                "/ok",
+                null,
+                startsAt,
+                endsAt,
                 now.minusDays(1).toString());
         mvc.perform(put("/api/v1/studio/jublawoma/promotions/" + id)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
@@ -219,7 +236,8 @@ class PromotionStudioIntegrationTest {
         var updated = mvc.perform(put("/api/v1/studio/jublawoma/promotions/" + id)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(promotionUpdateBody("Updated promotion", "Description", "/ok", null, startsAt, endsAt, updatedAt)))
+                        .content(promotionUpdateBody(
+                                "Updated promotion", "Description", "/ok", null, startsAt, endsAt, updatedAt)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Updated promotion"))
                 .andReturn();
@@ -246,12 +264,8 @@ class PromotionStudioIntegrationTest {
         return StudioIntegrationSupport.token(jdbc, passwords, sessions, name, permissions);
     }
 
-    private static String promotionBody(String title,
-                                        String description,
-                                        String link,
-                                        UUID imageId,
-                                        String startsAt,
-                                        String endsAt) {
+    private static String promotionBody(
+            String title, String description, String link, UUID imageId, String startsAt, String endsAt) {
         return """
                 {
                   "title": "%s",
@@ -264,18 +278,21 @@ class PromotionStudioIntegrationTest {
                 """.formatted(title, description, link, jsonString(imageId), startsAt, endsAt);
     }
 
-    private static String promotionUpdateBody(String title,
-                                              String description,
-                                              String link,
-                                              UUID imageId,
-                                              String startsAt,
-                                              String endsAt,
-                                              String updatedAt) {
-        return "{\"values\":" + promotionBody(title, description, link, imageId, startsAt, endsAt)
-                + ",\"updatedAt\":\"" + updatedAt + "\"}";
+    private static String promotionUpdateBody(
+            String title,
+            String description,
+            String link,
+            UUID imageId,
+            String startsAt,
+            String endsAt,
+            String updatedAt) {
+        return "{\"values\":" + promotionBody(title, description, link, imageId, startsAt, endsAt) + ",\"updatedAt\":\""
+                + updatedAt + "\"}";
     }
 
     private static String jsonString(Object value) {
-        return value == null ? "null" : "\"" + value.toString().replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+        return value == null
+                ? "null"
+                : "\"" + value.toString().replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
     }
 }

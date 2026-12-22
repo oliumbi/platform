@@ -8,35 +8,28 @@ import java.util.Optional;
 public final class DeliveryStateMachine {
 
     public sealed interface ClaimDecision {
-        record Idle() implements ClaimDecision {
-        }
+        record Idle() implements ClaimDecision {}
 
-        record Start(DeliveryState.Processing next) implements ClaimDecision {
-        }
+        record Start(DeliveryState.Processing next) implements ClaimDecision {}
 
-        record Recover(DeliveryState.Pending next) implements ClaimDecision {
-        }
+        record Recover(DeliveryState.Pending next) implements ClaimDecision {}
 
-        record Exhausted(DeliveryState.Failed next) implements ClaimDecision {
-        }
+        record Exhausted(DeliveryState.Failed next) implements ClaimDecision {}
     }
 
     public sealed interface CompletionDecision {
-        record Stale() implements CompletionDecision {
-        }
+        record Stale() implements CompletionDecision {}
 
-        record Accepted(
-                DeliveryState next,
-                AttemptOutcome outcome,
-                Optional<FailureDetail> detail) implements CompletionDecision {
-        }
+        record Accepted(DeliveryState next, AttemptOutcome outcome, Optional<FailureDetail> detail)
+                implements CompletionDecision {}
     }
 
     private final Duration leaseDuration;
     private final List<Duration> retryDelays;
 
     public DeliveryStateMachine(Duration leaseDuration, List<Duration> retryDelays) {
-        if (leaseDuration.isNegative() || leaseDuration.isZero()
+        if (leaseDuration.isNegative()
+                || leaseDuration.isZero()
                 || retryDelays.stream().anyMatch(delay -> delay.isNegative() || delay.isZero())) {
             throw new IllegalArgumentException("Lease and retry delays must be positive");
         }
@@ -52,7 +45,6 @@ public final class DeliveryStateMachine {
     public ClaimDecision claim(DeliveryState state, Instant now) {
         return switch (state) {
             case DeliveryState.Pending pending -> {
-
                 if (pending.availableAt().isAfter(now)) {
                     yield new ClaimDecision.Idle();
                 }
@@ -89,12 +81,14 @@ public final class DeliveryStateMachine {
         }
 
         return switch (result) {
-            case DeliveryResult.Sent ignored -> new CompletionDecision.Accepted(
-                    new DeliveryState.Sent(claimedAttempt, now),
-                    AttemptOutcome.SENT, Optional.empty());
-            case DeliveryResult.Rejected rejected -> new CompletionDecision.Accepted(
-                    new DeliveryState.Failed(claimedAttempt, now),
-                    AttemptOutcome.REJECTED, Optional.of(rejected.detail()));
+            case DeliveryResult.Sent ignored ->
+                new CompletionDecision.Accepted(
+                        new DeliveryState.Sent(claimedAttempt, now), AttemptOutcome.SENT, Optional.empty());
+            case DeliveryResult.Rejected rejected ->
+                new CompletionDecision.Accepted(
+                        new DeliveryState.Failed(claimedAttempt, now),
+                        AttemptOutcome.REJECTED,
+                        Optional.of(rejected.detail()));
             case DeliveryResult.RetryableFailure failure -> retryOrFail(claimedAttempt, failure.detail(), now);
         };
     }
@@ -102,15 +96,13 @@ public final class DeliveryStateMachine {
     private CompletionDecision.Accepted retryOrFail(int attempt, FailureDetail detail, Instant now) {
         if (exhausted(attempt)) {
             return new CompletionDecision.Accepted(
-                    new DeliveryState.Failed(attempt, now),
-                    AttemptOutcome.FAILED, Optional.of(detail));
+                    new DeliveryState.Failed(attempt, now), AttemptOutcome.FAILED, Optional.of(detail));
         }
 
         // Attempt one uses the first retry delay; each later failure advances the schedule.
         var retryAt = now.plus(retryDelays.get(attempt - 1));
         return new CompletionDecision.Accepted(
-                new DeliveryState.Pending(attempt, retryAt),
-                AttemptOutcome.RETRY, Optional.of(detail));
+                new DeliveryState.Pending(attempt, retryAt), AttemptOutcome.RETRY, Optional.of(detail));
     }
 
     private boolean exhausted(int attempts) {

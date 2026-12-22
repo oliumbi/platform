@@ -10,8 +10,7 @@ import jakarta.validation.constraints.Size;
 
 public final class ReviewStudioModels {
 
-    private ReviewStudioModels() {
-    }
+    private ReviewStudioModels() {}
 
     public record ReviewInput(
             @NotNull @Min(1) @Max(5) Integer stars,
@@ -41,6 +40,5 @@ public final class ReviewStudioModels {
             String description,
             boolean visible,
             String createdAt,
-            String updatedAt) {
-    }
+            String updatedAt) {}
 }

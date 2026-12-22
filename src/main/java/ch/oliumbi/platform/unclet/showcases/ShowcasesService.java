@@ -30,29 +30,32 @@ public class ShowcasesService {
     public ShowcasesResponse page(int page) {
         var result = showcases.findByPublishedTrueAndPublishedOnLessThanEqual(
                 LocalDate.now(),
-                PageRequest.of(page, PAGE_SIZE, Sort.by(
-                        Sort.Order.desc("publishedOn"),
-                        Sort.Order.desc("createdAt"),
-                        Sort.Order.asc("id"))));
+                PageRequest.of(
+                        page,
+                        PAGE_SIZE,
+                        Sort.by(Sort.Order.desc("publishedOn"), Sort.Order.desc("createdAt"), Sort.Order.asc("id"))));
         var imageMap = assets.publicImages(result.getContent().stream()
                 .map(ShowcaseEntity::getImageId)
                 .filter(Objects::nonNull)
                 .toList());
-        return new ShowcasesResponse(result.getContent().stream()
-                .map(showcase -> new ShowcaseSummary(
-                        showcase.getId().toString(),
-                        showcase.getSlug(),
-                        showcase.getTitle(),
-                        excerpt(showcase.getBody()),
-                        showcase.getLocation(),
-                        showcase.getGuestCount(),
-                        assets.find(imageMap, showcase.getImageId())))
-                .toList(), result.hasNext() ? result.getNumber() + 1 : null);
+        return new ShowcasesResponse(
+                result.getContent().stream()
+                        .map(showcase -> new ShowcaseSummary(
+                                showcase.getId().toString(),
+                                showcase.getSlug(),
+                                showcase.getTitle(),
+                                excerpt(showcase.getBody()),
+                                showcase.getLocation(),
+                                showcase.getGuestCount(),
+                                assets.find(imageMap, showcase.getImageId())))
+                        .toList(),
+                result.hasNext() ? result.getNumber() + 1 : null);
     }
 
     @Transactional(readOnly = true)
     public ShowcaseDetail detail(String slug) {
-        var showcase = showcases.findBySlugAndPublishedTrueAndPublishedOnLessThanEqual(slug, LocalDate.now())
+        var showcase = showcases
+                .findBySlugAndPublishedTrueAndPublishedOnLessThanEqual(slug, LocalDate.now())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "resource.not_found", "Showcase not found"));
         var imageMap = assets.publicImages(java.util.Collections.singletonList(showcase.getImageId()));
         var gallery = images.findByIdShowcaseIdOrderByCreatedAtAscIdImageIdAsc(showcase.getId()).stream()
@@ -68,7 +71,9 @@ public class ShowcasesService {
                 showcase.getLocation(),
                 showcase.getGuestCount(),
                 assets.find(imageMap, showcase.getImageId()),
-                showcase.getPublishedOn() == null ? null : showcase.getPublishedOn().toString(),
+                showcase.getPublishedOn() == null
+                        ? null
+                        : showcase.getPublishedOn().toString(),
                 gallery);
     }
 
@@ -76,8 +81,7 @@ public class ShowcasesService {
         if (markdown == null) {
             return "";
         }
-        var text = markdown
-                .replaceAll("(?s)```.*?(```|$)", " ")
+        var text = markdown.replaceAll("(?s)```.*?(```|$)", " ")
                 .replaceAll("!\\[[^\\]]*]\\([^)]*\\)", " ")
                 .replaceAll("\\[([^\\]]+)]\\([^)]*\\)", "$1")
                 .replaceAll("[#>*_`~-]", " ")

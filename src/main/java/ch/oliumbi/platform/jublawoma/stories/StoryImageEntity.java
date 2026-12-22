@@ -27,8 +27,7 @@ public class StoryImageEntity implements Persistable<StoryImageId> {
     @Transient
     private boolean newEntity;
 
-    protected StoryImageEntity() {
-    }
+    protected StoryImageEntity() {}
 
     public StoryImageEntity(StoryImageId id, String description, OffsetDateTime createdAt, OffsetDateTime updatedAt) {
         this.id = id;

@@ -1,5 +1,13 @@
 package ch.oliumbi.platform.zelglihof.newsletter.subscriber;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -22,21 +30,15 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {
-        "ZELGLIHOF_REQUESTS_EMAIL=inbox@zelglihof.test",
-        "ZELGLIHOF_NEWSLETTER_EMAIL=newsletter@zelglihof.test",
-        "MESSAGING_SENDER_EMAIL=sender@zelglihof.test",
-        "ZELGLIHOF_PUBLIC_URL=https://zelglihof.test",
-        "messaging.worker.initial-delay-ms=3600000"
-})
+@SpringBootTest(
+        properties = {
+            "ZELGLIHOF_REQUESTS_EMAIL=inbox@zelglihof.test",
+            "ZELGLIHOF_NEWSLETTER_EMAIL=newsletter@zelglihof.test",
+            "MESSAGING_SENDER_EMAIL=sender@zelglihof.test",
+            "ZELGLIHOF_PUBLIC_URL=https://zelglihof.test",
+            "messaging.worker.initial-delay-ms=3600000"
+        })
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
 class StudioNewsletterIntegrationTest {
 
@@ -126,7 +128,8 @@ class StudioNewsletterIntegrationTest {
                 .andExpect(jsonPath("$.outcome").value("suppressed"));
         assertThat(count("SELECT count(*) FROM queue.message")).isZero();
 
-        jdbc.update("UPDATE zelglihof.subscriber SET requested_at = now() - interval '6 minutes' WHERE email = 'alice@example.test'");
+        jdbc.update(
+                "UPDATE zelglihof.subscriber SET requested_at = now() - interval '6 minutes' WHERE email = 'alice@example.test'");
         mvc.perform(post("/api/v1/studio/zelglihof/subscribers/confirmation-requests")
                         .header("Authorization", "Bearer " + manager)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -148,7 +151,8 @@ class StudioNewsletterIntegrationTest {
 
         mvc.perform(get("/api/v1/studio/zelglihof/subscribers")
                         .header("Authorization", "Bearer " + manager)
-                        .param("page", "0").param("size", "2"))
+                        .param("page", "0")
+                        .param("size", "2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.nextPage").value(1))
@@ -186,7 +190,8 @@ class StudioNewsletterIntegrationTest {
         mvc.perform(delete("/api/v1/studio/zelglihof/subscribers/{id}", unsubscribedId)
                         .header("Authorization", "Bearer " + manager))
                 .andExpect(status().isNoContent());
-        assertThat(count("SELECT count(*) FROM zelglihof.subscriber WHERE id = '" + unsubscribedId + "'")).isZero();
+        assertThat(count("SELECT count(*) FROM zelglihof.subscriber WHERE id = '" + unsubscribedId + "'"))
+                .isZero();
         mvc.perform(delete("/api/v1/studio/zelglihof/subscribers/{id}", unsubscribedId)
                         .header("Authorization", "Bearer " + manager))
                 .andExpect(status().isNotFound());
@@ -195,7 +200,8 @@ class StudioNewsletterIntegrationTest {
                         .header("Authorization", "Bearer " + manager))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.outcome").value("unsubscribed"));
-        var active = jdbc.queryForMap("SELECT status, unsubscribed_at FROM zelglihof.subscriber WHERE id = ?", activeId);
+        var active =
+                jdbc.queryForMap("SELECT status, unsubscribed_at FROM zelglihof.subscriber WHERE id = ?", activeId);
         assertThat(active.get("status")).isEqualTo("unsubscribed");
         assertThat(active.get("unsubscribed_at")).isNotNull();
         mvc.perform(post("/api/v1/studio/zelglihof/subscribers/{id}/unsubscribe", UUID.randomUUID())
@@ -235,8 +241,7 @@ class StudioNewsletterIntegrationTest {
         assertThat(correctedActive.get("unsubscribe_token")).isEqualTo(activeBefore.get("unsubscribe_token"));
         var activeTokens = confirmTokens("new@example.test");
         assertThat(activeTokens).hasSize(1);
-        assertThat(sha256(activeTokens.getFirst()))
-                .isEqualTo(correctedActive.get("confirmation_token_hash"));
+        assertThat(sha256(activeTokens.getFirst())).isEqualTo(correctedActive.get("confirmation_token_hash"));
         jdbc.update("DELETE FROM queue.message");
 
         mvc.perform(put("/api/v1/studio/zelglihof/subscribers/{id}/email", pendingId)
@@ -251,7 +256,10 @@ class StudioNewsletterIntegrationTest {
         assertThat(correctedPending.get("status")).isEqualTo("pending");
         assertThat(correctedPending.get("confirmation_token_hash"))
                 .isNotEqualTo(pendingBefore.get("confirmation_token_hash"));
-        assertThat(count("SELECT count(*) FROM queue.message WHERE recipient = 'pending2@example.test' AND subject = 'Newsletter best\u00e4tigen'")).isEqualTo(1);
+        assertThat(
+                        count(
+                                "SELECT count(*) FROM queue.message WHERE recipient = 'pending2@example.test' AND subject = 'Newsletter best\u00e4tigen'"))
+                .isEqualTo(1);
         jdbc.update("DELETE FROM queue.message");
 
         mvc.perform(put("/api/v1/studio/zelglihof/subscribers/{id}/email", unsubscribedId)
@@ -265,7 +273,8 @@ class StudioNewsletterIntegrationTest {
         var correctedUnsubscribed = subscriber("unsubscribed2@example.test");
         assertThat(correctedUnsubscribed.get("status")).isEqualTo("unsubscribed");
         assertThat(correctedUnsubscribed.get("unsubscribed_at")).isNotNull();
-        assertThat(correctedUnsubscribed.get("unsubscribe_token")).isEqualTo(unsubscribedBefore.get("unsubscribe_token"));
+        assertThat(correctedUnsubscribed.get("unsubscribe_token"))
+                .isEqualTo(unsubscribedBefore.get("unsubscribe_token"));
         assertThat(count("SELECT count(*) FROM queue.message")).isZero();
 
         mvc.perform(put("/api/v1/studio/zelglihof/subscribers/{id}/email", pendingId)
@@ -280,7 +289,8 @@ class StudioNewsletterIntegrationTest {
         assertThat(count("SELECT count(*) FROM queue.message")).isZero();
 
         var sameId = insertSubscriber("same@example.test", "active", now.minusMinutes(1));
-        var sameBefore = jdbc.queryForMap("SELECT updated_at, status, confirmation_token_hash FROM zelglihof.subscriber WHERE id = ?", sameId);
+        var sameBefore = jdbc.queryForMap(
+                "SELECT updated_at, status, confirmation_token_hash FROM zelglihof.subscriber WHERE id = ?", sameId);
         mvc.perform(put("/api/v1/studio/zelglihof/subscribers/{id}/email", sameId)
                         .header("Authorization", "Bearer " + manager)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -289,7 +299,8 @@ class StudioNewsletterIntegrationTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.outcome").value("corrected"));
-        var sameAfter = jdbc.queryForMap("SELECT updated_at, status, confirmation_token_hash FROM zelglihof.subscriber WHERE id = ?", sameId);
+        var sameAfter = jdbc.queryForMap(
+                "SELECT updated_at, status, confirmation_token_hash FROM zelglihof.subscriber WHERE id = ?", sameId);
         assertThat(sameAfter).isEqualTo(sameBefore);
         assertThat(count("SELECT count(*) FROM queue.message")).isZero();
 
@@ -414,7 +425,8 @@ class StudioNewsletterIntegrationTest {
                 .andExpect(jsonPath("$.count").value(501))
                 .andExpect(jsonPath("$.limit").value(500));
         assertThat(campaignStatus(campaignId)).isEqualTo("draft");
-        assertThat(count("SELECT recipient_count FROM zelglihof.campaign WHERE id = '" + campaignId + "'")).isZero();
+        assertThat(count("SELECT recipient_count FROM zelglihof.campaign WHERE id = '" + campaignId + "'"))
+                .isZero();
         assertThat(count("SELECT count(*) FROM queue.message")).isZero();
     }
 
@@ -444,19 +456,21 @@ class StudioNewsletterIntegrationTest {
                 .containsEntry("status", "queued")
                 .containsEntry("recipient_count", 2);
 
-        var queued = jdbc.query("""
+        var queued = jdbc.query(
+                """
                 SELECT recipient, sender, reply_to, subject, text, html, mailbox, list_unsubscribe, correlation_id
                 FROM queue.message ORDER BY recipient
-                """, (resultSet, row) -> Map.<String, Object>ofEntries(
-                Map.entry("recipient", resultSet.getString("recipient")),
-                Map.entry("sender", resultSet.getString("sender")),
-                Map.entry("replyTo", resultSet.getString("reply_to")),
-                Map.entry("subject", resultSet.getString("subject")),
-                Map.entry("text", resultSet.getString("text")),
-                Map.entry("html", resultSet.getString("html")),
-                Map.entry("mailbox", resultSet.getString("mailbox")),
-                Map.entry("listUnsubscribe", resultSet.getString("list_unsubscribe")),
-                Map.entry("correlationId", resultSet.getObject("correlation_id", UUID.class))));
+                """,
+                (resultSet, row) -> Map.<String, Object>ofEntries(
+                        Map.entry("recipient", resultSet.getString("recipient")),
+                        Map.entry("sender", resultSet.getString("sender")),
+                        Map.entry("replyTo", resultSet.getString("reply_to")),
+                        Map.entry("subject", resultSet.getString("subject")),
+                        Map.entry("text", resultSet.getString("text")),
+                        Map.entry("html", resultSet.getString("html")),
+                        Map.entry("mailbox", resultSet.getString("mailbox")),
+                        Map.entry("listUnsubscribe", resultSet.getString("list_unsubscribe")),
+                        Map.entry("correlationId", resultSet.getObject("correlation_id", UUID.class))));
         assertThat(queued).hasSize(2);
         assertThat(queued.get(0).get("recipient")).isEqualTo("one@example.test");
         assertThat(queued.get(1).get("recipient")).isEqualTo("two@example.test");
@@ -520,15 +534,15 @@ class StudioNewsletterIntegrationTest {
         assertThat(testMessage.get("mailbox")).isEqualTo("zelglihof-newsletter");
         assertThat(testMessage.get("list_unsubscribe")).isNull();
         assertThat(testMessage.get("correlation_id")).isNull();
-        assertThat((String) testMessage.get("text"))
-                .contains("Neue Eier")
-                .contains("Testversand");
+        assertThat((String) testMessage.get("text")).contains("Neue Eier").contains("Testversand");
         assertThat((String) testMessage.get("html")).contains("Testversand");
         assertThat(campaignStatus(campaignId)).isEqualTo("draft");
-        assertThat(campaign.updatedAt()).isEqualTo(getCampaign(manager, campaignId).updatedAt());
+        assertThat(campaign.updatedAt())
+                .isEqualTo(getCampaign(manager, campaignId).updatedAt());
         jdbc.update("DELETE FROM queue.message");
 
-        var subscriberId = insertSubscriber("manager@example.test", "active", OffsetDateTime.now().minusMinutes(1));
+        var subscriberId = insertSubscriber(
+                "manager@example.test", "active", OffsetDateTime.now().minusMinutes(1));
         var token = (String) jdbc.queryForObject(
                 "SELECT unsubscribe_token FROM zelglihof.subscriber WHERE id = ?", String.class, subscriberId);
         mvc.perform(post("/api/v1/studio/zelglihof/campaigns/{id}/test", campaignId)
@@ -624,17 +638,24 @@ class StudioNewsletterIntegrationTest {
         var id = UUID.randomUUID();
         var confirmedAt = "active".equals(status) ? createdAt : null;
         var unsubscribedAt = "unsubscribed".equals(status) ? createdAt : null;
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO zelglihof.subscriber (
                     id, email, status, requested_at, confirmed_at, unsubscribed_at,
                     confirmation_token_hash, unsubscribe_token, created_at, updated_at
                 )
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                id, email, status, createdAt, confirmedAt, unsubscribedAt,
+                id,
+                email,
+                status,
+                createdAt,
+                confirmedAt,
+                unsubscribedAt,
                 NewsletterTokens.hash(NewsletterTokens.newToken()),
                 NewsletterTokens.newToken(),
-                createdAt, createdAt);
+                createdAt,
+                createdAt);
         return id;
     }
 
@@ -651,50 +672,51 @@ class StudioNewsletterIntegrationTest {
     }
 
     private static String escapeJson(String value) {
-        return value
-                .replace("\\", "\\\\")
+        return value.replace("\\", "\\\\")
                 .replace("\"", "\\\"")
                 .replace("\n", "\\n")
                 .replace("\r", "\\r");
     }
 
     private CampaignRow getCampaign(String token, UUID id) throws Exception {
-        var result = mvc.perform(get("/api/v1/studio/zelglihof/campaigns/{id}", id)
-                        .header("Authorization", "Bearer " + token))
+        var result = mvc.perform(
+                        get("/api/v1/studio/zelglihof/campaigns/{id}", id).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andReturn();
         var json = result.getResponse().getContentAsString();
-        return new CampaignRow(
-                JsonPath.<String>read(json, "$.status"),
-                JsonPath.<String>read(json, "$.updatedAt"));
+        return new CampaignRow(JsonPath.<String>read(json, "$.status"), JsonPath.<String>read(json, "$.updatedAt"));
     }
 
     private String campaignStatus(UUID id) {
         return jdbc.queryForObject("SELECT status FROM zelglihof.campaign WHERE id = ?", String.class, id);
     }
 
-    private void insertMessage(UUID campaignId,
-                               String status,
-                               int attemptCount,
-                               OffsetDateTime now,
-                               OffsetDateTime lockedAt,
-                               OffsetDateTime finishedAt,
-                               String recipient,
-                               String subject) {
-        insertMessageWithId(UUID.randomUUID(), campaignId, status, attemptCount, now, lockedAt, finishedAt, recipient, subject);
+    private void insertMessage(
+            UUID campaignId,
+            String status,
+            int attemptCount,
+            OffsetDateTime now,
+            OffsetDateTime lockedAt,
+            OffsetDateTime finishedAt,
+            String recipient,
+            String subject) {
+        insertMessageWithId(
+                UUID.randomUUID(), campaignId, status, attemptCount, now, lockedAt, finishedAt, recipient, subject);
     }
 
-    private void insertMessageWithId(UUID id,
-                                     UUID campaignId,
-                                     String status,
-                                     int attemptCount,
-                                     OffsetDateTime now,
-                                     OffsetDateTime lockedAt,
-                                     OffsetDateTime finishedAt,
-                                     String recipient,
-                                     String subject) {
+    private void insertMessageWithId(
+            UUID id,
+            UUID campaignId,
+            String status,
+            int attemptCount,
+            OffsetDateTime now,
+            OffsetDateTime lockedAt,
+            OffsetDateTime finishedAt,
+            String recipient,
+            String subject) {
         var availableAt = "PENDING".equals(status) ? now : null;
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO messaging.message (
                     id, queue_id, site, type, sender, recipient, reply_to, subject, text, html,
                     list_unsubscribe, mailbox, correlation_id, status, attempt_count,
@@ -703,8 +725,19 @@ class StudioNewsletterIntegrationTest {
                 VALUES (?, ?, 'zelglihof', 'email', 'newsletter@zelglihof.test', ?, 'inbox@zelglihof.test',
                         ?, 'Body', '<p>Body</p>', NULL, 'zelglihof-newsletter', ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                id, UUID.randomUUID(), recipient, subject, campaignId, status, attemptCount,
-                availableAt, lockedAt, now, finishedAt, now, now);
+                id,
+                UUID.randomUUID(),
+                recipient,
+                subject,
+                campaignId,
+                status,
+                attemptCount,
+                availableAt,
+                lockedAt,
+                now,
+                finishedAt,
+                now,
+                now);
     }
 
     private Map<String, Object> subscriber(String email) {
@@ -736,14 +769,12 @@ class StudioNewsletterIntegrationTest {
 
     private static String sha256(String value) {
         try {
-            var digest = MessageDigest.getInstance("SHA-256")
-                    .digest(value.getBytes(StandardCharsets.UTF_8));
+            var digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (Exception exception) {
             throw new IllegalStateException(exception);
         }
     }
 
-    private record CampaignRow(String status, String updatedAt) {
-    }
+    private record CampaignRow(String status, String updatedAt) {}
 }

@@ -40,17 +40,17 @@ public class DonationEntity implements Persistable<UUID> {
     @Transient
     private boolean newEntity;
 
-    protected DonationEntity() {
-    }
+    protected DonationEntity() {}
 
-    public DonationEntity(UUID id,
-                          String title,
-                          String description,
-                          String contact,
-                          OffsetDateTime startsAt,
-                          OffsetDateTime endsAt,
-                          OffsetDateTime createdAt,
-                          OffsetDateTime updatedAt) {
+    public DonationEntity(
+            UUID id,
+            String title,
+            String description,
+            String contact,
+            OffsetDateTime startsAt,
+            OffsetDateTime endsAt,
+            OffsetDateTime createdAt,
+            OffsetDateTime updatedAt) {
         this.id = id;
         this.title = title;
         this.description = description;
@@ -67,12 +67,13 @@ public class DonationEntity implements Persistable<UUID> {
         return newEntity;
     }
 
-    public void update(String title,
-                       String description,
-                       String contact,
-                       OffsetDateTime startsAt,
-                       OffsetDateTime endsAt,
-                       OffsetDateTime updatedAt) {
+    public void update(
+            String title,
+            String description,
+            String contact,
+            OffsetDateTime startsAt,
+            OffsetDateTime endsAt,
+            OffsetDateTime updatedAt) {
         this.title = title;
         this.description = description;
         this.contact = contact;

@@ -17,5 +17,4 @@ public record InquirySubmissionRequest(
         @Size(max = 3000) String location,
         @NotNull @Min(1) @Max(10000) Integer guests,
         @Size(max = 3000) String note,
-        @Size(max = 3000) String website) {
-}
+        @Size(max = 3000) String website) {}

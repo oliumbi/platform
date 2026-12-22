@@ -32,9 +32,7 @@ public class EventStudioController {
     private final EventStudioService events;
     private final AuditRecorder audits;
 
-    public EventStudioController(IdentityAuthorization authorization,
-                                 EventStudioService events,
-                                 AuditRecorder audits) {
+    public EventStudioController(IdentityAuthorization authorization, EventStudioService events, AuditRecorder audits) {
         this.authorization = authorization;
         this.events = events;
         this.audits = audits;

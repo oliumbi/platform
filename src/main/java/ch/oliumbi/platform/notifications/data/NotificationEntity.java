@@ -44,11 +44,17 @@ public class NotificationEntity {
     @Column(name = "read_at")
     private OffsetDateTime readAt;
 
-    protected NotificationEntity() {
-    }
+    protected NotificationEntity() {}
 
-    public NotificationEntity(UUID accountId, String site, String event, String entity, UUID entityId,
-                              String title, String body, OffsetDateTime createdAt) {
+    public NotificationEntity(
+            UUID accountId,
+            String site,
+            String event,
+            String entity,
+            UUID entityId,
+            String title,
+            String body,
+            OffsetDateTime createdAt) {
         this.accountId = accountId;
         this.site = site;
         this.event = event;

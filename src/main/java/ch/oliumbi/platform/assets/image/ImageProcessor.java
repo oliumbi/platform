@@ -24,7 +24,8 @@ public class ImageProcessor {
 
     public List<ImageRendition> process(Path upload, Path directory) {
         if (!permits.tryAcquire()) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "asset.processor_busy", "Image processor is busy. Try again.");
+            throw new ApiException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "asset.processor_busy", "Image processor is busy. Try again.");
         }
         try {
             var format = ImageInput.inspect(upload);

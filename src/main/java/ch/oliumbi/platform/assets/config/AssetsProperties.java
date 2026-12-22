@@ -13,5 +13,4 @@ public record AssetsProperties(
         @NotNull @DefaultValue("./media") Path storageRoot,
         @Min(1) @DefaultValue("52428800") long documentMaxBytes,
         @Min(1) @DefaultValue("24") long cleanupGraceHours,
-        @Min(1) @DefaultValue("3600000") long cleanupDelayMs) {
-}
+        @Min(1) @DefaultValue("3600000") long cleanupDelayMs) {}

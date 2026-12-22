@@ -49,19 +49,19 @@ public class ArticleEntity implements Persistable<UUID> {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
-    protected ArticleEntity() {
-    }
+    protected ArticleEntity() {}
 
-    public ArticleEntity(UUID id,
-                         String slug,
-                         String title,
-                         String description,
-                         UUID imageId,
-                         String body,
-                         boolean published,
-                         LocalDate publishedOn,
-                         OffsetDateTime createdAt,
-                         OffsetDateTime updatedAt) {
+    public ArticleEntity(
+            UUID id,
+            String slug,
+            String title,
+            String description,
+            UUID imageId,
+            String body,
+            boolean published,
+            LocalDate publishedOn,
+            OffsetDateTime createdAt,
+            OffsetDateTime updatedAt) {
         this.id = id;
         this.slug = slug;
         this.title = title;
@@ -74,14 +74,15 @@ public class ArticleEntity implements Persistable<UUID> {
         this.updatedAt = updatedAt;
     }
 
-    public void update(String slug,
-                       String title,
-                       String description,
-                       UUID imageId,
-                       String body,
-                       boolean published,
-                       LocalDate publishedOn,
-                       OffsetDateTime updatedAt) {
+    public void update(
+            String slug,
+            String title,
+            String description,
+            UUID imageId,
+            String body,
+            boolean published,
+            LocalDate publishedOn,
+            OffsetDateTime updatedAt) {
         this.slug = slug;
         this.title = title;
         this.description = description;

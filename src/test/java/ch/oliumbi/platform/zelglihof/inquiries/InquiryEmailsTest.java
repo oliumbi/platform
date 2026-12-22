@@ -1,7 +1,8 @@
 package ch.oliumbi.platform.zelglihof.inquiries;
 
-import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
 
 class InquiryEmailsTest {
 

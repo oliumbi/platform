@@ -1,11 +1,12 @@
 package ch.oliumbi.platform.messaging.data;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import ch.oliumbi.platform.messaging.api.EmailMessage;
 import ch.oliumbi.platform.messaging.domain.DeliveryState;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import static org.assertj.core.api.Assertions.assertThat;
 
 class MessageResponseTest {
 
@@ -16,8 +17,17 @@ class MessageResponseTest {
     void listViewExposesSenderAndLeaseTimestamp() {
         var queued = new QueueMessageEntity(
                 UUID.fromString("11111111-2222-3333-4444-555555555555"),
-                new EmailMessage("zelglihof", "hof@zelglihof.ch", "visitor@example.com", null,
-                        "Neue Hofanfrage", "details", null, "default", null), QUEUED_AT);
+                new EmailMessage(
+                        "zelglihof",
+                        "hof@zelglihof.ch",
+                        "visitor@example.com",
+                        null,
+                        "Neue Hofanfrage",
+                        "details",
+                        null,
+                        "default",
+                        null),
+                QUEUED_AT);
         var message = new MessageEntity(queued, new DeliveryState.Pending(0, QUEUED_AT));
         message.apply(new DeliveryState.Processing(1, NOW));
 

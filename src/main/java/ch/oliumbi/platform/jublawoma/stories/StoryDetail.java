@@ -12,5 +12,4 @@ public record StoryDetail(
         ImageSummary image,
         String body,
         String author,
-        List<ImageSummary> gallery) {
-}
+        List<ImageSummary> gallery) {}

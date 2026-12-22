@@ -1,5 +1,9 @@
 package ch.oliumbi.platform.analytics.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+
 import ch.oliumbi.platform.analytics.service.AnalyticsService.TrafficDay;
 import ch.oliumbi.platform.analytics.service.AnalyticsService.TrafficRemaining;
 import ch.oliumbi.platform.analytics.service.AnalyticsService.TrafficRoute;
@@ -9,9 +13,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
 
 class AnalyticsServiceTest {
 
@@ -31,20 +32,17 @@ class AnalyticsServiceTest {
 
     @Test
     void rejectsUnknownSitesAndInvalidRoutesBeforeTouchingTheDatabase() {
-        assertThatThrownBy(() -> service.record("bad", "/"))
-                .isInstanceOfSatisfying(ApiException.class, exception -> {
-                    assertThat(exception.status()).isEqualTo(HttpStatus.BAD_REQUEST);
-                    assertThat(exception.code()).isEqualTo("validation.failed");
-                });
-        assertThatThrownBy(() -> service.record(null, "/"))
-                .isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> service.record("bad", "/")).isInstanceOfSatisfying(ApiException.class, exception -> {
+            assertThat(exception.status()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(exception.code()).isEqualTo("validation.failed");
+        });
+        assertThatThrownBy(() -> service.record(null, "/")).isInstanceOf(ApiException.class);
         assertThatThrownBy(() -> service.record("jublawoma", " "))
                 .isInstanceOfSatisfying(ApiException.class, exception -> {
                     assertThat(exception.status()).isEqualTo(HttpStatus.BAD_REQUEST);
                     assertThat(exception.code()).isEqualTo("validation.failed");
                 });
-        assertThatThrownBy(() -> service.record("jublawoma", "x".repeat(121)))
-                .isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> service.record("jublawoma", "x".repeat(121))).isInstanceOf(ApiException.class);
         assertThatThrownBy(() -> service.summary("bad", 30, 5))
                 .isInstanceOfSatisfying(ApiException.class, exception -> {
                     assertThat(exception.status()).isEqualTo(HttpStatus.BAD_REQUEST);
@@ -77,9 +75,7 @@ class AnalyticsServiceTest {
                 new TrafficDay("2026-01-07", 5),
                 new TrafficDay("2026-01-08", 6));
         var routes = List.of(
-                new TrafficRoute("/events", 20),
-                new TrafficRoute("/stories", 10),
-                new TrafficRoute("/home", 5));
+                new TrafficRoute("/events", 20), new TrafficRoute("/stories", 10), new TrafficRoute("/home", 5));
 
         var summary = AnalyticsService.summarize(days, routes, 11, 1);
 

@@ -1,5 +1,13 @@
 package ch.oliumbi.platform.unclet.showcases;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import ch.oliumbi.platform.identity.api.SessionService;
 import ch.oliumbi.platform.unclet.service.UncletIntegrationSupport;
 import com.jayway.jsonpath.JsonPath;
@@ -19,13 +27,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
@@ -61,13 +62,11 @@ class ShowcaseStudioIntegrationTest {
         mvc.perform(get("/api/v1/studio/unclet/showcases"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("auth.unauthorized"));
-        mvc.perform(get("/api/v1/studio/unclet/showcases")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer wrong-token"))
+        mvc.perform(get("/api/v1/studio/unclet/showcases").header(HttpHeaders.AUTHORIZATION, "Bearer wrong-token"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("auth.unauthorized"));
         var otherSite = token("jublawoma-manager", "jublawoma.manage");
-        mvc.perform(get("/api/v1/studio/unclet/showcases")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + otherSite))
+        mvc.perform(get("/api/v1/studio/unclet/showcases").header(HttpHeaders.AUTHORIZATION, "Bearer " + otherSite))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("auth.forbidden"));
         mvc.perform(post("/api/v1/studio/unclet/showcases")
@@ -82,7 +81,8 @@ class ShowcaseStudioIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token("manager", "unclet.manage")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").isEmpty());
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM unclet.showcase", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM unclet.showcase", Integer.class))
+                .isZero();
     }
 
     @Test
@@ -95,8 +95,8 @@ class ShowcaseStudioIntegrationTest {
         var created = mvc.perform(post("/api/v1/studio/unclet/showcases")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(showcaseBody("my-showcase", "  My Showcase  ", "Zurich", 12, coverId,
-                                true, today, "Body")))
+                        .content(showcaseBody(
+                                "my-showcase", "  My Showcase  ", "Zurich", 12, coverId, true, today, "Body")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.slug").value("my-showcase"))
                 .andExpect(jsonPath("$.title").value("My Showcase"))
@@ -139,8 +139,7 @@ class ShowcaseStudioIntegrationTest {
         mvc.perform(post("/api/v1/studio/unclet/showcases")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(showcaseBody("wrong-image", "Title", "Zurich", 12, wrongSiteId,
-                                false, null, null)))
+                        .content(showcaseBody("wrong-image", "Title", "Zurich", 12, wrongSiteId, false, null, null)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("resource.not_found"));
 
@@ -157,22 +156,21 @@ class ShowcaseStudioIntegrationTest {
         var first = mvc.perform(post("/api/v1/studio/unclet/showcases")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(showcaseBody("alpha-showcase", "Alpha Showcase", "Zurich", 12, null,
-                                true, today, "Alpha body")))
+                        .content(showcaseBody(
+                                "alpha-showcase", "Alpha Showcase", "Zurich", 12, null, true, today, "Alpha body")))
                 .andExpect(status().isCreated())
                 .andReturn();
         var firstId = JsonPath.read(first.getResponse().getContentAsString(), "$.id");
         var second = mvc.perform(post("/api/v1/studio/unclet/showcases")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(showcaseBody("beta-showcase", "100% Beta Showcase", "Bern", 8, null,
-                                true, today, "Beta body")))
+                        .content(showcaseBody(
+                                "beta-showcase", "100% Beta Showcase", "Bern", 8, null, true, today, "Beta body")))
                 .andExpect(status().isCreated())
                 .andReturn();
         var secondId = JsonPath.read(second.getResponse().getContentAsString(), "$.id");
 
-        mvc.perform(get("/api/v1/studio/unclet/showcases")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+        mvc.perform(get("/api/v1/studio/unclet/showcases").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(2))
                 .andExpect(jsonPath("$.page.totalElements").value(2));
@@ -221,8 +219,8 @@ class ShowcaseStudioIntegrationTest {
         var created = mvc.perform(post("/api/v1/studio/unclet/showcases")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(showcaseBody("my-showcase", "My Showcase", "Zurich", 12, coverId,
-                                true, today, "Body")))
+                        .content(
+                                showcaseBody("my-showcase", "My Showcase", "Zurich", 12, coverId, true, today, "Body")))
                 .andExpect(status().isCreated())
                 .andReturn();
         var id = UUID.fromString(JsonPath.read(created.getResponse().getContentAsString(), "$.id"));
@@ -231,30 +229,27 @@ class ShowcaseStudioIntegrationTest {
         mvc.perform(put("/api/v1/studio/unclet/showcases/" + id)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(showcaseUpdateBody("my-showcase", "Unpublished", "Zurich", 12, coverId,
-                                false, today, "Body", updatedAt)))
+                        .content(showcaseUpdateBody(
+                                "my-showcase", "Unpublished", "Zurich", 12, coverId, false, today, "Body", updatedAt)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.published").value(false))
                 .andExpect(jsonPath("$.title").value("Unpublished"));
-        mvc.perform(get("/api/v1/studio/unclet/showcases/" + id)
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+        mvc.perform(get("/api/v1/studio/unclet/showcases/" + id).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Unpublished"));
-        mvc.perform(get("/api/v1/public/unclet/showcases/my-showcase"))
-                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/public/unclet/showcases/my-showcase")).andExpect(status().isNotFound());
         mvc.perform(put("/api/v1/studio/unclet/showcases/" + id)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(showcaseUpdateBody("my-showcase", "Stale", "Zurich", 12, coverId,
-                                false, today, "Body", updatedAt)))
+                        .content(showcaseUpdateBody(
+                                "my-showcase", "Stale", "Zurich", 12, coverId, false, today, "Body", updatedAt)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("resource.conflict"));
 
         var other = mvc.perform(post("/api/v1/studio/unclet/showcases")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(showcaseBody("other-showcase", "Other", "Bern", 4, null,
-                                false, null, null)))
+                        .content(showcaseBody("other-showcase", "Other", "Bern", 4, null, false, null, null)))
                 .andExpect(status().isCreated())
                 .andReturn();
         var otherId = UUID.fromString(JsonPath.read(other.getResponse().getContentAsString(), "$.id"));
@@ -262,23 +257,23 @@ class ShowcaseStudioIntegrationTest {
         mvc.perform(put("/api/v1/studio/unclet/showcases/" + otherId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(showcaseUpdateBody("my-showcase", "Collision", "Bern", 4, null,
-                                false, null, null, otherUpdatedAt)))
+                        .content(showcaseUpdateBody(
+                                "my-showcase", "Collision", "Bern", 4, null, false, null, null, otherUpdatedAt)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("resource.conflict"));
         mvc.perform(put("/api/v1/studio/unclet/showcases/" + otherId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(showcaseUpdateBody("other-showcase", "Other", "Bern", 4, null,
-                                false, null, null, "not-a-timestamp")))
+                        .content(showcaseUpdateBody(
+                                "other-showcase", "Other", "Bern", 4, null, false, null, null, "not-a-timestamp")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"));
         var missingId = UUID.randomUUID();
         mvc.perform(put("/api/v1/studio/unclet/showcases/" + missingId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(showcaseUpdateBody("missing-showcase", "Missing", "Bern", 4, null,
-                                false, null, null, updatedAt)))
+                        .content(showcaseUpdateBody(
+                                "missing-showcase", "Missing", "Bern", 4, null, false, null, null, updatedAt)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("resource.not_found"));
         mvc.perform(get("/api/v1/studio/unclet/showcases/" + missingId)
@@ -299,8 +294,15 @@ class ShowcaseStudioIntegrationTest {
         var created = mvc.perform(post("/api/v1/studio/unclet/showcases")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(showcaseBody("delete-showcase", "Delete", "Zurich", 10, coverId,
-                                true, LocalDate.now().toString(), "Body")))
+                        .content(showcaseBody(
+                                "delete-showcase",
+                                "Delete",
+                                "Zurich",
+                                10,
+                                coverId,
+                                true,
+                                LocalDate.now().toString(),
+                                "Body")))
                 .andExpect(status().isCreated())
                 .andReturn();
         var id = UUID.fromString(JsonPath.read(created.getResponse().getContentAsString(), "$.id"));
@@ -316,9 +318,9 @@ class ShowcaseStudioIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isNoContent());
         assertThat(jdbc.queryForObject(
-                "SELECT count(*) FROM unclet.showcase_image WHERE showcase_id = ?", Integer.class, id)).isZero();
-        mvc.perform(get("/api/v1/studio/unclet/showcases/" + id)
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                        "SELECT count(*) FROM unclet.showcase_image WHERE showcase_id = ?", Integer.class, id))
+                .isZero();
+        mvc.perform(get("/api/v1/studio/unclet/showcases/" + id).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isNotFound());
         mvc.perform(delete("/api/v1/studio/unclet/showcases/" + id)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
@@ -352,14 +354,15 @@ class ShowcaseStudioIntegrationTest {
         return UncletIntegrationSupport.token(jdbc, passwords, sessions, name, permissions);
     }
 
-    private static String showcaseBody(String slug,
-                                       String title,
-                                       String location,
-                                       int guestCount,
-                                       UUID imageId,
-                                       boolean published,
-                                       String publishedOn,
-                                       String body) {
+    private static String showcaseBody(
+            String slug,
+            String title,
+            String location,
+            int guestCount,
+            UUID imageId,
+            boolean published,
+            String publishedOn,
+            String body) {
         return """
                 {
                   "slug": "%s",
@@ -371,19 +374,27 @@ class ShowcaseStudioIntegrationTest {
                   "publishedOn": %s,
                   "body": %s
                 }
-                """.formatted(slug, title, location, guestCount, jsonString(imageId), published,
-                jsonString(publishedOn), jsonString(body));
+                """.formatted(
+                        slug,
+                        title,
+                        location,
+                        guestCount,
+                        jsonString(imageId),
+                        published,
+                        jsonString(publishedOn),
+                        jsonString(body));
     }
 
-    private static String showcaseUpdateBody(String slug,
-                                             String title,
-                                             String location,
-                                             int guestCount,
-                                             UUID imageId,
-                                             boolean published,
-                                             String publishedOn,
-                                             String body,
-                                             String updatedAt) {
+    private static String showcaseUpdateBody(
+            String slug,
+            String title,
+            String location,
+            int guestCount,
+            UUID imageId,
+            boolean published,
+            String publishedOn,
+            String body,
+            String updatedAt) {
         return "{\"values\":"
                 + showcaseBody(slug, title, location, guestCount, imageId, published, publishedOn, body)
                 + ",\"updatedAt\":\"" + updatedAt + "\"}";

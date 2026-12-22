@@ -28,8 +28,7 @@ public class SubscriberRepository {
     }
 
     public void lockEmail(String email) {
-        jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))",
-                resultSet -> null, email);
+        jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", resultSet -> null, email);
     }
 
     public SubscriberRow findByEmailForUpdate(String email) {
@@ -45,7 +44,8 @@ public class SubscriberRepository {
     }
 
     public SubscriberRow findByConfirmationHashForUpdate(String hash) {
-        return first("SELECT " + COLUMNS + " FROM zelglihof.subscriber WHERE confirmation_token_hash = ? FOR UPDATE", hash);
+        return first(
+                "SELECT " + COLUMNS + " FROM zelglihof.subscriber WHERE confirmation_token_hash = ? FOR UPDATE", hash);
     }
 
     public SubscriberRow findByUnsubscribeTokenForUpdate(String token) {
@@ -71,7 +71,8 @@ public class SubscriberRepository {
 
     public int upsertRequest(String email, String confirmationHash, String unsubscribeToken, Instant now) {
         var timestamp = ZelglihofTimes.offset(now);
-        return jdbc.update("""
+        return jdbc.update(
+                """
                 INSERT INTO zelglihof.subscriber (
                     id, email, status, requested_at, confirmation_token_hash,
                     unsubscribe_token, created_at, updated_at
@@ -84,14 +85,7 @@ public class SubscriberRepository {
                     unsubscribed_at = NULL,
                     confirmation_token_hash = EXCLUDED.confirmation_token_hash,
                     updated_at = EXCLUDED.updated_at
-                """,
-                UUID.randomUUID(),
-                email,
-                timestamp,
-                confirmationHash,
-                unsubscribeToken,
-                timestamp,
-                timestamp);
+                """, UUID.randomUUID(), email, timestamp, confirmationHash, unsubscribeToken, timestamp, timestamp);
     }
 
     public int restartConfirmation(UUID id, String email, String confirmationHash, Instant now) {
@@ -177,6 +171,5 @@ public class SubscriberRepository {
             String confirmationTokenHash,
             String unsubscribeToken,
             Instant createdAt,
-            Instant updatedAt) {
-    }
+            Instant updatedAt) {}
 }

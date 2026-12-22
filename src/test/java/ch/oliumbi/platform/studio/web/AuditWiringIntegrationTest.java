@@ -1,5 +1,13 @@
 package ch.oliumbi.platform.studio.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import ch.oliumbi.platform.identity.api.SessionCreateRequest;
 import ch.oliumbi.platform.identity.api.SessionService;
 import com.jayway.jsonpath.JsonPath;
@@ -31,17 +39,8 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {
-        "messaging.worker.initial-delay-ms=3600000"
-})
+@SpringBootTest(properties = {"messaging.worker.initial-delay-ms=3600000"})
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
 class AuditWiringIntegrationTest {
 
@@ -295,8 +294,8 @@ class AuditWiringIntegrationTest {
         assertThat(auditCount()).isEqualTo(beforeFailed);
     }
 
-    private void assertAudit(String site, String action, String entity, String entityId,
-                             String actorName, String summary) {
+    private void assertAudit(
+            String site, String action, String entity, String entityId, String actorName, String summary) {
         var rows = jdbc.queryForList("""
                 SELECT site, actor_name, action, entity, entity_id, summary
                 FROM studio.audit_event

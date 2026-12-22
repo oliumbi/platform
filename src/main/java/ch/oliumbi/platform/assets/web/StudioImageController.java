@@ -47,8 +47,12 @@ public class StudioImageController {
     private final AuditRecorder audits;
     private final IdentityAuthorization authorization;
 
-    public StudioImageController(ImageService service, AssetUsageService usage, ContentResponse contentResponse,
-                                 AuditRecorder audits, IdentityAuthorization authorization) {
+    public StudioImageController(
+            ImageService service,
+            AssetUsageService usage,
+            ContentResponse contentResponse,
+            AuditRecorder audits,
+            IdentityAuthorization authorization) {
         this.service = service;
         this.usage = usage;
         this.contentResponse = contentResponse;
@@ -63,9 +67,13 @@ public class StudioImageController {
             @RequestParam(required = false) Boolean visible,
             @RequestParam(required = false) String search,
             @PageableDefault(size = 50)
-            @SortDefault(sort = {"createdAt", "id"}, direction = Sort.Direction.DESC) Pageable pageable) {
+                    @SortDefault(
+                            sort = {"createdAt", "id"},
+                            direction = Sort.Direction.DESC)
+                    Pageable pageable) {
         this.authorization.requireManager(authorization, site);
-        return new PagedModel<>(service.list(AssetRequests.requireSite(site), visible, AssetRequests.optionalSearch(search), pageable));
+        return new PagedModel<>(
+                service.list(AssetRequests.requireSite(site), visible, AssetRequests.optionalSearch(search), pageable));
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -74,11 +82,13 @@ public class StudioImageController {
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam(required = false) String site,
             @Valid @RequestPart("metadata") ImageCreateRequest metadata,
-            @RequestPart("file") MultipartFile file) throws IOException {
+            @RequestPart("file") MultipartFile file)
+            throws IOException {
         var actor = this.authorization.requireManager(authorization, site);
         var scope = AssetRequests.requireSite(site);
         var created = service.create(scope, metadata, file);
-        audits.record(actor, scope, "asset.upload", "image", created.image().id().toString(), null);
+        audits.record(
+                actor, scope, "asset.upload", "image", created.image().id().toString(), null);
         return created;
     }
 
@@ -111,8 +121,8 @@ public class StudioImageController {
         var actor = this.authorization.requireManager(authorization, site);
         var scope = AssetRequests.requireSite(site);
         var updated = service.visibility(id, scope, request);
-        audits.record(actor, scope, "asset.visibility", "image", id.toString(),
-                request.visible() ? "public" : "private");
+        audits.record(
+                actor, scope, "asset.visibility", "image", id.toString(), request.visible() ? "public" : "private");
         return updated;
     }
 

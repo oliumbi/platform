@@ -1,5 +1,15 @@
 package ch.oliumbi.platform.studio.audit;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
 import ch.oliumbi.platform.identity.api.ActorResponse;
 import ch.oliumbi.platform.studio.api.AuditEventResponse;
 import java.time.Instant;
@@ -10,15 +20,6 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.SimpleTransactionStatus;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 class AuditServiceTest {
 
@@ -44,27 +45,30 @@ class AuditServiceTest {
     void listWithoutSiteUsesTheDefaultOrderingAndClampsTheLimit() {
         var id = UUID.randomUUID();
         var createdAt = Instant.parse("2026-10-25T10:00:00Z");
-        var entity = new AuditEventEntity("studio", UUID.randomUUID(), "admin", "account.create", "account",
-                "target-1", "summary", createdAt);
+        var entity = new AuditEventEntity(
+                "studio", UUID.randomUUID(), "admin", "account.create", "account", "target-1", "summary", createdAt);
         setField(entity, "id", id);
         when(events.findAllByOrderByCreatedAtDescIdDesc(PageRequest.of(0, 1))).thenReturn(List.of(entity));
 
         var result = service.list(null, 0);
 
-        assertThat(result).containsExactly(new AuditEventResponse(id, createdAt, "studio", "admin",
-                "account.create", "account", "target-1", "summary"));
+        assertThat(result)
+                .containsExactly(new AuditEventResponse(
+                        id, createdAt, "studio", "admin", "account.create", "account", "target-1", "summary"));
     }
 
     @Test
     void listWithSiteFiltersAndCapsTheLimitAtTwoHundred() {
-        when(events.findBySiteOrderByCreatedAtDescIdDesc("studio", PageRequest.of(0, 200))).thenReturn(List.of());
+        when(events.findBySiteOrderByCreatedAtDescIdDesc("studio", PageRequest.of(0, 200)))
+                .thenReturn(List.of());
 
         assertThat(service.list(" studio ", 500)).isEmpty();
     }
 
     @Test
     void listTrimsAndKeepsLimitsWithinRange() {
-        when(events.findBySiteOrderByCreatedAtDescIdDesc("studio", PageRequest.of(0, 10))).thenReturn(List.of());
+        when(events.findBySiteOrderByCreatedAtDescIdDesc("studio", PageRequest.of(0, 10)))
+                .thenReturn(List.of());
 
         assertThat(service.list("studio", 10)).isEmpty();
     }

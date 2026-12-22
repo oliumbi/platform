@@ -9,12 +9,12 @@ import jakarta.validation.constraints.Size;
 
 public final class StoryModels {
 
-    private StoryModels() {
-    }
+    private StoryModels() {}
 
     public record StoryInput(
-            @NotBlank @Size(max = 120)
-            @Pattern(regexp = "^[a-z0-9]+(?:-[a-z0-9]+)*$") String slug,
+            @NotBlank @Size(max = 120) @Pattern(regexp = "^[a-z0-9]+(?:-[a-z0-9]+)*$")
+            String slug,
+
             @NotBlank @Size(max = 240) String title,
             @NotBlank @Size(max = 100000) String description,
             @NotBlank @Size(max = 240) String author,
@@ -53,6 +53,5 @@ public final class StoryModels {
             boolean published,
             String publishedOn,
             String createdAt,
-            String updatedAt) {
-    }
+            String updatedAt) {}
 }

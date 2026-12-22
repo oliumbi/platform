@@ -16,8 +16,7 @@ final class JpegInspector {
     private static final int SEGMENT_LENGTH_BYTES = 2;
     private static final byte[] MULTI_PICTURE_SIGNATURE = {'M', 'P', 'F', 0};
 
-    private JpegInspector() {
-    }
+    private JpegInspector() {}
 
     // Input is positioned immediately after the start-of-image marker.
     static void inspect(DataInputStream input) throws IOException {

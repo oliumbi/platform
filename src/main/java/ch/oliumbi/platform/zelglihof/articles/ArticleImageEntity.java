@@ -29,13 +29,10 @@ public class ArticleImageEntity implements Persistable<ArticleImageId> {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
-    protected ArticleImageEntity() {
-    }
+    protected ArticleImageEntity() {}
 
-    public ArticleImageEntity(ArticleImageId id,
-                              String description,
-                              OffsetDateTime createdAt,
-                              OffsetDateTime updatedAt) {
+    public ArticleImageEntity(
+            ArticleImageId id, String description, OffsetDateTime createdAt, OffsetDateTime updatedAt) {
         this.id = id;
         this.description = description;
         this.createdAt = createdAt;

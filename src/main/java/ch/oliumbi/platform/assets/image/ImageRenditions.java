@@ -42,7 +42,8 @@ final class ImageRenditions {
     private ImageRendition master(BufferedImage pixels, ImageFormat format, Path directory) throws IOException {
         var master = Thumbnails.of(pixels)
                 .size(Math.min(pixels.getWidth(), masterMaxSide), Math.min(pixels.getHeight(), masterMaxSide))
-                .keepAspectRatio(true).asBufferedImage();
+                .keepAspectRatio(true)
+                .asBufferedImage();
         try {
             return encoder.write(master, ImageSize.MASTER, format, directory);
         } finally {
@@ -50,8 +51,9 @@ final class ImageRenditions {
         }
     }
 
-    private ImageRendition resize(BufferedImage pixels, int width, int height, ImageSize size,
-                                  ImageFormat format, Path directory) throws IOException {
+    private ImageRendition resize(
+            BufferedImage pixels, int width, int height, ImageSize size, ImageFormat format, Path directory)
+            throws IOException {
         var resized = Thumbnails.of(pixels).forceSize(width, height).asBufferedImage();
         try {
             return encoder.write(resized, size, format, directory);

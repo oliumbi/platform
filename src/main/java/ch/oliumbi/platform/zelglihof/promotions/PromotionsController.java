@@ -20,8 +20,7 @@ public class PromotionsController {
 
     @GetMapping("/promotions")
     public PageResponse<PromotionSummary> promotions(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(required = false) Integer size) {
+            @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer size) {
         return reads.promotions(page, size);
     }
 }

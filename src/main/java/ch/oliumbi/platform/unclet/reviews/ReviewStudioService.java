@@ -48,8 +48,14 @@ public class ReviewStudioService {
     public ReviewResponse create(ReviewInput input) {
         var now = StudioSupport.now();
         var entity = new ReviewEntity(
-                UUID.randomUUID(), input.stars(), input.name(), input.description(),
-                Boolean.TRUE.equals(input.visible()), null, now, now);
+                UUID.randomUUID(),
+                input.stars(),
+                input.name(),
+                input.description(),
+                Boolean.TRUE.equals(input.visible()),
+                null,
+                now,
+                now);
         try {
             reviews.saveAndFlush(entity);
         } catch (DataIntegrityViolationException exception) {
@@ -61,13 +67,15 @@ public class ReviewStudioService {
     @Transactional
     public ReviewResponse update(UUID id, ReviewInput input, String expectedUpdatedAt) {
         var expected = StudioSupport.parseTimestamp(expectedUpdatedAt, "updatedAt");
-        var entity = reviews.findForUpdate(id)
-                .orElseThrow(() -> StudioSupport.notFound("Review not found"));
+        var entity = reviews.findForUpdate(id).orElseThrow(() -> StudioSupport.notFound("Review not found"));
         if (!StudioSupport.sameInstant(entity.getUpdatedAt(), expected)) {
             throw StudioSupport.conflict();
         }
         entity.update(
-                input.stars(), input.name(), input.description(), Boolean.TRUE.equals(input.visible()),
+                input.stars(),
+                input.name(),
+                input.description(),
+                Boolean.TRUE.equals(input.visible()),
                 StudioSupport.nextTimestamp(entity.getUpdatedAt()));
         try {
             reviews.flush();
@@ -79,8 +87,7 @@ public class ReviewStudioService {
 
     @Transactional
     public void delete(UUID id) {
-        var entity = reviews.findById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Review not found"));
+        var entity = reviews.findById(id).orElseThrow(() -> StudioSupport.notFound("Review not found"));
         try {
             reviews.delete(entity);
             reviews.flush();
@@ -90,14 +97,12 @@ public class ReviewStudioService {
     }
 
     private ReviewEntity find(UUID id) {
-        return reviews.findById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Review not found"));
+        return reviews.findById(id).orElseThrow(() -> StudioSupport.notFound("Review not found"));
     }
 
     private static Specification<ReviewEntity> nameMatches(String pattern) {
         var lowerPattern = pattern.toLowerCase(Locale.ROOT);
-        return (root, query, builder) ->
-                builder.like(builder.lower(root.<String>get("name")), lowerPattern, '\\');
+        return (root, query, builder) -> builder.like(builder.lower(root.<String>get("name")), lowerPattern, '\\');
     }
 
     private static ReviewResponse response(ReviewEntity entity) {

@@ -9,8 +9,7 @@ import jakarta.validation.constraints.Size;
 
 public final class ProductVariantStudioModels {
 
-    private ProductVariantStudioModels() {
-    }
+    private ProductVariantStudioModels() {}
 
     public record ProductVariantInput(
             @NotBlank @Size(max = 64) String productId,
@@ -49,6 +48,5 @@ public final class ProductVariantStudioModels {
             String archivedAt,
             String archivedBy,
             String createdAt,
-            String updatedAt) {
-    }
+            String updatedAt) {}
 }

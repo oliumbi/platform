@@ -11,6 +11,7 @@ public class RetentionProperties {
 
     private boolean enabled;
     private String cron = "0 0 4 * * SUN";
+
     @Valid
     private final Days days = new Days();
 
@@ -38,18 +39,25 @@ public class RetentionProperties {
 
         @Min(1)
         private int queue = 30;
+
         @Min(1)
         private int message = 180;
+
         @Min(1)
         private int notification = 180;
+
         @Min(1)
         private int audit = 548;
+
         @Min(1)
         private int analytics = 760;
+
         @Min(1)
         private int product = 730;
+
         @Min(1)
         private int pendingSubscriber = 7;
+
         @Min(1)
         private int unsubscribedSubscriber = 365;
 

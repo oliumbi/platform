@@ -32,17 +32,13 @@ public class DeliveryStore {
     private static final Logger log = LoggerFactory.getLogger(DeliveryStore.class);
 
     public sealed interface ClaimResult {
-        record Empty() implements ClaimResult {
-        }
+        record Empty() implements ClaimResult {}
 
-        record Closed() implements ClaimResult {
-        }
+        record Closed() implements ClaimResult {}
 
-        record Deferred() implements ClaimResult {
-        }
+        record Deferred() implements ClaimResult {}
 
-        record Claimed(DeliveryClaim claim) implements ClaimResult {
-        }
+        record Claimed(DeliveryClaim claim) implements ClaimResult {}
     }
 
     private final MessageRepository messages;
@@ -50,10 +46,11 @@ public class DeliveryStore {
     private final DeliveryStateMachine stateMachine;
     private final Clock clock;
 
-    public DeliveryStore(MessageRepository messages,
-                         MessageAttemptRepository attempts,
-                         DeliveryStateMachine stateMachine,
-                         @Qualifier("messagingClock") Clock clock) {
+    public DeliveryStore(
+            MessageRepository messages,
+            MessageAttemptRepository attempts,
+            DeliveryStateMachine stateMachine,
+            @Qualifier("messagingClock") Clock clock) {
         this.messages = messages;
         this.attempts = attempts;
         this.stateMachine = stateMachine;
@@ -104,16 +101,20 @@ public class DeliveryStore {
 
         switch (stateMachine.complete(message.state(), claim.attempt(), result, now)) {
             case DeliveryStateMachine.CompletionDecision.Stale ignored ->
-                    log.warn("Ignored stale completion for message {} attempt {}", claim.messageId(), claim.attempt());
+                log.warn("Ignored stale completion for message {} attempt {}", claim.messageId(), claim.attempt());
             case DeliveryStateMachine.CompletionDecision.Accepted accepted -> {
                 var attempt = attempts.findByMessageIdAndAttemptNumber(claim.messageId(), claim.attempt())
                         .orElseThrow(() -> new IllegalStateException(
                                 "message/attempt " + claim.messageId() + "/" + claim.attempt() + " not found"));
                 attempt.finish(accepted.outcome(), accepted.detail(), now);
                 message.apply(accepted.next());
-                accepted.detail().ifPresent(detail ->
-                        log.warn("Message {} attempt {}: {} ({})", claim.messageId(), claim.attempt(),
-                                detail.code(), accepted.outcome()));
+                accepted.detail()
+                        .ifPresent(detail -> log.warn(
+                                "Message {} attempt {}: {} ({})",
+                                claim.messageId(),
+                                claim.attempt(),
+                                detail.code(),
+                                accepted.outcome()));
             }
         }
     }

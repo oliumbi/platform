@@ -11,5 +11,4 @@ public record AuditEventResponse(
         String action,
         String entity,
         String entityId,
-        String summary) {
-}
+        String summary) {}

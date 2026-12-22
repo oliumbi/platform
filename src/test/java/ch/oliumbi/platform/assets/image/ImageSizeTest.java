@@ -1,11 +1,12 @@
 package ch.oliumbi.platform.assets.image;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import ch.oliumbi.platform.shared.web.ApiException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ImageSizeTest {
 
@@ -25,22 +26,27 @@ class ImageSizeTest {
     @Test
     void masterIsInternalOnly() {
         assertThatThrownBy(() -> ImageSize.parse("master", false))
-                .isInstanceOfSatisfying(ApiException.class,
+                .isInstanceOfSatisfying(
+                        ApiException.class,
                         exception -> assertThat(exception.status()).isEqualTo(HttpStatus.BAD_REQUEST));
     }
 
     @Test
     void rejectsUnknownSizes() {
         assertThatThrownBy(() -> ImageSize.parse("huge", true))
-                .isInstanceOfSatisfying(ApiException.class,
+                .isInstanceOfSatisfying(
+                        ApiException.class,
                         exception -> assertThat(exception.status()).isEqualTo(HttpStatus.BAD_REQUEST));
     }
 
     @Test
     void derivedSizesKeepAPositiveWidthAndBudgetThatGrowWithTheSize() {
-        assertThat(DERIVED.stream().map(ImageSize::width).toList()).isSorted().allSatisfy(width -> assertThat(width).isPositive());
+        assertThat(DERIVED.stream().map(ImageSize::width).toList())
+                .isSorted()
+                .allSatisfy(width -> assertThat(width).isPositive());
         assertThat(DERIVED.stream().map(ImageSize::budgetBytes).toList())
-                .isSorted().allSatisfy(budget -> assertThat(budget).isPositive());
+                .isSorted()
+                .allSatisfy(budget -> assertThat(budget).isPositive());
     }
 
     @Test

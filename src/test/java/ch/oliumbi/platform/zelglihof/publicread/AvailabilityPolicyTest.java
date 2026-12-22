@@ -1,7 +1,8 @@
 package ch.oliumbi.platform.zelglihof.publicread;
 
-import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
 
 class AvailabilityPolicyTest {
 
@@ -23,8 +24,7 @@ class AvailabilityPolicyTest {
 
     @Test
     void variantStockDistinguishesUntrackedSoldOutAndRemaining() {
-        assertThat(AvailabilityPolicy.variantStock(null))
-                .isEqualTo(new VariantStock("untracked", null, null));
+        assertThat(AvailabilityPolicy.variantStock(null)).isEqualTo(new VariantStock("untracked", null, null));
         assertThat(AvailabilityPolicy.variantStock(0))
                 .isEqualTo(new VariantStock("sold-out", 0, "zelglihof_availability_sold_out"));
         assertThat(AvailabilityPolicy.variantStock(-2))

@@ -27,8 +27,12 @@ final class ImageEncoder {
         var stored = FileInspection.inspect(path, format.contentType());
         if (size == ImageSize.MASTER) {
             // Logged so the ~2 MiB JPEG / ~8 MiB PNG master tuning targets can be validated on real uploads.
-            log.info("Image master {} {}x{} encoded to {} bytes", format.extension(),
-                    pixels.getWidth(), pixels.getHeight(), stored.bytes());
+            log.info(
+                    "Image master {} {}x{} encoded to {} bytes",
+                    format.extension(),
+                    pixels.getWidth(),
+                    pixels.getHeight(),
+                    stored.bytes());
         }
         return new ImageRendition(size, format, pixels.getWidth(), pixels.getHeight(), stored);
     }
@@ -40,7 +44,7 @@ final class ImageEncoder {
         }
         var writer = writers.next();
         try (var stream = Files.newOutputStream(path);
-             var output = ImageIO.createImageOutputStream(stream)) {
+                var output = ImageIO.createImageOutputStream(stream)) {
             writer.setOutput(output);
             var parameters = writer.getDefaultWriteParam();
             if (parameters.canWriteCompressed()) {

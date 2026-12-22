@@ -22,9 +22,8 @@ public interface StoryImageRepository extends JpaRepository<StoryImageEntity, St
             WHERE s.id.storyId = :storyId
               AND LOWER(s.description) LIKE LOWER(:pattern) ESCAPE '\\'
             """)
-    Page<StoryImageEntity> searchByStoryId(@Param("storyId") UUID storyId,
-                                           @Param("pattern") String pattern,
-                                           Pageable pageable);
+    Page<StoryImageEntity> searchByStoryId(
+            @Param("storyId") UUID storyId, @Param("pattern") String pattern, Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<StoryImageEntity> findLockedById(StoryImageId id);

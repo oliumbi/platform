@@ -1,10 +1,11 @@
 package ch.oliumbi.platform.maintenance.retention;
 
-import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+
+import org.junit.jupiter.api.Test;
 
 class RetentionSchedulerTest {
 
@@ -16,7 +17,9 @@ class RetentionSchedulerTest {
         scheduler.run();
         verify(retention).run();
 
-        doThrow(new IllegalStateException("database unavailable")).when(retention).run();
+        doThrow(new IllegalStateException("database unavailable"))
+                .when(retention)
+                .run();
         assertThatCode(scheduler::run).doesNotThrowAnyException();
     }
 }

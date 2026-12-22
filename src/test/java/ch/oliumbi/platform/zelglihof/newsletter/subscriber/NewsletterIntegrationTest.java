@@ -1,5 +1,10 @@
 package ch.oliumbi.platform.zelglihof.newsletter.subscriber;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.HexFormat;
@@ -18,18 +23,15 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {
-        "ZELGLIHOF_REQUESTS_EMAIL=inbox@zelglihof.test",
-        "ZELGLIHOF_NEWSLETTER_EMAIL=newsletter@zelglihof.test",
-        "MESSAGING_SENDER_EMAIL=sender@zelglihof.test",
-        "ZELGLIHOF_PUBLIC_URL=https://zelglihof.test",
-        "messaging.worker.initial-delay-ms=3600000"
-})
+@SpringBootTest(
+        properties = {
+            "ZELGLIHOF_REQUESTS_EMAIL=inbox@zelglihof.test",
+            "ZELGLIHOF_NEWSLETTER_EMAIL=newsletter@zelglihof.test",
+            "MESSAGING_SENDER_EMAIL=sender@zelglihof.test",
+            "ZELGLIHOF_PUBLIC_URL=https://zelglihof.test",
+            "messaging.worker.initial-delay-ms=3600000"
+        })
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
 class NewsletterIntegrationTest {
 
@@ -86,8 +88,10 @@ class NewsletterIntegrationTest {
         assertThat(confirmation.get("mailbox")).isEqualTo("zelglihof-newsletter");
         assertThat(confirmation.get("list_unsubscribe")).isNull();
         assertThat(confirmation.get("correlation_id")).isNull();
-        assertThat((String) confirmation.get("text")).contains("innerhalb von 48 Stunden", "https://zelglihof.test/newsletter/confirm/" + firstToken);
-        assertThat((String) confirmation.get("html")).contains("https://zelglihof.test/newsletter/confirm/" + firstToken);
+        assertThat((String) confirmation.get("text"))
+                .contains("innerhalb von 48 Stunden", "https://zelglihof.test/newsletter/confirm/" + firstToken);
+        assertThat((String) confirmation.get("html"))
+                .contains("https://zelglihof.test/newsletter/confirm/" + firstToken);
 
         mvc.perform(post("/api/v1/public/zelglihof/newsletter/subscriptions")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -96,9 +100,13 @@ class NewsletterIntegrationTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.outcome").value("suppressed"));
-        assertThat(count("SELECT count(*) FROM queue.message WHERE recipient = 'person@example.com' AND subject = 'Newsletter best\u00e4tigen'")).isEqualTo(1);
+        assertThat(
+                        count(
+                                "SELECT count(*) FROM queue.message WHERE recipient = 'person@example.com' AND subject = 'Newsletter best\u00e4tigen'"))
+                .isEqualTo(1);
 
-        jdbc.update("UPDATE zelglihof.subscriber SET requested_at = now() - interval '6 minutes' WHERE email = 'person@example.com'");
+        jdbc.update(
+                "UPDATE zelglihof.subscriber SET requested_at = now() - interval '6 minutes' WHERE email = 'person@example.com'");
         mvc.perform(post("/api/v1/public/zelglihof/newsletter/subscriptions")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -108,7 +116,10 @@ class NewsletterIntegrationTest {
                 .andExpect(jsonPath("$.outcome").value("confirmation-sent"));
         var tokens = confirmTokens("person@example.com");
         assertThat(tokens).hasSize(2);
-        var secondToken = tokens.stream().filter(token -> !token.equals(firstToken)).findFirst().orElseThrow();
+        var secondToken = tokens.stream()
+                .filter(token -> !token.equals(firstToken))
+                .findFirst()
+                .orElseThrow();
         var resent = subscriber("person@example.com");
         assertThat(resent.get("confirmation_token_hash")).isEqualTo(sha256(secondToken));
         assertThat(resent.get("confirmation_token_hash")).isNotEqualTo(firstHash);
@@ -133,7 +144,10 @@ class NewsletterIntegrationTest {
         mvc.perform(post("/api/v1/public/zelglihof/newsletter/confirmations/{token}", secondToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.outcome").value("already-confirmed"));
-        assertThat(count("SELECT count(*) FROM queue.message WHERE recipient = 'person@example.com' AND subject = 'Willkommen beim Zelglihof'")).isEqualTo(1);
+        assertThat(
+                        count(
+                                "SELECT count(*) FROM queue.message WHERE recipient = 'person@example.com' AND subject = 'Willkommen beim Zelglihof'"))
+                .isEqualTo(1);
 
         mvc.perform(post("/api/v1/public/zelglihof/newsletter/subscriptions")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -143,7 +157,8 @@ class NewsletterIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.outcome").value("suppressed"));
         assertThat(subscriber("person@example.com").get("status")).isEqualTo("active");
-        assertThat(count("SELECT count(*) FROM queue.message WHERE recipient = 'person@example.com'")).isEqualTo(3);
+        assertThat(count("SELECT count(*) FROM queue.message WHERE recipient = 'person@example.com'"))
+                .isEqualTo(3);
 
         mvc.perform(post("/api/v1/public/zelglihof/newsletter/confirmations/{token}", "not-a-real-token"))
                 .andExpect(status().isOk())
@@ -160,13 +175,17 @@ class NewsletterIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.outcome").value("confirmation-sent"));
         var expiredToken = confirmTokens("expired@example.test").getFirst();
-        jdbc.update("UPDATE zelglihof.subscriber SET requested_at = now() - interval '49 hours' WHERE email = 'expired@example.test'");
+        jdbc.update(
+                "UPDATE zelglihof.subscriber SET requested_at = now() - interval '49 hours' WHERE email = 'expired@example.test'");
 
         mvc.perform(post("/api/v1/public/zelglihof/newsletter/confirmations/{token}", expiredToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.outcome").value("expired"));
         assertThat(subscriber("expired@example.test").get("status")).isEqualTo("pending");
-        assertThat(count("SELECT count(*) FROM queue.message WHERE recipient = 'expired@example.test' AND subject = 'Willkommen beim Zelglihof'")).isZero();
+        assertThat(
+                        count(
+                                "SELECT count(*) FROM queue.message WHERE recipient = 'expired@example.test' AND subject = 'Willkommen beim Zelglihof'"))
+                .isZero();
 
         mvc.perform(post("/api/v1/public/zelglihof/newsletter/confirmations/{token}", "missing"))
                 .andExpect(status().isOk())
@@ -223,7 +242,10 @@ class NewsletterIntegrationTest {
                 .andExpect(jsonPath("$.outcome").value("confirmation-sent"));
         var tokens = confirmTokens("reader@example.test");
         assertThat(tokens).hasSize(2);
-        var reToken = tokens.stream().filter(token -> !token.equals(firstToken)).findFirst().orElseThrow();
+        var reToken = tokens.stream()
+                .filter(token -> !token.equals(firstToken))
+                .findFirst()
+                .orElseThrow();
         var pendingAgain = subscriber("reader@example.test");
         assertThat(pendingAgain.get("status")).isEqualTo("pending");
         assertThat(pendingAgain.get("unsubscribe_token")).isEqualTo(originalUnsubscribe);
@@ -232,8 +254,8 @@ class NewsletterIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.outcome").value("confirmed"));
         var welcome = latestMessage("reader@example.test", "Willkommen beim Zelglihof");
-        assertThat(welcome.get("list_unsubscribe")).isEqualTo(
-                "https://zelglihof.test/newsletter/unsubscribe/" + originalUnsubscribe);
+        assertThat(welcome.get("list_unsubscribe"))
+                .isEqualTo("https://zelglihof.test/newsletter/unsubscribe/" + originalUnsubscribe);
         assertThat((String) welcome.get("text")).contains(originalUnsubscribe);
 
         mvc.perform(post("/api/v1/public/zelglihof/newsletter/unsubscribes/{token}", originalUnsubscribe))
@@ -251,7 +273,8 @@ class NewsletterIntegrationTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.outcome").value("confirmation-sent"));
-        assertThat(count("SELECT count(*) FROM zelglihof.subscriber WHERE email = 'bot@example.test'")).isZero();
+        assertThat(count("SELECT count(*) FROM zelglihof.subscriber WHERE email = 'bot@example.test'"))
+                .isZero();
         assertThat(count("SELECT count(*) FROM queue.message")).isZero();
 
         mvc.perform(post("/api/v1/public/zelglihof/newsletter/subscriptions")
@@ -269,7 +292,8 @@ class NewsletterIntegrationTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.outcome").value("confirmation-sent"));
-        assertThat(count("SELECT count(*) FROM zelglihof.subscriber WHERE email = 'no-website@example.test'")).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM zelglihof.subscriber WHERE email = 'no-website@example.test'"))
+                .isEqualTo(1);
     }
 
     private Map<String, Object> subscriber(String email) {
@@ -311,8 +335,7 @@ class NewsletterIntegrationTest {
 
     private static String sha256(String value) {
         try {
-            var digest = MessageDigest.getInstance("SHA-256")
-                    .digest(value.getBytes(StandardCharsets.UTF_8));
+            var digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (Exception exception) {
             throw new IllegalStateException(exception);

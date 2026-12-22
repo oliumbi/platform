@@ -24,8 +24,7 @@ public class AccountPermissionEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected AccountPermissionEntity() {
-    }
+    protected AccountPermissionEntity() {}
 
     public AccountPermissionEntity(UUID accountId, String permission) {
         this.id = new AccountPermissionId(accountId, permission);

@@ -44,15 +44,21 @@ final class ImageDecoder {
     }
 
     private void validateDimensions(int width, int height) {
-        if (width < 1 || height < 1 || width > properties.maxSide() || height > properties.maxSide()
+        if (width < 1
+                || height < 1
+                || width > properties.maxSide()
+                || height > properties.maxSide()
                 || (long) width * height > properties.maxPixels()) {
-            throw new ApiException(HttpStatus.CONTENT_TOO_LARGE, "asset.dimensions_too_large", "Image dimensions exceed the limit");
+            throw new ApiException(
+                    HttpStatus.CONTENT_TOO_LARGE, "asset.dimensions_too_large", "Image dimensions exceed the limit");
         }
     }
 
     private BufferedImage normalize(BufferedImage decoded) {
         // A fresh sRGB buffer contains pixels only; never pass source metadata to a writer.
-        var normalized = new BufferedImage(decoded.getWidth(), decoded.getHeight(),
+        var normalized = new BufferedImage(
+                decoded.getWidth(),
+                decoded.getHeight(),
                 decoded.getColorModel().hasAlpha() ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
         var graphics = normalized.createGraphics();
         try {

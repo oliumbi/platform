@@ -15,8 +15,7 @@ public class AccountPermissionId implements Serializable {
     @Column(name = "permission", nullable = false)
     private String permission;
 
-    protected AccountPermissionId() {
-    }
+    protected AccountPermissionId() {}
 
     public AccountPermissionId(UUID accountId, String permission) {
         this.accountId = accountId;

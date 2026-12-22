@@ -26,8 +26,11 @@ public class StudioDocumentSlotController {
     private final AuditRecorder audits;
     private final IdentityAuthorization authorization;
 
-    public StudioDocumentSlotController(DocumentSlotService service, DocumentService documentService,
-                                        AuditRecorder audits, IdentityAuthorization authorization) {
+    public StudioDocumentSlotController(
+            DocumentSlotService service,
+            DocumentService documentService,
+            AuditRecorder audits,
+            IdentityAuthorization authorization) {
         this.service = service;
         this.documentService = documentService;
         this.audits = audits;

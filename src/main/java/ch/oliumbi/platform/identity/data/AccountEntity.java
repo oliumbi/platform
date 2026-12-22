@@ -39,8 +39,7 @@ public class AccountEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected AccountEntity() {
-    }
+    protected AccountEntity() {}
 
     public AccountEntity(String name, String email, String passwordHash, boolean enabled) {
         this.name = name;

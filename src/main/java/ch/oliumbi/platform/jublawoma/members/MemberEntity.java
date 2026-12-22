@@ -37,16 +37,16 @@ public class MemberEntity implements Persistable<UUID> {
     @Transient
     private boolean newEntity;
 
-    protected MemberEntity() {
-    }
+    protected MemberEntity() {}
 
-    public MemberEntity(UUID id,
-                        String name,
-                        boolean leadership,
-                        UUID imageId,
-                        String groupName,
-                        OffsetDateTime createdAt,
-                        OffsetDateTime updatedAt) {
+    public MemberEntity(
+            UUID id,
+            String name,
+            boolean leadership,
+            UUID imageId,
+            String groupName,
+            OffsetDateTime createdAt,
+            OffsetDateTime updatedAt) {
         this.id = id;
         this.name = name;
         this.leadership = leadership;
@@ -62,11 +62,7 @@ public class MemberEntity implements Persistable<UUID> {
         return newEntity;
     }
 
-    public void update(String name,
-                       boolean leadership,
-                       UUID imageId,
-                       String groupName,
-                       OffsetDateTime updatedAt) {
+    public void update(String name, boolean leadership, UUID imageId, String groupName, OffsetDateTime updatedAt) {
         this.name = name;
         this.leadership = leadership;
         this.imageId = imageId;

@@ -1,7 +1,8 @@
 package ch.oliumbi.platform.assets.image;
 
 public enum ImageFormat {
-    JPEG("jpg", "image/jpeg"), PNG("png", "image/png");
+    JPEG("jpg", "image/jpeg"),
+    PNG("png", "image/png");
 
     private final String extension;
     private final String contentType;

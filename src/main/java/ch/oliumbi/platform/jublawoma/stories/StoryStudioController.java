@@ -32,9 +32,8 @@ public class StoryStudioController {
     private final StoryStudioService stories;
     private final AuditRecorder audits;
 
-    public StoryStudioController(IdentityAuthorization authorization,
-                                 StoryStudioService stories,
-                                 AuditRecorder audits) {
+    public StoryStudioController(
+            IdentityAuthorization authorization, StoryStudioService stories, AuditRecorder audits) {
         this.authorization = authorization;
         this.stories = stories;
         this.audits = audits;

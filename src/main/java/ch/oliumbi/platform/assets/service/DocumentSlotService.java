@@ -22,7 +22,8 @@ public class DocumentSlotService {
     private final DocumentRepository documents;
     private final DocumentService documentService;
 
-    public DocumentSlotService(DocumentSlotRepository slots, DocumentRepository documents, DocumentService documentService) {
+    public DocumentSlotService(
+            DocumentSlotRepository slots, DocumentRepository documents, DocumentService documentService) {
         this.slots = slots;
         this.documents = documents;
         this.documentService = documentService;
@@ -31,17 +32,22 @@ public class DocumentSlotService {
     @Transactional(readOnly = true)
     public List<DocumentSlotResponse> list(String site) {
         requireSlotSite(site);
-        return slots.findAllByOrderByKeyAsc().stream().map(DocumentSlotResponse::fromSlot).toList();
+        return slots.findAllByOrderByKeyAsc().stream()
+                .map(DocumentSlotResponse::fromSlot)
+                .toList();
     }
 
     @Transactional
     public DocumentSlotResponse assign(String site, String key, UUID documentId) {
         requireSlotSite(site);
         requireValidKey(key);
-        var document = documents.findByIdAndSite(documentId, site)
+        var document = documents
+                .findByIdAndSite(documentId, site)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "resource.not_found", "Document not found"));
         if (!document.isPublicVisible()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "asset.document_not_public",
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "asset.document_not_public",
                     "Only public documents can be linked to a website slot");
         }
         var slot = slots.findById(key).orElseGet(() -> new DocumentSlotEntity(key, documentId));
@@ -54,7 +60,8 @@ public class DocumentSlotService {
         requireSlotSite(site);
         requireValidKey(key);
         var slot = slots.findById(key)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "resource.not_found", "Document slot not found"));
+                .orElseThrow(
+                        () -> new ApiException(HttpStatus.NOT_FOUND, "resource.not_found", "Document slot not found"));
         slot.setDocumentId(null);
         return DocumentSlotResponse.fromSlot(slots.saveAndFlush(slot));
     }

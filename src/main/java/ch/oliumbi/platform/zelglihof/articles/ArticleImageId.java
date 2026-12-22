@@ -15,8 +15,7 @@ public class ArticleImageId implements Serializable {
     @Column(name = "image_id", nullable = false)
     private UUID imageId;
 
-    protected ArticleImageId() {
-    }
+    protected ArticleImageId() {}
 
     public ArticleImageId(UUID articleId, UUID imageId) {
         this.articleId = articleId;

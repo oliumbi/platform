@@ -8,8 +8,7 @@ import jakarta.validation.constraints.Size;
 
 public final class ShowcaseImageStudioModels {
 
-    private ShowcaseImageStudioModels() {
-    }
+    private ShowcaseImageStudioModels() {}
 
     public record ShowcaseImageInput(
             @NotBlank @Size(max = 64) String showcaseId,
@@ -33,10 +32,5 @@ public final class ShowcaseImageStudioModels {
     }
 
     public record ShowcaseImageResponse(
-            String showcaseId,
-            String imageId,
-            String description,
-            String createdAt,
-            String updatedAt) {
-    }
+            String showcaseId, String imageId, String description, String createdAt, String updatedAt) {}
 }

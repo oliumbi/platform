@@ -9,14 +9,13 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface ArticleImageRepository extends JpaRepository<ArticleImageEntity, ArticleImageId>,
-        JpaSpecificationExecutor<ArticleImageEntity> {
+public interface ArticleImageRepository
+        extends JpaRepository<ArticleImageEntity, ArticleImageId>, JpaSpecificationExecutor<ArticleImageEntity> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             SELECT i FROM ArticleImageEntity i
             WHERE i.id.articleId = :articleId AND i.id.imageId = :imageId
             """)
-    Optional<ArticleImageEntity> findLocked(@Param("articleId") UUID articleId,
-                                            @Param("imageId") UUID imageId);
+    Optional<ArticleImageEntity> findLocked(@Param("articleId") UUID articleId, @Param("imageId") UUID imageId);
 }

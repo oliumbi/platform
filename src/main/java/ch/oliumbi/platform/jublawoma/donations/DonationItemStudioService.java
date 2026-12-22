@@ -30,11 +30,8 @@ public class DonationItemStudioService {
     }
 
     @Transactional(readOnly = true)
-    public PagedModel<DonationItemResponse> list(String donationId,
-                                                 String page,
-                                                 String size,
-                                                 String search,
-                                                 String sort) {
+    public PagedModel<DonationItemResponse> list(
+            String donationId, String page, String size, String search, String sort) {
         var parent = StudioSupport.parseUuid(donationId, "donationId");
         var term = StudioSupport.search(search);
         var pageable = StudioSupport.pageRequest(page, size, sort, SORTS, "createdAt", true, "id");
@@ -57,8 +54,15 @@ public class DonationItemStudioService {
         }
         var now = StudioSupport.now();
         var entity = new DonationItemEntity(
-                UUID.randomUUID(), values.donationId(), values.name(), values.detail(),
-                values.quantity(), values.step(), values.unit(), now, now);
+                UUID.randomUUID(),
+                values.donationId(),
+                values.name(),
+                values.detail(),
+                values.quantity(),
+                values.step(),
+                values.unit(),
+                now,
+                now);
         persist(entity);
         return toResponse(entity);
     }
@@ -66,17 +70,20 @@ public class DonationItemStudioService {
     @Transactional
     public DonationItemResponse update(UUID id, DonationItemInput input, String expectedUpdatedAt) {
         var values = validate(input);
-        var entity = items.findLockedById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Donation item not found"));
+        var entity = items.findLockedById(id).orElseThrow(() -> StudioSupport.notFound("Donation item not found"));
         if (!entity.getDonationId().equals(values.donationId())) {
-            throw StudioSupport.validation(
-                    "Key does not match the identity columns of jublawoma.donation_item");
+            throw StudioSupport.validation("Key does not match the identity columns of jublawoma.donation_item");
         }
         var expected = StudioSupport.parseTimestamp(expectedUpdatedAt, "updatedAt");
         if (!StudioSupport.sameInstant(entity.getUpdatedAt(), expected)) {
             throw StudioSupport.conflict();
         }
-        entity.update(values.name(), values.detail(), values.quantity(), values.step(), values.unit(),
+        entity.update(
+                values.name(),
+                values.detail(),
+                values.quantity(),
+                values.step(),
+                values.unit(),
                 StudioSupport.nextTimestamp(entity.getUpdatedAt()));
         persist(entity);
         return toResponse(entity);
@@ -131,12 +138,5 @@ public class DonationItemStudioService {
         }
     }
 
-    record Validated(
-            UUID donationId,
-            String name,
-            String detail,
-            BigDecimal quantity,
-            BigDecimal step,
-            String unit) {
-    }
+    record Validated(UUID donationId, String name, String detail, BigDecimal quantity, BigDecimal step, String unit) {}
 }

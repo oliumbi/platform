@@ -48,8 +48,14 @@ public class DonationStudioService {
         var values = validate(input);
         var now = StudioSupport.now();
         var entity = new DonationEntity(
-                UUID.randomUUID(), values.title(), values.description(), values.contact(),
-                values.startsAt(), values.endsAt(), now, now);
+                UUID.randomUUID(),
+                values.title(),
+                values.description(),
+                values.contact(),
+                values.startsAt(),
+                values.endsAt(),
+                now,
+                now);
         persist(entity);
         return toResponse(entity);
     }
@@ -58,13 +64,17 @@ public class DonationStudioService {
     public DonationResponse update(UUID id, DonationInput input, String expectedUpdatedAt) {
         var values = validate(input);
         var expected = StudioSupport.parseTimestamp(expectedUpdatedAt, "updatedAt");
-        var entity = donations.findLockedById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Donation not found"));
+        var entity = donations.findLockedById(id).orElseThrow(() -> StudioSupport.notFound("Donation not found"));
         if (!StudioSupport.sameInstant(entity.getUpdatedAt(), expected)) {
             throw StudioSupport.conflict();
         }
-        entity.update(values.title(), values.description(), values.contact(),
-                values.startsAt(), values.endsAt(), StudioSupport.nextTimestamp(entity.getUpdatedAt()));
+        entity.update(
+                values.title(),
+                values.description(),
+                values.contact(),
+                values.startsAt(),
+                values.endsAt(),
+                StudioSupport.nextTimestamp(entity.getUpdatedAt()));
         persist(entity);
         return toResponse(entity);
     }
@@ -108,10 +118,5 @@ public class DonationStudioService {
     }
 
     record Validated(
-            String title,
-            String description,
-            String contact,
-            OffsetDateTime startsAt,
-            OffsetDateTime endsAt) {
-    }
+            String title, String description, String contact, OffsetDateTime startsAt, OffsetDateTime endsAt) {}
 }

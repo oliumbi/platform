@@ -4,8 +4,7 @@ import java.math.BigDecimal;
 
 final class DonationDecimals {
 
-    private DonationDecimals() {
-    }
+    private DonationDecimals() {}
 
     static boolean validIncrement(String quantity, String step) {
         var value = new BigDecimal(quantity);

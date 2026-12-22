@@ -26,20 +26,14 @@ public class StoryImageStudioService {
     private final StoryRepository stories;
     private final AssetsService images;
 
-    public StoryImageStudioService(StoryImageRepository storyImages,
-                                   StoryRepository stories,
-                                   AssetsService images) {
+    public StoryImageStudioService(StoryImageRepository storyImages, StoryRepository stories, AssetsService images) {
         this.storyImages = storyImages;
         this.stories = stories;
         this.images = images;
     }
 
     @Transactional(readOnly = true)
-    public PagedModel<StoryImageResponse> list(String storyId,
-                                               String page,
-                                               String size,
-                                               String search,
-                                               String sort) {
+    public PagedModel<StoryImageResponse> list(String storyId, String page, String size, String search, String sort) {
         var parent = StudioSupport.parseUuid(storyId, "storyId");
         var term = StudioSupport.search(search);
         var pageable = StudioSupport.pageRequest(page, size, sort, SORTS, "createdAt", true, "id.imageId");
@@ -68,17 +62,15 @@ public class StoryImageStudioService {
     }
 
     @Transactional
-    public StoryImageResponse update(UUID storyId,
-                                     UUID imageId,
-                                     StoryImageInput input,
-                                     String expectedUpdatedAt) {
+    public StoryImageResponse update(UUID storyId, UUID imageId, StoryImageInput input, String expectedUpdatedAt) {
         var key = parseKey(input);
         if (!storyId.equals(key.getStoryId()) || !imageId.equals(key.getImageId())) {
             throw StudioSupport.validation("Key does not match the identity columns of jublawoma.story_image");
         }
         images.requireImage(imageId, SITE);
         var expected = StudioSupport.parseTimestamp(expectedUpdatedAt, "updatedAt");
-        var entity = storyImages.findLockedById(new StoryImageId(storyId, imageId))
+        var entity = storyImages
+                .findLockedById(new StoryImageId(storyId, imageId))
                 .orElseThrow(() -> StudioSupport.notFound("Story image not found"));
         if (!StudioSupport.sameInstant(entity.getUpdatedAt(), expected)) {
             throw StudioSupport.conflict();
@@ -111,7 +103,8 @@ public class StoryImageStudioService {
     }
 
     private StoryImageEntity find(UUID storyId, UUID imageId) {
-        return storyImages.findById(new StoryImageId(storyId, imageId))
+        return storyImages
+                .findById(new StoryImageId(storyId, imageId))
                 .orElseThrow(() -> StudioSupport.notFound("Story image not found"));
     }
 

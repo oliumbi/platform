@@ -32,9 +32,8 @@ public class ArticleImageStudioController {
     private final IdentityAuthorization authorization;
     private final AuditRecorder audits;
 
-    public ArticleImageStudioController(ArticleImageStudioService articleImages,
-                                        IdentityAuthorization authorization,
-                                        AuditRecorder audits) {
+    public ArticleImageStudioController(
+            ArticleImageStudioService articleImages, IdentityAuthorization authorization, AuditRecorder audits) {
         this.articleImages = articleImages;
         this.authorization = authorization;
         this.audits = audits;
@@ -68,8 +67,13 @@ public class ArticleImageStudioController {
             @Valid @RequestBody ArticleImageInput request) {
         var actor = this.authorization.requireManager(authorization, SITE);
         var created = articleImages.create(request);
-        audits.record(actor, SITE, "article-image.create", "article-image",
-                composite(created.articleId(), created.imageId()), null);
+        audits.record(
+                actor,
+                SITE,
+                "article-image.create",
+                "article-image",
+                composite(created.articleId(), created.imageId()),
+                null);
         return created;
     }
 
@@ -81,8 +85,7 @@ public class ArticleImageStudioController {
             @Valid @RequestBody ArticleImageUpdate request) {
         var actor = this.authorization.requireManager(authorization, SITE);
         var updated = articleImages.update(articleId, imageId, request.values(), request.updatedAt());
-        audits.record(actor, SITE, "article-image.update", "article-image",
-                composite(articleId, imageId), null);
+        audits.record(actor, SITE, "article-image.update", "article-image", composite(articleId, imageId), null);
         return updated;
     }
 
@@ -94,8 +97,7 @@ public class ArticleImageStudioController {
             @PathVariable UUID imageId) {
         var actor = this.authorization.requireManager(authorization, SITE);
         articleImages.delete(articleId, imageId);
-        audits.record(actor, SITE, "article-image.delete", "article-image",
-                composite(articleId, imageId), null);
+        audits.record(actor, SITE, "article-image.delete", "article-image", composite(articleId, imageId), null);
     }
 
     private static String composite(Object first, Object second) {

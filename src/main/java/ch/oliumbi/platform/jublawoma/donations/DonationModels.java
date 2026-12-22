@@ -8,8 +8,7 @@ import jakarta.validation.constraints.Size;
 
 public final class DonationModels {
 
-    private DonationModels() {
-    }
+    private DonationModels() {}
 
     public record DonationInput(
             @NotBlank @Size(max = 240) String title,
@@ -44,6 +43,5 @@ public final class DonationModels {
             String startsAt,
             String endsAt,
             String createdAt,
-            String updatedAt) {
-    }
+            String updatedAt) {}
 }

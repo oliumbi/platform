@@ -27,6 +27,5 @@ public record NotificationResponse(
                 entity.getReadAt() == null ? null : entity.getReadAt().toString());
     }
 
-    public record ListResponse(List<NotificationResponse> items) {
-    }
+    public record ListResponse(List<NotificationResponse> items) {}
 }

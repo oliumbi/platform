@@ -22,9 +22,7 @@ public class SubscriberService {
     private final QueueService queue;
     private final NewsletterEmails emails;
 
-    public SubscriberService(SubscriberRepository subscribers,
-                             QueueService queue,
-                             NewsletterEmails emails) {
+    public SubscriberService(SubscriberRepository subscribers, QueueService queue, NewsletterEmails emails) {
         this.subscribers = subscribers;
         this.queue = queue;
         this.emails = emails;
@@ -38,7 +36,8 @@ public class SubscriberService {
         if (size < 1 || size > StudioSupport.MAX_PAGE_SIZE) {
             throw validation("size must be between 1 and " + StudioSupport.MAX_PAGE_SIZE);
         }
-        var normalizedStatus = status == null || status.isBlank() ? null : status.trim().toLowerCase(Locale.ROOT);
+        var normalizedStatus =
+                status == null || status.isBlank() ? null : status.trim().toLowerCase(Locale.ROOT);
         if (normalizedStatus != null && !STATUSES.contains(normalizedStatus)) {
             throw validation("status is invalid");
         }

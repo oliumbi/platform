@@ -28,26 +28,29 @@ public class DonationsService {
     private DonationRow currentDonation() {
         // The database clock is the single authority for the active window,
         // matching the commitment write path and the public reference.
-        var donations = jdbc.query("""
+        var donations = jdbc.query(
+                """
                 SELECT id, title, description, contact, starts_at, ends_at
                 FROM jublawoma.donation
                 WHERE starts_at <= now() AND ends_at >= now()
                 ORDER BY created_at DESC, id ASC
                 LIMIT 1
-                """, (resultSet, row) -> new DonationRow(
-                resultSet.getObject("id", UUID.class),
-                resultSet.getString("title"),
-                resultSet.getString("description"),
-                resultSet.getString("contact"),
-                resultSet.getObject("starts_at", OffsetDateTime.class),
-                resultSet.getObject("ends_at", OffsetDateTime.class)));
+                """,
+                (resultSet, row) -> new DonationRow(
+                        resultSet.getObject("id", UUID.class),
+                        resultSet.getString("title"),
+                        resultSet.getString("description"),
+                        resultSet.getString("contact"),
+                        resultSet.getObject("starts_at", OffsetDateTime.class),
+                        resultSet.getObject("ends_at", OffsetDateTime.class)));
         return donations.isEmpty() ? null : donations.getFirst();
     }
 
     private List<DonationItemAvailability> items(UUID donationId) {
         // Availability is an aggregate over commitments with exact numeric text
         // so scale and remaining quantities stay consistent with the write path.
-        return jdbc.query("""
+        return jdbc.query(
+                """
                 SELECT i.id,
                        i.name,
                        i.detail,
@@ -60,16 +63,15 @@ public class DonationsService {
                 WHERE i.donation_id = ?
                 GROUP BY i.id
                 ORDER BY i.created_at ASC, i.id ASC
-                """, (resultSet, row) -> new DonationItemAvailability(
-                resultSet.getObject("id", UUID.class).toString(),
-                resultSet.getString("name"),
-                resultSet.getString("detail"),
-                resultSet.getString("quantity"),
-                resultSet.getString("step"),
-                resultSet.getString("unit"),
-                DonationDecimals.remaining(
+                """,
+                (resultSet, row) -> new DonationItemAvailability(
+                        resultSet.getObject("id", UUID.class).toString(),
+                        resultSet.getString("name"),
+                        resultSet.getString("detail"),
                         resultSet.getString("quantity"),
-                        resultSet.getString("committed"))),
+                        resultSet.getString("step"),
+                        resultSet.getString("unit"),
+                        DonationDecimals.remaining(resultSet.getString("quantity"), resultSet.getString("committed"))),
                 donationId);
     }
 
@@ -89,6 +91,5 @@ public class DonationsService {
             String description,
             String contact,
             OffsetDateTime startsAt,
-            OffsetDateTime endsAt) {
-    }
+            OffsetDateTime endsAt) {}
 }

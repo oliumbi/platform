@@ -1,5 +1,13 @@
 package ch.oliumbi.platform.unclet.showcases;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import ch.oliumbi.platform.identity.api.SessionService;
 import ch.oliumbi.platform.unclet.service.UncletIntegrationSupport;
 import com.jayway.jsonpath.JsonPath;
@@ -19,13 +27,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
@@ -62,18 +63,22 @@ class ShowcaseImageStudioIntegrationTest {
         mvc.perform(get("/api/v1/studio/unclet/showcase-images").param("showcaseId", showcaseId.toString()))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("auth.unauthorized"));
-        mvc.perform(get("/api/v1/studio/unclet/showcase-images").param("showcaseId", showcaseId.toString())
+        mvc.perform(get("/api/v1/studio/unclet/showcase-images")
+                        .param("showcaseId", showcaseId.toString())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer wrong-token"))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/v1/studio/unclet/showcase-images").param("showcaseId", showcaseId.toString())
+        mvc.perform(get("/api/v1/studio/unclet/showcase-images")
+                        .param("showcaseId", showcaseId.toString())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token("outsider", "jublawoma.manage")))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("auth.forbidden"));
-        mvc.perform(get("/api/v1/studio/unclet/showcase-images").param("showcaseId", showcaseId.toString())
+        mvc.perform(get("/api/v1/studio/unclet/showcase-images")
+                        .param("showcaseId", showcaseId.toString())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token("admin", "studio.admin")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").isEmpty());
-        mvc.perform(get("/api/v1/studio/unclet/showcase-images").param("showcaseId", showcaseId.toString())
+        mvc.perform(get("/api/v1/studio/unclet/showcase-images")
+                        .param("showcaseId", showcaseId.toString())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token("manager", "unclet.manage")))
                 .andExpect(status().isOk());
     }
@@ -153,7 +158,8 @@ class ShowcaseImageStudioIntegrationTest {
                 SELECT count(*) FROM studio.audit_event
                 WHERE site = 'unclet' AND action = 'showcase-image.create' AND entity_id = ?
                   AND actor_name = 'manager'
-                """, Integer.class, showcaseId + "/" + imageId)).isEqualTo(1);
+                """, Integer.class, showcaseId + "/" + imageId))
+                .isEqualTo(1);
     }
 
     @Test
@@ -223,7 +229,11 @@ class ShowcaseImageStudioIntegrationTest {
         mvc.perform(put("/api/v1/studio/unclet/showcase-images/" + showcaseId + "/" + missingImage)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(imageUpdateBody(showcaseId, missingImage, "Missing", OffsetDateTime.now().toString())))
+                        .content(imageUpdateBody(
+                                showcaseId,
+                                missingImage,
+                                "Missing",
+                                OffsetDateTime.now().toString())))
                 .andExpect(status().isNotFound());
         mvc.perform(delete("/api/v1/studio/unclet/showcase-images/" + showcaseId + "/" + missingImage)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
@@ -251,7 +261,6 @@ class ShowcaseImageStudioIntegrationTest {
     }
 
     private static String imageUpdateBody(UUID showcaseId, UUID imageId, String description, String updatedAt) {
-        return "{\"values\":" + imageBody(showcaseId, imageId, description)
-                + ",\"updatedAt\":\"" + updatedAt + "\"}";
+        return "{\"values\":" + imageBody(showcaseId, imageId, description) + ",\"updatedAt\":\"" + updatedAt + "\"}";
     }
 }

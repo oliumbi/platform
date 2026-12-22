@@ -1,5 +1,14 @@
 package ch.oliumbi.platform.notifications.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
 import ch.oliumbi.platform.identity.api.AccountService;
 import ch.oliumbi.platform.identity.api.ActorResponse;
 import ch.oliumbi.platform.notifications.api.NotificationPreferenceRequest;
@@ -15,14 +24,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 class NotificationPreferencesServiceTest {
 
@@ -53,8 +54,8 @@ class NotificationPreferencesServiceTest {
     @Test
     void mapsStoredPreferencesPerEvent() {
         var now = OffsetDateTime.now();
-        when(preferences.findByAccountId(ACTOR_ID)).thenReturn(List.of(
-                new AccountNotificationEntity(ACTOR_ID, "jublawoma.donation", false, true, now)));
+        when(preferences.findByAccountId(ACTOR_ID))
+                .thenReturn(List.of(new AccountNotificationEntity(ACTOR_ID, "jublawoma.donation", false, true, now)));
 
         var response = service.get(actor("jublawoma.manage"), null);
 
@@ -68,13 +69,15 @@ class NotificationPreferencesServiceTest {
     void adminSeesEveryEventForThemselvesAndOtherAccounts() {
         when(preferences.findByAccountId(ACTOR_ID)).thenReturn(List.of());
         var own = service.get(actor("studio.admin"), null);
-        assertThat(own.settings()).extracting(NotificationPreferenceResponse.Setting::event).containsExactly(
-                "jublawoma.donation", "unclet.inquiry", "zelglihof.inquiry", "zelglihof.reservation");
+        assertThat(own.settings())
+                .extracting(NotificationPreferenceResponse.Setting::event)
+                .containsExactly("jublawoma.donation", "unclet.inquiry", "zelglihof.inquiry", "zelglihof.reservation");
 
         when(accounts.permissionNames(OTHER_ID)).thenReturn(List.of("zelglihof.manage"));
         when(preferences.findByAccountId(OTHER_ID)).thenReturn(List.of());
         var other = service.get(actor("studio.admin"), OTHER_ID);
-        assertThat(other.settings()).extracting(NotificationPreferenceResponse.Setting::event)
+        assertThat(other.settings())
+                .extracting(NotificationPreferenceResponse.Setting::event)
                 .containsExactly("zelglihof.inquiry", "zelglihof.reservation");
         verify(accounts).permissionNames(OTHER_ID);
     }
@@ -100,22 +103,23 @@ class NotificationPreferencesServiceTest {
 
     @Test
     void rejectsUnknownOrMissingEvents() {
-        assertThatThrownBy(() -> service.set(actor("studio.admin"),
-                new NotificationPreferenceRequest(null, "unknown.event", true, true)))
+        assertThatThrownBy(() -> service.set(
+                        actor("studio.admin"), new NotificationPreferenceRequest(null, "unknown.event", true, true)))
                 .isInstanceOfSatisfying(ApiException.class, exception -> {
                     assertThat(exception.status()).isEqualTo(HttpStatus.BAD_REQUEST);
                     assertThat(exception.code()).isEqualTo("validation.failed");
                 });
-        assertThatThrownBy(() -> service.set(actor("studio.admin"),
-                new NotificationPreferenceRequest(null, null, true, true)))
+        assertThatThrownBy(() ->
+                        service.set(actor("studio.admin"), new NotificationPreferenceRequest(null, null, true, true)))
                 .isInstanceOf(ApiException.class);
         verifyNoInteractions(preferences);
     }
 
     @Test
     void rejectsEventsOutsideTheActorsManagedSites() {
-        assertThatThrownBy(() -> service.set(actor("jublawoma.manage"),
-                new NotificationPreferenceRequest(null, "zelglihof.inquiry", false, false)))
+        assertThatThrownBy(() -> service.set(
+                        actor("jublawoma.manage"),
+                        new NotificationPreferenceRequest(null, "zelglihof.inquiry", false, false)))
                 .isInstanceOfSatisfying(ApiException.class, exception -> {
                     assertThat(exception.status()).isEqualTo(HttpStatus.FORBIDDEN);
                     assertThat(exception.code()).isEqualTo("auth.forbidden");
@@ -128,8 +132,8 @@ class NotificationPreferencesServiceTest {
         when(preferences.findById(new AccountNotificationId(ACTOR_ID, "jublawoma.donation")))
                 .thenReturn(Optional.empty());
 
-        service.set(actor("jublawoma.manage"),
-                new NotificationPreferenceRequest(null, "jublawoma.donation", false, true));
+        service.set(
+                actor("jublawoma.manage"), new NotificationPreferenceRequest(null, "jublawoma.donation", false, true));
 
         var captor = ArgumentCaptor.forClass(AccountNotificationEntity.class);
         verify(preferences).save(captor.capture());
@@ -149,8 +153,8 @@ class NotificationPreferencesServiceTest {
         when(preferences.findById(new AccountNotificationId(ACTOR_ID, "jublawoma.donation")))
                 .thenReturn(Optional.of(existing));
 
-        service.set(actor("jublawoma.manage"),
-                new NotificationPreferenceRequest(null, "jublawoma.donation", false, false));
+        service.set(
+                actor("jublawoma.manage"), new NotificationPreferenceRequest(null, "jublawoma.donation", false, false));
 
         verify(preferences).save(existing);
         assertThat(existing.isInApp()).isFalse();
@@ -165,8 +169,8 @@ class NotificationPreferencesServiceTest {
         when(preferences.findById(new AccountNotificationId(OTHER_ID, "jublawoma.donation")))
                 .thenReturn(Optional.empty());
 
-        service.set(actor("studio.admin"),
-                new NotificationPreferenceRequest(OTHER_ID, "jublawoma.donation", true, false));
+        service.set(
+                actor("studio.admin"), new NotificationPreferenceRequest(OTHER_ID, "jublawoma.donation", true, false));
 
         var captor = ArgumentCaptor.forClass(AccountNotificationEntity.class);
         verify(preferences).save(captor.capture());
@@ -179,8 +183,9 @@ class NotificationPreferencesServiceTest {
     void adminCannotSetAPreferenceTheTargetAccountCannotManage() {
         when(accounts.permissionNames(OTHER_ID)).thenReturn(List.of("unclet.manage"));
 
-        assertThatThrownBy(() -> service.set(actor("studio.admin"),
-                new NotificationPreferenceRequest(OTHER_ID, "jublawoma.donation", true, true)))
+        assertThatThrownBy(() -> service.set(
+                        actor("studio.admin"),
+                        new NotificationPreferenceRequest(OTHER_ID, "jublawoma.donation", true, true)))
                 .isInstanceOfSatisfying(ApiException.class, exception -> {
                     assertThat(exception.status()).isEqualTo(HttpStatus.FORBIDDEN);
                 });
@@ -189,8 +194,9 @@ class NotificationPreferencesServiceTest {
 
     @Test
     void nonAdminCannotUpdateAnotherAccountsPreference() {
-        assertThatThrownBy(() -> service.set(actor("jublawoma.manage"),
-                new NotificationPreferenceRequest(OTHER_ID, "jublawoma.donation", true, true)))
+        assertThatThrownBy(() -> service.set(
+                        actor("jublawoma.manage"),
+                        new NotificationPreferenceRequest(OTHER_ID, "jublawoma.donation", true, true)))
                 .isInstanceOfSatisfying(ApiException.class, exception -> {
                     assertThat(exception.status()).isEqualTo(HttpStatus.FORBIDDEN);
                 });

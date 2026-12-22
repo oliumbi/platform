@@ -10,12 +10,12 @@ import jakarta.validation.constraints.Size;
 
 public final class ShowcaseStudioModels {
 
-    private ShowcaseStudioModels() {
-    }
+    private ShowcaseStudioModels() {}
 
     public record ShowcaseInput(
-            @NotBlank @Size(max = 120)
-            @Pattern(regexp = "^[a-z0-9]+(?:-[a-z0-9]+)*$") String slug,
+            @NotBlank @Size(max = 120) @Pattern(regexp = "^[a-z0-9]+(?:-[a-z0-9]+)*$")
+            String slug,
+
             @NotBlank @Size(max = 240) String title,
             @NotBlank @Size(max = 240) String location,
             @NotNull @Min(0) Integer guestCount,
@@ -53,6 +53,5 @@ public final class ShowcaseStudioModels {
             String publishedOn,
             String body,
             String createdAt,
-            String updatedAt) {
-    }
+            String updatedAt) {}
 }

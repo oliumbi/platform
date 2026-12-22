@@ -54,8 +54,7 @@ public class QueueMessageEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected QueueMessageEntity() {
-    }
+    protected QueueMessageEntity() {}
 
     public QueueMessageEntity(UUID id, EmailMessage message, Instant now) {
         this.id = id;

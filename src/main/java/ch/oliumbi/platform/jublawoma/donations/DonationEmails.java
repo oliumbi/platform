@@ -18,22 +18,33 @@ public class DonationEmails {
         this.templates = templates;
     }
 
-    public EmailMessage notification(DonationCommitmentRequest input,
-                                     String donationTitle,
-                                     String itemName,
-                                     String unit,
-                                     String reference,
-                                     String recipientEmail,
-                                     String senderEmail) {
-        var text = templates.render(NOTIFICATION_TEMPLATE, Map.of(
-                "donation", donationTitle,
-                "item", itemName,
-                "quantity", input.quantity(),
-                "unit", unit,
-                "name", input.name(),
-                "phone", input.phone(),
-                "note", input.note() == null || input.note().isBlank() ? "\u2014" : input.note(),
-                "reference", reference));
+    public EmailMessage notification(
+            DonationCommitmentRequest input,
+            String donationTitle,
+            String itemName,
+            String unit,
+            String reference,
+            String recipientEmail,
+            String senderEmail) {
+        var text = templates.render(
+                NOTIFICATION_TEMPLATE,
+                Map.of(
+                        "donation",
+                        donationTitle,
+                        "item",
+                        itemName,
+                        "quantity",
+                        input.quantity(),
+                        "unit",
+                        unit,
+                        "name",
+                        input.name(),
+                        "phone",
+                        input.phone(),
+                        "note",
+                        input.note() == null || input.note().isBlank() ? "\u2014" : input.note(),
+                        "reference",
+                        reference));
         return new EmailMessage(
                 SITE,
                 senderEmail,
@@ -47,8 +58,7 @@ public class DonationEmails {
     }
 
     private static String html(String text) {
-        var escaped = text
-                .replace("&", "&amp;")
+        var escaped = text.replace("&", "&amp;")
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")
                 .replace("\"", "&quot;")

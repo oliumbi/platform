@@ -28,8 +28,11 @@ public class NotificationsService {
     private final NotificationRepository notifications;
     private final AccountNotificationRepository preferences;
 
-    public NotificationsService(JdbcTemplate jdbc, QueueService queue, NotificationRepository notifications,
-                                AccountNotificationRepository preferences) {
+    public NotificationsService(
+            JdbcTemplate jdbc,
+            QueueService queue,
+            NotificationRepository notifications,
+            AccountNotificationRepository preferences) {
         this.jdbc = jdbc;
         this.queue = queue;
         this.notifications = notifications;
@@ -40,8 +43,12 @@ public class NotificationsService {
     public void dispatch(NotificationContent content, Function<NotificationRecipient, EmailMessage> emailFactory) {
         var recipients = recipients(content);
         if (recipients.isEmpty()) {
-            log.warn("notification skipped: no eligible recipients site={} event={} entity={} entityId={}",
-                    content.site(), content.event(), content.entity(), content.entityId());
+            log.warn(
+                    "notification skipped: no eligible recipients site={} event={} entity={} entityId={}",
+                    content.site(),
+                    content.event(),
+                    content.entity(),
+                    content.entityId());
             return;
         }
         var title = bound(content.title().trim().isEmpty() ? content.event() : content.title(), TITLE_MAX);
@@ -49,8 +56,15 @@ public class NotificationsService {
         var now = OffsetDateTime.now();
         for (var recipient : recipients) {
             if (recipient.inApp()) {
-                notifications.save(new NotificationEntity(recipient.accountId(), content.site(), content.event(),
-                        content.entity(), content.entityId(), title, body, now));
+                notifications.save(new NotificationEntity(
+                        recipient.accountId(),
+                        content.site(),
+                        content.event(),
+                        content.entity(),
+                        content.entityId(),
+                        title,
+                        body,
+                        now));
             }
             if (recipient.emailEnabled()) {
                 queue.enqueue(emailFactory.apply(recipient));
@@ -61,18 +75,24 @@ public class NotificationsService {
     private List<NotificationRecipient> recipients(NotificationContent content) {
         var preferenceRows = new HashMap<UUID, boolean[]>();
         for (var preference : preferences.findByEvent(content.event())) {
-            preferenceRows.put(preference.getAccountId(),
-                    new boolean[]{preference.isInApp(), preference.isEmailEnabled()});
+            preferenceRows.put(
+                    preference.getAccountId(), new boolean[] {preference.isInApp(), preference.isEmailEnabled()});
         }
         // The security-definer notification_recipient view resolves effective
         // site recipients under row-level security; keep that read model in SQL.
-        return jdbc.query("select account_id, name, email from studio.notification_recipient where site = ? order by account_id",
+        return jdbc.query(
+                "select account_id, name, email from studio.notification_recipient where site = ? order by account_id",
                 (resultSet, row) -> {
                     var accountId = resultSet.getObject("account_id", UUID.class);
-                    var preference = preferenceRows.getOrDefault(accountId, new boolean[]{true, true});
-                    return new NotificationRecipient(accountId, resultSet.getString("name"), resultSet.getString("email"),
-                            preference[0], preference[1]);
-                }, content.site());
+                    var preference = preferenceRows.getOrDefault(accountId, new boolean[] {true, true});
+                    return new NotificationRecipient(
+                            accountId,
+                            resultSet.getString("name"),
+                            resultSet.getString("email"),
+                            preference[0],
+                            preference[1]);
+                },
+                content.site());
     }
 
     private static String bound(String value, int max) {

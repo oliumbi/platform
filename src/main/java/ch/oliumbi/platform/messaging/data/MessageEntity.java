@@ -89,8 +89,7 @@ public class MessageEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected MessageEntity() {
-    }
+    protected MessageEntity() {}
 
     public MessageEntity(QueueMessageEntity request, DeliveryState initialState) {
         this.queueId = request.getId();
@@ -147,8 +146,20 @@ public class MessageEntity {
         if (status != MessageStatus.PROCESSING) {
             throw new IllegalStateException("Message is not processing");
         }
-        return new DeliveryClaim(id, attemptCount, site, type, sender, recipient, replyTo, subject, text, html,
-                listUnsubscribe, mailbox, correlationId);
+        return new DeliveryClaim(
+                id,
+                attemptCount,
+                site,
+                type,
+                sender,
+                recipient,
+                replyTo,
+                subject,
+                text,
+                html,
+                listUnsubscribe,
+                mailbox,
+                correlationId);
     }
 
     public UUID getId() {

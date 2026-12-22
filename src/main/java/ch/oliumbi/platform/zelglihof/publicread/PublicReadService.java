@@ -33,9 +33,12 @@ public class PublicReadService {
                 slice.items().stream().map(PublicReadRepository.ProductRow::id).toList());
         var imageIds = collectProductImageIds(slice.items(), variantsByProduct);
         var images = assets.publicImages(imageIds);
-        return new PageResponse<>(slice.items().stream()
-                .map(product -> product(product, variantsByProduct.getOrDefault(product.id(), List.of()), images))
-                .toList(), slice.nextPage());
+        return new PageResponse<>(
+                slice.items().stream()
+                        .map(product ->
+                                product(product, variantsByProduct.getOrDefault(product.id(), List.of()), images))
+                        .toList(),
+                slice.nextPage());
     }
 
     @Transactional(readOnly = true)
@@ -54,18 +57,21 @@ public class PublicReadService {
         var pageSize = pageSize(size);
         validatePage(page);
         var slice = slice(repository.promotions(page, pageSize), page, pageSize);
-        var images = assets.publicImages(
-                slice.items().stream().map(PublicReadRepository.PromotionRow::imageId).toList());
-        return new PageResponse<>(slice.items().stream()
-                .map(promotion -> new PromotionSummary(
-                        promotion.id(),
-                        promotion.title(),
-                        promotion.description(),
-                        promotion.link(),
-                        promotion.startsAt(),
-                        promotion.endsAt(),
-                        assets.find(images, promotion.imageId())))
-                .toList(), slice.nextPage());
+        var images = assets.publicImages(slice.items().stream()
+                .map(PublicReadRepository.PromotionRow::imageId)
+                .toList());
+        return new PageResponse<>(
+                slice.items().stream()
+                        .map(promotion -> new PromotionSummary(
+                                promotion.id(),
+                                promotion.title(),
+                                promotion.description(),
+                                promotion.link(),
+                                promotion.startsAt(),
+                                promotion.endsAt(),
+                                assets.find(images, promotion.imageId())))
+                        .toList(),
+                slice.nextPage());
     }
 
     @Transactional(readOnly = true)
@@ -73,17 +79,20 @@ public class PublicReadService {
         var pageSize = pageSize(size);
         validatePage(page);
         var slice = slice(repository.articles(page, pageSize), page, pageSize);
-        var images = assets.publicImages(
-                slice.items().stream().map(PublicReadRepository.ArticleRow::imageId).toList());
-        return new PageResponse<>(slice.items().stream()
-                .map(article -> new ArticleSummary(
-                        article.id(),
-                        article.slug(),
-                        article.title(),
-                        article.description(),
-                        article.publishedOn(),
-                        assets.find(images, article.imageId())))
-                .toList(), slice.nextPage());
+        var images = assets.publicImages(slice.items().stream()
+                .map(PublicReadRepository.ArticleRow::imageId)
+                .toList());
+        return new PageResponse<>(
+                slice.items().stream()
+                        .map(article -> new ArticleSummary(
+                                article.id(),
+                                article.slug(),
+                                article.title(),
+                                article.description(),
+                                article.publishedOn(),
+                                assets.find(images, article.imageId())))
+                        .toList(),
+                slice.nextPage());
     }
 
     @Transactional(readOnly = true)
@@ -120,15 +129,15 @@ public class PublicReadService {
         var imageIds = new ArrayList<UUID>();
         for (var product : products) {
             imageIds.add(product.imageId());
-            variantsByProduct.getOrDefault(product.id(), List.of())
-                    .forEach(variant -> imageIds.add(variant.imageId()));
+            variantsByProduct.getOrDefault(product.id(), List.of()).forEach(variant -> imageIds.add(variant.imageId()));
         }
         return imageIds;
     }
 
-    private ProductResponse product(PublicReadRepository.ProductRow product,
-                                    List<PublicReadRepository.VariantRow> variantRows,
-                                    Map<UUID, ImageSummary> images) {
+    private ProductResponse product(
+            PublicReadRepository.ProductRow product,
+            List<PublicReadRepository.VariantRow> variantRows,
+            Map<UUID, ImageSummary> images) {
         var variants = variantRows.stream()
                 .map(variant -> new VariantResponse(
                         variant.id(),
@@ -142,7 +151,9 @@ public class PublicReadService {
                         assets.find(images, variant.imageId()),
                         AvailabilityPolicy.variantStock(variant.quantity())))
                 .toList();
-        var stock = variantRows.stream().map(PublicReadRepository.VariantRow::quantity).toArray(Integer[]::new);
+        var stock = variantRows.stream()
+                .map(PublicReadRepository.VariantRow::quantity)
+                .toArray(Integer[]::new);
         var availability = AvailabilityPolicy.productAvailability(product.reservable(), product.windowOpen(), stock);
         return new ProductResponse(
                 product.id(),
@@ -185,6 +196,5 @@ public class PublicReadService {
         return rowCount > size;
     }
 
-    record Slice<T>(List<T> items, Integer nextPage) {
-    }
+    record Slice<T>(List<T> items, Integer nextPage) {}
 }

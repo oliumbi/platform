@@ -9,8 +9,8 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface ZelglihofInquiryRepository extends JpaRepository<InquiryEntity, UUID>,
-        JpaSpecificationExecutor<InquiryEntity> {
+public interface ZelglihofInquiryRepository
+        extends JpaRepository<InquiryEntity, UUID>, JpaSpecificationExecutor<InquiryEntity> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT i FROM ZelglihofInquiryEntity i WHERE i.id = :id")

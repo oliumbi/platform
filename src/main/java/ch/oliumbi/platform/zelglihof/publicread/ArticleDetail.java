@@ -13,5 +13,4 @@ public record ArticleDetail(
         LocalDate publishedOn,
         ImageSummary image,
         String body,
-        List<ArticleGalleryItem> gallery) {
-}
+        List<ArticleGalleryItem> gallery) {}

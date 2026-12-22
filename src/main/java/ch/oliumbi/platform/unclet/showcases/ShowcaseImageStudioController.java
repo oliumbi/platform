@@ -32,9 +32,8 @@ public class ShowcaseImageStudioController {
     private final IdentityAuthorization identity;
     private final AuditRecorder audits;
 
-    public ShowcaseImageStudioController(ShowcaseImageStudioService showcaseImages,
-                                         IdentityAuthorization identity,
-                                         AuditRecorder audits) {
+    public ShowcaseImageStudioController(
+            ShowcaseImageStudioService showcaseImages, IdentityAuthorization identity, AuditRecorder audits) {
         this.showcaseImages = showcaseImages;
         this.identity = identity;
         this.audits = audits;
@@ -68,8 +67,13 @@ public class ShowcaseImageStudioController {
             @Valid @RequestBody ShowcaseImageInput body) {
         var actor = identity.requireManager(authorization, SITE);
         var created = showcaseImages.create(body);
-        audits.record(actor, SITE, "showcase-image.create", "showcase-image",
-                composite(created.showcaseId(), created.imageId()), null);
+        audits.record(
+                actor,
+                SITE,
+                "showcase-image.create",
+                "showcase-image",
+                composite(created.showcaseId(), created.imageId()),
+                null);
         return created;
     }
 
@@ -81,8 +85,7 @@ public class ShowcaseImageStudioController {
             @Valid @RequestBody ShowcaseImageUpdate body) {
         var actor = identity.requireManager(authorization, SITE);
         var updated = showcaseImages.update(showcaseId, imageId, body.values(), body.updatedAt());
-        audits.record(actor, SITE, "showcase-image.update", "showcase-image",
-                composite(showcaseId, imageId), null);
+        audits.record(actor, SITE, "showcase-image.update", "showcase-image", composite(showcaseId, imageId), null);
         return updated;
     }
 
@@ -94,8 +97,7 @@ public class ShowcaseImageStudioController {
             @PathVariable UUID imageId) {
         var actor = identity.requireManager(authorization, SITE);
         showcaseImages.delete(showcaseId, imageId);
-        audits.record(actor, SITE, "showcase-image.delete", "showcase-image",
-                composite(showcaseId, imageId), null);
+        audits.record(actor, SITE, "showcase-image.delete", "showcase-image", composite(showcaseId, imageId), null);
     }
 
     private static String composite(Object first, Object second) {

@@ -24,10 +24,12 @@ public class InquiryService {
     private final InquiryEmails emails;
     private final String senderEmail;
 
-    public InquiryService(JdbcTemplate jdbc,
-                          NotificationsService notifications,
-                          InquiryEmails emails,
-                          @Value("${MESSAGING_SENDER_EMAIL:${ZELGLIHOF_REQUESTS_EMAIL:hof@zelglihof-maegenwil.ch}}") String senderEmail) {
+    public InquiryService(
+            JdbcTemplate jdbc,
+            NotificationsService notifications,
+            InquiryEmails emails,
+            @Value("${MESSAGING_SENDER_EMAIL:${ZELGLIHOF_REQUESTS_EMAIL:hof@zelglihof-maegenwil.ch}}")
+                    String senderEmail) {
         this.jdbc = jdbc;
         this.notifications = notifications;
         this.emails = emails;
@@ -49,7 +51,8 @@ public class InquiryService {
         var now = OffsetDateTime.now();
         // The unique submission index absorbs a concurrent replay race to one
         // row and one notification.
-        var inserted = jdbc.update("""
+        var inserted = jdbc.update(
+                """
                 INSERT INTO zelglihof.inquiry (
                     id, status, subject, name, phone, email, message,
                     submission_id, created_at, updated_at

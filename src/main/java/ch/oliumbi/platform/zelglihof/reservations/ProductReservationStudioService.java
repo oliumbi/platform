@@ -32,18 +32,15 @@ public class ProductReservationStudioService {
     private final ProductReservationRepository reservations;
     private final ProductVariantRepository variants;
 
-    public ProductReservationStudioService(ProductReservationRepository reservations,
-                                           ProductVariantRepository variants) {
+    public ProductReservationStudioService(
+            ProductReservationRepository reservations, ProductVariantRepository variants) {
         this.reservations = reservations;
         this.variants = variants;
     }
 
     @Transactional(readOnly = true)
-    public PagedModel<ProductReservationResponse> list(String productId,
-                                                       String page,
-                                                       String size,
-                                                       String search,
-                                                       String sort) {
+    public PagedModel<ProductReservationResponse> list(
+            String productId, String page, String size, String search, String sort) {
         var pageRequest = StudioSupport.pageRequest(page, size, sort, SORTS, "createdAt", true, "id");
         var parent = StudioSupport.parseOptionalUuid(productId, "productId");
         var searchValue = StudioSupport.search(search);
@@ -53,21 +50,18 @@ public class ProductReservationStudioService {
 
     @Transactional(readOnly = true)
     public ProductReservationResponse get(UUID id) {
-        return reservations.findById(id)
+        return reservations
+                .findById(id)
                 .map(ProductReservationStudioService::response)
                 .orElseThrow(() -> StudioSupport.notFound("Reservation not found"));
     }
 
     @Transactional
-    public ProductReservationResponse updateStatus(UUID id,
-                                                   ReservationStatusInput input,
-                                                   String expectedUpdatedAt) {
+    public ProductReservationResponse updateStatus(UUID id, ReservationStatusInput input, String expectedUpdatedAt) {
         if ("cancelled".equals(input.status())) {
-            throw StudioSupport.forbidden(
-                    "Reservations are cancelled through the dedicated cancellation action");
+            throw StudioSupport.forbidden("Reservations are cancelled through the dedicated cancellation action");
         }
-        var entity = reservations.findLockedById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Reservation not found"));
+        var entity = reservations.findLockedById(id).orElseThrow(() -> StudioSupport.notFound("Reservation not found"));
         if ("cancelled".equals(entity.getStatus())) {
             throw StudioSupport.forbidden("Cancelled reservations cannot change status");
         }
@@ -82,8 +76,8 @@ public class ProductReservationStudioService {
     @Transactional
     public ProductReservationResponse cancel(UUID id, ReservationCancelRequest request, String actor) {
         var expected = StudioSupport.parseTimestamp(request.updatedAt(), "updatedAt");
-        var reservation = reservations.findLockedById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Reservation not found"));
+        var reservation =
+                reservations.findLockedById(id).orElseThrow(() -> StudioSupport.notFound("Reservation not found"));
         if (!StudioSupport.sameInstant(reservation.getUpdatedAt(), expected)) {
             throw StudioSupport.conflict();
         }
@@ -110,9 +104,10 @@ public class ProductReservationStudioService {
 
     private void requireCancellableStatus(String status) {
         if (!"new".equals(status) && !"in-progress".equals(status)) {
-            throw StudioSupport.forbidden("cancelled".equals(status)
-                    ? "Reservation is already cancelled"
-                    : "Only new or in-progress reservations can be cancelled");
+            throw StudioSupport.forbidden(
+                    "cancelled".equals(status)
+                            ? "Reservation is already cancelled"
+                            : "Only new or in-progress reservations can be cancelled");
         }
     }
 
@@ -123,8 +118,8 @@ public class ProductReservationStudioService {
         return variants.findLockedById(reservation.getProductVariantId());
     }
 
-    private static boolean shouldRestoreStock(ProductReservationEntity reservation,
-                                              Optional<ProductVariantEntity> lockedVariant) {
+    private static boolean shouldRestoreStock(
+            ProductReservationEntity reservation, Optional<ProductVariantEntity> lockedVariant) {
         return reservation.getVariantQuantity() != null
                 && lockedVariant.isPresent()
                 && lockedVariant.get().getQuantity() != null;
@@ -141,9 +136,7 @@ public class ProductReservationStudioService {
 
     private static Specification<ProductReservationEntity> scopeSpec(UUID productId, String search) {
         return (root, query, builder) -> {
-            var scoped = productId == null
-                    ? builder.conjunction()
-                    : builder.equal(root.get("productId"), productId);
+            var scoped = productId == null ? builder.conjunction() : builder.equal(root.get("productId"), productId);
             if (search.isEmpty()) {
                 return scoped;
             }

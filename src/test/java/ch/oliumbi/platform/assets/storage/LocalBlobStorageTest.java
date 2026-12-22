@@ -1,5 +1,8 @@
 package ch.oliumbi.platform.assets.storage;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import ch.oliumbi.platform.assets.api.AssetKind;
 import ch.oliumbi.platform.assets.config.AssetsProperties;
 import ch.oliumbi.platform.shared.web.ApiException;
@@ -8,15 +11,16 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class LocalBlobStorageTest {
 
@@ -33,7 +37,8 @@ class LocalBlobStorageTest {
         var id = UUID.randomUUID();
 
         try (var upload = storage.stage(id)) {
-            var uploaded = storage.upload(upload, new ByteArrayInputStream("hello".getBytes(StandardCharsets.UTF_8)), 10);
+            var uploaded =
+                    storage.upload(upload, new ByteArrayInputStream("hello".getBytes(StandardCharsets.UTF_8)), 10);
             assertThat(uploaded).hasContent("hello");
             Files.writeString(upload.directory().resolve("master.jpg"), "image-bytes");
             storage.publish(upload, AssetKind.IMAGE);
@@ -90,6 +95,49 @@ class LocalBlobStorageTest {
             assertThat(storage.file(AssetKind.IMAGE, known, "master.jpg")).exists();
             assertThat(active.directory()).exists();
         }
+    }
+
+    @Test
+    void cleanupResumesBoundedRunsAndKeepsFreshDirectories() throws Exception {
+        var now = Instant.parse("2026-12-22T12:00:00Z");
+        var clock = Clock.fixed(now, ZoneOffset.UTC);
+        var storage = storage(clock);
+        var fresh = publishedDirectory(UUID.randomUUID());
+        Files.createDirectories(fresh);
+        Files.setLastModifiedTime(fresh, FileTime.from(now));
+        List<UUID> orphans = new ArrayList<>();
+        for (int index = 0; index < 205; index++) {
+            var id = UUID.randomUUID();
+            orphans.add(id);
+            var directory = publishedDirectory(id);
+            Files.createDirectories(directory);
+            Files.setLastModifiedTime(directory, FileTime.from(now.minus(Duration.ofHours(25))));
+        }
+
+        storage.cleanup(AssetKind.IMAGE, id -> false);
+
+        var remainingAfterFirst = orphans.stream()
+                .filter(id -> Files.exists(publishedDirectory(id)))
+                .count();
+        assertThat(remainingAfterFirst).isPositive().isLessThan(205);
+        assertThat(fresh).exists();
+
+        storage.cleanup(AssetKind.IMAGE, id -> false);
+
+        assertThat(orphans.stream()
+                        .filter(id -> Files.exists(publishedDirectory(id)))
+                        .count())
+                .isZero();
+        assertThat(fresh).exists();
+    }
+
+    private Path publishedDirectory(UUID id) {
+        var name = id.toString();
+        return temporary
+                .resolve("images")
+                .resolve(name.substring(0, 2))
+                .resolve(name.substring(2, 4))
+                .resolve(name);
     }
 
     private UUID publish(LocalBlobStorage storage) throws IOException {

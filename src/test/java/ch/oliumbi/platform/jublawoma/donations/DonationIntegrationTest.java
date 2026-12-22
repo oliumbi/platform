@@ -1,5 +1,11 @@
 package ch.oliumbi.platform.jublawoma.donations;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -19,15 +25,8 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {
-        "MESSAGING_SENDER_EMAIL=sender@jublawoma.test"
-})
+@SpringBootTest(properties = {"MESSAGING_SENDER_EMAIL=sender@jublawoma.test"})
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
 class DonationIntegrationTest {
 
@@ -131,12 +130,15 @@ class DonationIntegrationTest {
         assertThat(commitment.get("donation_title")).isEqualTo("Aktion");
         assertThat(commitment.get("item_name")).isEqualTo("Mehl");
         assertThat(commitment.get("item_detail")).isEqualTo("Bio Mehl");
-        assertThat(((BigDecimal) commitment.get("item_quantity")).compareTo(new BigDecimal("10.00"))).isZero();
-        assertThat(((BigDecimal) commitment.get("step")).compareTo(new BigDecimal("0.5"))).isZero();
+        assertThat(((BigDecimal) commitment.get("item_quantity")).compareTo(new BigDecimal("10.00")))
+                .isZero();
+        assertThat(((BigDecimal) commitment.get("step")).compareTo(new BigDecimal("0.5")))
+                .isZero();
         assertThat(commitment.get("unit")).isEqualTo("kg");
         assertThat(commitment.get("name")).isEqualTo("Anna Muster");
         assertThat(commitment.get("phone")).isEqualTo("+41 79 123 45 67");
-        assertThat(((BigDecimal) commitment.get("quantity")).compareTo(new BigDecimal("2.5"))).isZero();
+        assertThat(((BigDecimal) commitment.get("quantity")).compareTo(new BigDecimal("2.5")))
+                .isZero();
         assertThat(commitment.get("note")).isEqualTo("Abholung");
         assertThat(commitment.get("submission_id")).isEqualTo(submissionId);
 
@@ -343,7 +345,8 @@ class DonationIntegrationTest {
                 """, id, now, now);
     }
 
-    private UUID insertDonation(String title, OffsetDateTime startsAt, OffsetDateTime endsAt, OffsetDateTime createdAt) {
+    private UUID insertDonation(
+            String title, OffsetDateTime startsAt, OffsetDateTime endsAt, OffsetDateTime createdAt) {
         var id = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO jublawoma.donation (id, title, description, contact, starts_at, ends_at, created_at, updated_at)
@@ -352,33 +355,46 @@ class DonationIntegrationTest {
         return id;
     }
 
-    private UUID insertDonationItem(UUID donationId,
-                                    String name,
-                                    String detail,
-                                    String quantity,
-                                    String step,
-                                    String unit,
-                                    OffsetDateTime createdAt) {
+    private UUID insertDonationItem(
+            UUID donationId,
+            String name,
+            String detail,
+            String quantity,
+            String step,
+            String unit,
+            OffsetDateTime createdAt) {
         var id = UUID.randomUUID();
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO jublawoma.donation_item (
                     id, donation_id, name, detail, quantity, step, unit, created_at, updated_at
                 )
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, id, donationId, name, detail, new BigDecimal(quantity), new BigDecimal(step), unit, createdAt, createdAt);
+                """,
+                id,
+                donationId,
+                name,
+                detail,
+                new BigDecimal(quantity),
+                new BigDecimal(step),
+                unit,
+                createdAt,
+                createdAt);
         return id;
     }
 
-    private void insertCommitment(UUID donationId,
-                                  UUID itemId,
-                                  String donationTitle,
-                                  String itemName,
-                                  String itemQuantity,
-                                  String step,
-                                  String unit,
-                                  String quantity) {
+    private void insertCommitment(
+            UUID donationId,
+            UUID itemId,
+            String donationTitle,
+            String itemName,
+            String itemQuantity,
+            String step,
+            String unit,
+            String quantity) {
         var now = OffsetDateTime.now();
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO jublawoma.donation_commitment (
                     id, donation_id, donation_item_id, donation_title, item_name, item_detail,
                     item_quantity, step, unit, name, phone, quantity, note, submission_id,
@@ -399,12 +415,8 @@ class DonationIntegrationTest {
                 now);
     }
 
-    private static String body(UUID submissionId,
-                               UUID donationId,
-                               UUID itemId,
-                               String quantity,
-                               String note,
-                               String website) {
+    private static String body(
+            UUID submissionId, UUID donationId, UUID itemId, String quantity, String note, String website) {
         return """
                 {
                   "submissionId": "%s",
@@ -426,23 +438,20 @@ class DonationIntegrationTest {
     }
 
     private List<QueuedEmailRow> queuedEmails() {
-        return jdbc.query("""
+        return jdbc.query(
+                """
                 SELECT recipient, reply_to, sender, subject, text, mailbox
                 FROM queue.message ORDER BY recipient
-                """, (resultSet, row) -> new QueuedEmailRow(
-                resultSet.getString("recipient"),
-                resultSet.getString("reply_to"),
-                resultSet.getString("sender"),
-                resultSet.getString("subject"),
-                resultSet.getString("text"),
-                resultSet.getString("mailbox")));
+                """,
+                (resultSet, row) -> new QueuedEmailRow(
+                        resultSet.getString("recipient"),
+                        resultSet.getString("reply_to"),
+                        resultSet.getString("sender"),
+                        resultSet.getString("subject"),
+                        resultSet.getString("text"),
+                        resultSet.getString("mailbox")));
     }
 
-    private record QueuedEmailRow(String recipient,
-                                  String replyTo,
-                                  String sender,
-                                  String subject,
-                                  String text,
-                                  String mailbox) {
-    }
+    private record QueuedEmailRow(
+            String recipient, String replyTo, String sender, String subject, String text, String mailbox) {}
 }

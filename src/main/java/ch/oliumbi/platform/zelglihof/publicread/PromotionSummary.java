@@ -12,5 +12,4 @@ public record PromotionSummary(
         String link,
         Instant startsAt,
         Instant endsAt,
-        ImageSummary image) {
-}
+        ImageSummary image) {}

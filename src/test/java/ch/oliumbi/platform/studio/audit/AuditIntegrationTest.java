@@ -1,5 +1,13 @@
 package ch.oliumbi.platform.studio.audit;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import ch.oliumbi.platform.identity.api.ActorResponse;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
@@ -22,17 +30,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.hamcrest.Matchers.nullValue;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {
-        "messaging.worker.initial-delay-ms=3600000"
-})
+@SpringBootTest(properties = {"messaging.worker.initial-delay-ms=3600000"})
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
 class AuditIntegrationTest {
 
@@ -88,9 +87,7 @@ class AuditIntegrationTest {
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"));
-        mvc.perform(get("/api/v1/studio/audit")
-                        .param("site", "")
-                        .header("Authorization", "Bearer " + adminToken))
+        mvc.perform(get("/api/v1/studio/audit").param("site", "").header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
     }
@@ -122,17 +119,13 @@ class AuditIntegrationTest {
                 .andExpect(jsonPath("$[1].summary").value("First summary"))
                 .andExpect(jsonPath("$[2].action").value("audit-test-old"));
 
-        mvc.perform(get("/api/v1/studio/audit")
-                        .param("site", "studio")
-                        .header("Authorization", "Bearer " + token))
+        mvc.perform(get("/api/v1/studio/audit").param("site", "studio").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].action").value("audit-test-create"))
                 .andExpect(jsonPath("$[1].action").value("audit-test-old"));
 
-        mvc.perform(get("/api/v1/studio/audit")
-                        .param("limit", "1")
-                        .header("Authorization", "Bearer " + token))
+        mvc.perform(get("/api/v1/studio/audit").param("limit", "1").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].action").value("audit-test-update"));
@@ -144,9 +137,16 @@ class AuditIntegrationTest {
         var now = OffsetDateTime.now();
         var rows = new ArrayList<Object[]>();
         for (int index = 0; index < 205; index++) {
-            rows.add(new Object[]{
-                    UUID.randomUUID(), now.minusSeconds(index), "studio", adminId, "audit-test-actor",
-                    "audit-test-fill", "account", "fill-" + index, null
+            rows.add(new Object[] {
+                UUID.randomUUID(),
+                now.minusSeconds(index),
+                "studio",
+                adminId,
+                "audit-test-actor",
+                "audit-test-fill",
+                "account",
+                "fill-" + index,
+                null
             });
         }
         jdbc.batchUpdate("""
@@ -155,9 +155,7 @@ class AuditIntegrationTest {
                 """, rows);
 
         var token = login("audit-test-admin");
-        mvc.perform(get("/api/v1/studio/audit")
-                        .param("limit", "500")
-                        .header("Authorization", "Bearer " + token))
+        mvc.perform(get("/api/v1/studio/audit").param("limit", "500").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(200));
     }
@@ -168,36 +166,52 @@ class AuditIntegrationTest {
         var actor = new ActorResponse(adminId, "audit-test-admin", List.of("studio.admin"));
 
         assertThat(jdbc.queryForObject(
-                "SELECT has_table_privilege('studio', 'studio.audit_event', 'SELECT')", Boolean.class)).isTrue();
+                        "SELECT has_table_privilege('studio', 'studio.audit_event', 'SELECT')", Boolean.class))
+                .isTrue();
         assertThat(jdbc.queryForObject(
-                "SELECT has_table_privilege('studio', 'studio.audit_event', 'INSERT')", Boolean.class)).isTrue();
+                        "SELECT has_table_privilege('studio', 'studio.audit_event', 'INSERT')", Boolean.class))
+                .isTrue();
         assertThat(jdbc.queryForObject(
-                "SELECT has_table_privilege('studio', 'studio.audit_event', 'UPDATE')", Boolean.class)).isFalse();
+                        "SELECT has_table_privilege('studio', 'studio.audit_event', 'UPDATE')", Boolean.class))
+                .isFalse();
         assertThat(jdbc.queryForObject(
-                "SELECT has_table_privilege('studio', 'studio.audit_event', 'DELETE')", Boolean.class)).isFalse();
+                        "SELECT has_table_privilege('studio', 'studio.audit_event', 'DELETE')", Boolean.class))
+                .isFalse();
 
-        assertThatCode(() -> audits.record(new ActorResponse(adminId, null, List.of("studio.admin")),
-                null, "audit-test-fail", "account", null, null))
+        assertThatCode(() -> audits.record(
+                        new ActorResponse(adminId, null, List.of("studio.admin")),
+                        null,
+                        "audit-test-fail",
+                        "account",
+                        null,
+                        null))
                 .doesNotThrowAnyException();
         assertThatCode(() -> audits.record(actor, "bogus", "audit-test-invalid-scope", "account", null, null))
                 .doesNotThrowAnyException();
         assertThatCode(() -> audits.record(null, "studio", "audit-test-null-actor", "account", null, null))
                 .doesNotThrowAnyException();
-        assertThat(count("SELECT count(*) FROM studio.audit_event WHERE action LIKE 'audit-test-fail%' " +
-                "OR action = 'audit-test-invalid-scope' OR action = 'audit-test-null-actor'")).isZero();
+        assertThat(count("SELECT count(*) FROM studio.audit_event WHERE action LIKE 'audit-test-fail%' "
+                        + "OR action = 'audit-test-invalid-scope' OR action = 'audit-test-null-actor'"))
+                .isZero();
 
         var transactions = new TransactionTemplate(transactionManager);
         var firstId = UUID.randomUUID();
         var secondId = UUID.randomUUID();
         transactions.executeWithoutResult(status -> {
             insertRawAccount(firstId, "audit-test-outer-1");
-            audits.record(new ActorResponse(adminId, null, List.of("studio.admin")),
-                    null, "audit-test-inner-fail", "account", null, null);
+            audits.record(
+                    new ActorResponse(adminId, null, List.of("studio.admin")),
+                    null,
+                    "audit-test-inner-fail",
+                    "account",
+                    null,
+                    null);
             insertRawAccount(secondId, "audit-test-outer-2");
         });
         assertThat(count("SELECT count(*) FROM identity.account WHERE id IN ('" + firstId + "', '" + secondId + "')"))
                 .isEqualTo(2);
-        assertThat(count("SELECT count(*) FROM studio.audit_event WHERE action = 'audit-test-inner-fail'")).isZero();
+        assertThat(count("SELECT count(*) FROM studio.audit_event WHERE action = 'audit-test-inner-fail'"))
+                .isZero();
 
         audits.record(actor, null, "audit-test-after-failure", "account", null, null);
         var row = jdbc.queryForMap("""
@@ -231,8 +245,14 @@ class AuditIntegrationTest {
                 """, id, name, name + "@example.test", passwords.encode(PASSWORD), now, now);
     }
 
-    private UUID insertAudit(UUID actorId, String site, String action, String entity, String entityId, String summary,
-                             OffsetDateTime createdAt) {
+    private UUID insertAudit(
+            UUID actorId,
+            String site,
+            String action,
+            String entity,
+            String entityId,
+            String summary,
+            OffsetDateTime createdAt) {
         var id = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO studio.audit_event (id, created_at, site, actor_id, actor_name, action, entity, entity_id, summary)

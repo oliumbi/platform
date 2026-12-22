@@ -25,8 +25,8 @@ public class PublicImageController {
     }
 
     @GetMapping("/images/{id}")
-    public ResponseEntity<Resource> publicContent(@PathVariable UUID id,
-                                                  @RequestParam(defaultValue = "xl") String size, WebRequest webRequest) {
+    public ResponseEntity<Resource> publicContent(
+            @PathVariable UUID id, @RequestParam(defaultValue = "xl") String size, WebRequest webRequest) {
         return contentResponse.create(service.content(id, null, size), false, webRequest);
     }
 

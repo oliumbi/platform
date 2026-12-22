@@ -1,5 +1,13 @@
 package ch.oliumbi.platform.messaging.delivery;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import ch.oliumbi.platform.messaging.domain.DeliveryClaim;
 import ch.oliumbi.platform.messaging.domain.DeliveryResult;
 import ch.qos.logback.classic.Logger;
@@ -20,28 +28,28 @@ import org.slf4j.LoggerFactory;
 import org.springframework.mail.MailAuthenticationException;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 class EmailDeliveryTest {
 
     private static final DeliveryClaim CLAIM = new DeliveryClaim(
-            UUID.fromString("11111111-2222-3333-4444-555555555555"), 1,
-            "zelglihof", "email",
-            "hof@zelglihof.ch", "visitor@example.com", "visitor@example.com",
-            "Neue Hofanfrage", "details", "<p>details</p>");
+            UUID.fromString("11111111-2222-3333-4444-555555555555"),
+            1,
+            "zelglihof",
+            "email",
+            "hof@zelglihof.ch",
+            "visitor@example.com",
+            "visitor@example.com",
+            "Neue Hofanfrage",
+            "details",
+            "<p>details</p>");
 
     private final JavaMailSender mailSender = mock(JavaMailSender.class);
     private final JavaMailSender newsletterMailSender = mock(JavaMailSender.class);
     private final EmailDelivery delivery = new EmailDelivery(
             new MailboxSenders(Map.of(
                     "default", new MailboxSenders.Sender(mailSender, "hof@zelglihof.ch"),
-                    "zelglihof-newsletter", new MailboxSenders.Sender(newsletterMailSender, "newsletter@zelglihof.ch"))),
+                    "zelglihof-newsletter",
+                            new MailboxSenders.Sender(newsletterMailSender, "newsletter@zelglihof.ch"))),
             Validation.buildDefaultValidatorFactory().getValidator());
 
     @BeforeEach
@@ -56,10 +64,12 @@ class EmailDeliveryTest {
 
         assertThat(result).isInstanceOf(DeliveryResult.Sent.class);
         var message = sent();
-        assertThat(message.getFrom()).singleElement()
+        assertThat(message.getFrom())
+                .singleElement()
                 .extracting(address -> ((jakarta.mail.internet.InternetAddress) address).getAddress())
                 .isEqualTo("hof@zelglihof.ch");
-        assertThat(message.getAllRecipients()).singleElement()
+        assertThat(message.getAllRecipients())
+                .singleElement()
                 .extracting(address -> ((jakarta.mail.internet.InternetAddress) address).getAddress())
                 .isEqualTo("visitor@example.com");
         assertThat(message.getHeader("Reply-To", null)).isEqualTo("visitor@example.com");
@@ -69,8 +79,17 @@ class EmailDeliveryTest {
 
     @Test
     void sendsPlainTextWithoutReplyToWhenAbsent() throws Exception {
-        var claim = new DeliveryClaim(CLAIM.messageId(), CLAIM.attempt(), CLAIM.site(), CLAIM.type(),
-                CLAIM.sender(), CLAIM.recipient(), null, CLAIM.subject(), CLAIM.text(), null);
+        var claim = new DeliveryClaim(
+                CLAIM.messageId(),
+                CLAIM.attempt(),
+                CLAIM.site(),
+                CLAIM.type(),
+                CLAIM.sender(),
+                CLAIM.recipient(),
+                null,
+                CLAIM.subject(),
+                CLAIM.text(),
+                null);
 
         delivery.send(claim);
 
@@ -81,8 +100,17 @@ class EmailDeliveryTest {
 
     @Test
     void rejectsAnInvalidEnvelopeWithoutTalkingToSmtp() {
-        var claim = new DeliveryClaim(CLAIM.messageId(), CLAIM.attempt(), CLAIM.site(), CLAIM.type(),
-                "not-an-email", CLAIM.recipient(), null, CLAIM.subject(), CLAIM.text(), null);
+        var claim = new DeliveryClaim(
+                CLAIM.messageId(),
+                CLAIM.attempt(),
+                CLAIM.site(),
+                CLAIM.type(),
+                "not-an-email",
+                CLAIM.recipient(),
+                null,
+                CLAIM.subject(),
+                CLAIM.text(),
+                null);
 
         var result = delivery.send(claim);
 
@@ -95,9 +123,17 @@ class EmailDeliveryTest {
 
     @Test
     void rejectsASubjectWithLineBreaksWithoutTalkingToSmtp() {
-        var claim = new DeliveryClaim(CLAIM.messageId(), CLAIM.attempt(), CLAIM.site(), CLAIM.type(),
-                CLAIM.sender(), CLAIM.recipient(), null,
-                "Hi\r\nReply-To: attacker@evil.com", CLAIM.text(), null);
+        var claim = new DeliveryClaim(
+                CLAIM.messageId(),
+                CLAIM.attempt(),
+                CLAIM.site(),
+                CLAIM.type(),
+                CLAIM.sender(),
+                CLAIM.recipient(),
+                null,
+                "Hi\r\nReply-To: attacker@evil.com",
+                CLAIM.text(),
+                null);
 
         var result = delivery.send(claim);
 
@@ -110,9 +146,17 @@ class EmailDeliveryTest {
 
     @Test
     void rejectsOversizedContentWithoutTalkingToSmtp() {
-        var claim = new DeliveryClaim(CLAIM.messageId(), CLAIM.attempt(), CLAIM.site(), CLAIM.type(),
-                CLAIM.sender(), CLAIM.recipient(), null,
-                "s".repeat(201), "t".repeat(65537), "h".repeat(262145));
+        var claim = new DeliveryClaim(
+                CLAIM.messageId(),
+                CLAIM.attempt(),
+                CLAIM.site(),
+                CLAIM.type(),
+                CLAIM.sender(),
+                CLAIM.recipient(),
+                null,
+                "s".repeat(201),
+                "t".repeat(65537),
+                "h".repeat(262145));
 
         var result = delivery.send(claim);
 
@@ -125,8 +169,17 @@ class EmailDeliveryTest {
 
     @Test
     void rejectsANonEmailTypeWithoutTalkingToSmtp() {
-        var claim = new DeliveryClaim(CLAIM.messageId(), CLAIM.attempt(), CLAIM.site(), "sms",
-                CLAIM.sender(), CLAIM.recipient(), null, CLAIM.subject(), CLAIM.text(), null);
+        var claim = new DeliveryClaim(
+                CLAIM.messageId(),
+                CLAIM.attempt(),
+                CLAIM.site(),
+                "sms",
+                CLAIM.sender(),
+                CLAIM.recipient(),
+                null,
+                CLAIM.subject(),
+                CLAIM.text(),
+                null);
 
         var result = delivery.send(claim);
 
@@ -137,7 +190,9 @@ class EmailDeliveryTest {
 
     @Test
     void mapsAuthenticationProblemsToARetryableFailure() {
-        doThrow(new MailAuthenticationException("bad credentials")).when(mailSender).send(any(MimeMessage.class));
+        doThrow(new MailAuthenticationException("bad credentials"))
+                .when(mailSender)
+                .send(any(MimeMessage.class));
 
         var result = delivery.send(CLAIM);
 
@@ -148,7 +203,8 @@ class EmailDeliveryTest {
     @Test
     void mapsPerMessageSendFailuresToARetryableFailure() {
         doThrow(new MailSendException(Map.of(new MimeMessage((Session) null), new MessagingException("not confirmed"))))
-                .when(mailSender).send(any(MimeMessage.class));
+                .when(mailSender)
+                .send(any(MimeMessage.class));
 
         var result = delivery.send(CLAIM);
 
@@ -158,9 +214,12 @@ class EmailDeliveryTest {
 
     @Test
     void mapsConnectionFailuresToARetryableFailure() {
-        doThrow(new MailSendException("Mail server connection failed", new MessagingException("refused"),
-                Map.of(new MimeMessage((Session) null), new MessagingException("refused"))))
-                .when(mailSender).send(any(MimeMessage.class));
+        doThrow(new MailSendException(
+                        "Mail server connection failed",
+                        new MessagingException("refused"),
+                        Map.of(new MimeMessage((Session) null), new MessagingException("refused"))))
+                .when(mailSender)
+                .send(any(MimeMessage.class));
 
         var result = delivery.send(CLAIM);
 
@@ -170,8 +229,11 @@ class EmailDeliveryTest {
 
     @Test
     void treatsAFailedCloseAfterAcceptanceAsSent() {
-        doThrow(new MailSendException("Failed to close server connection after message sending",
-                new MessagingException("close failed"))).when(mailSender).send(any(MimeMessage.class));
+        doThrow(new MailSendException(
+                        "Failed to close server connection after message sending",
+                        new MessagingException("close failed")))
+                .when(mailSender)
+                .send(any(MimeMessage.class));
 
         var result = delivery.send(CLAIM);
 
@@ -195,9 +257,12 @@ class EmailDeliveryTest {
         var logger = (Logger) LoggerFactory.getLogger(EmailDelivery.class);
         logger.addAppender(appender);
         try {
-            doThrow(new MailSendException("Mail server connection failed", new MessagingException("refused"),
-                    Map.of(new MimeMessage((Session) null), new MessagingException("refused"))))
-                    .when(mailSender).send(any(MimeMessage.class));
+            doThrow(new MailSendException(
+                            "Mail server connection failed",
+                            new MessagingException("refused"),
+                            Map.of(new MimeMessage((Session) null), new MessagingException("refused"))))
+                    .when(mailSender)
+                    .send(any(MimeMessage.class));
 
             delivery.send(CLAIM);
         } finally {
@@ -208,7 +273,8 @@ class EmailDeliveryTest {
                 .filteredOn(event -> event.getThrowableProxy() != null)
                 .singleElement()
                 .satisfies(event -> {
-                    assertThat(event.getFormattedMessage()).contains(CLAIM.messageId().toString());
+                    assertThat(event.getFormattedMessage())
+                            .contains(CLAIM.messageId().toString());
                     assertThat(event.getThrowableProxy().getClassName()).isEqualTo(MailSendException.class.getName());
                     assertThat(event.getThrowableProxy().getCause().getClassName())
                             .isEqualTo(MessagingException.class.getName());
@@ -217,8 +283,17 @@ class EmailDeliveryTest {
 
     @Test
     void setsOneClickUnsubscribeHeadersWhenTheClaimCarriesAUrl() throws Exception {
-        var claim = new DeliveryClaim(CLAIM.messageId(), CLAIM.attempt(), CLAIM.site(), CLAIM.type(),
-                CLAIM.sender(), CLAIM.recipient(), null, CLAIM.subject(), CLAIM.text(), null,
+        var claim = new DeliveryClaim(
+                CLAIM.messageId(),
+                CLAIM.attempt(),
+                CLAIM.site(),
+                CLAIM.type(),
+                CLAIM.sender(),
+                CLAIM.recipient(),
+                null,
+                CLAIM.subject(),
+                CLAIM.text(),
+                null,
                 "https://zelglihof.example/newsletter/unsubscribe/token");
 
         delivery.send(claim);
@@ -226,15 +301,25 @@ class EmailDeliveryTest {
         var message = sent();
         assertThat(message.getHeader("List-Unsubscribe", null))
                 .isEqualTo("<https://zelglihof.example/newsletter/unsubscribe/token>");
-        assertThat(message.getHeader("List-Unsubscribe-Post", null))
-                .isEqualTo("List-Unsubscribe=One-Click");
+        assertThat(message.getHeader("List-Unsubscribe-Post", null)).isEqualTo("List-Unsubscribe=One-Click");
     }
 
     @Test
     void rejectsAnUnknownMailboxWithoutTalkingToSmtp() {
-        var claim = new DeliveryClaim(CLAIM.messageId(), CLAIM.attempt(), CLAIM.site(), CLAIM.type(),
-                CLAIM.sender(), CLAIM.recipient(), null, CLAIM.subject(), CLAIM.text(), null, null,
-                "missing", null);
+        var claim = new DeliveryClaim(
+                CLAIM.messageId(),
+                CLAIM.attempt(),
+                CLAIM.site(),
+                CLAIM.type(),
+                CLAIM.sender(),
+                CLAIM.recipient(),
+                null,
+                CLAIM.subject(),
+                CLAIM.text(),
+                null,
+                null,
+                "missing",
+                null);
 
         var result = delivery.send(claim);
 
@@ -245,9 +330,20 @@ class EmailDeliveryTest {
 
     @Test
     void rejectsASenderThatDoesNotMatchTheMailbox() {
-        var claim = new DeliveryClaim(CLAIM.messageId(), CLAIM.attempt(), CLAIM.site(), CLAIM.type(),
-                "newsletter@zelglihof.ch", CLAIM.recipient(), null, CLAIM.subject(), CLAIM.text(), null, null,
-                "default", null);
+        var claim = new DeliveryClaim(
+                CLAIM.messageId(),
+                CLAIM.attempt(),
+                CLAIM.site(),
+                CLAIM.type(),
+                "newsletter@zelglihof.ch",
+                CLAIM.recipient(),
+                null,
+                CLAIM.subject(),
+                CLAIM.text(),
+                null,
+                null,
+                "default",
+                null);
 
         var result = delivery.send(claim);
 
@@ -258,9 +354,20 @@ class EmailDeliveryTest {
 
     @Test
     void senderMatchingIsCaseInsensitiveAndRoutesThroughTheSelectedMailbox() {
-        var claim = new DeliveryClaim(CLAIM.messageId(), CLAIM.attempt(), CLAIM.site(), CLAIM.type(),
-                "Newsletter@Zelglihof.ch", CLAIM.recipient(), null, CLAIM.subject(), CLAIM.text(), null, null,
-                "zelglihof-newsletter", null);
+        var claim = new DeliveryClaim(
+                CLAIM.messageId(),
+                CLAIM.attempt(),
+                CLAIM.site(),
+                CLAIM.type(),
+                "Newsletter@Zelglihof.ch",
+                CLAIM.recipient(),
+                null,
+                CLAIM.subject(),
+                CLAIM.text(),
+                null,
+                null,
+                "zelglihof-newsletter",
+                null);
 
         var result = delivery.send(claim);
 

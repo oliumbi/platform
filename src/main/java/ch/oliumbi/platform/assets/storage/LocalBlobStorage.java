@@ -14,6 +14,7 @@ import java.nio.file.StandardOpenOption;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -60,14 +61,16 @@ public class LocalBlobStorage implements BlobStorage {
     @Override
     public Path upload(Upload upload, InputStream input, long maxBytes) {
         var destination = upload.directory().resolve("upload");
-        try (input; var output = Files.newOutputStream(destination, StandardOpenOption.CREATE_NEW)) {
+        try (input;
+                var output = Files.newOutputStream(destination, StandardOpenOption.CREATE_NEW)) {
             byte[] buffer = new byte[COPY_BUFFER_BYTES];
             long total = 0;
             int count;
             while ((count = input.read(buffer)) != -1) {
                 total += count;
                 if (total > maxBytes) {
-                    throw new ApiException(HttpStatus.CONTENT_TOO_LARGE, "asset.upload_too_large", "Upload exceeds the size limit");
+                    throw new ApiException(
+                            HttpStatus.CONTENT_TOO_LARGE, "asset.upload_too_large", "Upload exceeds the size limit");
                 }
                 output.write(buffer, 0, count);
             }
@@ -85,7 +88,7 @@ public class LocalBlobStorage implements BlobStorage {
         var destination = files.directory(kind, upload.id());
         try {
             files.checkPath(destination);
-            Files.createDirectories(destination.getParent());
+            Files.createDirectories(Objects.requireNonNull(destination.getParent(), "destination parent is missing"));
             Files.move(upload.directory(), destination, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
@@ -100,7 +103,8 @@ public class LocalBlobStorage implements BlobStorage {
         var path = files.directory(kind, id).resolve(key);
         files.checkPath(path);
         if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "asset.storage_unavailable", "Asset bytes are unavailable");
+            throw new ApiException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "asset.storage_unavailable", "Asset bytes are unavailable");
         }
         return path;
     }

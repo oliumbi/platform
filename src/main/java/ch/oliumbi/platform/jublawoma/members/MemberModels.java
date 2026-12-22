@@ -8,8 +8,7 @@ import jakarta.validation.constraints.Size;
 
 public final class MemberModels {
 
-    private MemberModels() {
-    }
+    private MemberModels() {}
 
     public record MemberInput(
             @NotBlank @Size(max = 240) String name,
@@ -40,6 +39,5 @@ public final class MemberModels {
             String imageId,
             String groupName,
             String createdAt,
-            String updatedAt) {
-    }
+            String updatedAt) {}
 }

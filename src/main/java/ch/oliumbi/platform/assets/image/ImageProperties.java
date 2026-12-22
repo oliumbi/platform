@@ -12,5 +12,4 @@ public record ImageProperties(
         @Min(1) @DefaultValue("40000000") long maxPixels,
         @Min(1) @DefaultValue("12000") int maxSide,
         @Min(1) @DefaultValue("3072") int masterMaxSide,
-        @Min(1) @DefaultValue("1") int concurrency) {
-}
+        @Min(1) @DefaultValue("1") int concurrency) {}

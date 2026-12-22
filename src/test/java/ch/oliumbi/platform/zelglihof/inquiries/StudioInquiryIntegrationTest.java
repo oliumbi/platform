@@ -1,9 +1,15 @@
 package ch.oliumbi.platform.zelglihof.inquiries;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import ch.oliumbi.platform.identity.api.SessionCreateRequest;
 import ch.oliumbi.platform.identity.api.SessionService;
 import com.jayway.jsonpath.JsonPath;
-
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -22,20 +28,15 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {
-        "ZELGLIHOF_REQUESTS_EMAIL=inbox@zelglihof.test",
-        "ZELGLIHOF_NEWSLETTER_EMAIL=newsletter@zelglihof.test",
-        "MESSAGING_SENDER_EMAIL=sender@zelglihof.test",
-        "ZELGLIHOF_PUBLIC_URL=https://zelglihof.test",
-        "messaging.worker.initial-delay-ms=3600000"
-})
+@SpringBootTest(
+        properties = {
+            "ZELGLIHOF_REQUESTS_EMAIL=inbox@zelglihof.test",
+            "ZELGLIHOF_NEWSLETTER_EMAIL=newsletter@zelglihof.test",
+            "MESSAGING_SENDER_EMAIL=sender@zelglihof.test",
+            "ZELGLIHOF_PUBLIC_URL=https://zelglihof.test",
+            "messaging.worker.initial-delay-ms=3600000"
+        })
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
 class StudioInquiryIntegrationTest {
     private static final String PASSWORD = "Password123";
@@ -70,6 +71,7 @@ class StudioInquiryIntegrationTest {
     void cleanAfter() {
         cleanTables();
     }
+
     private void cleanTables() {
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
         jdbc.update("DELETE FROM studio.notification");
@@ -97,8 +99,7 @@ class StudioInquiryIntegrationTest {
         var second = insertInquiry("Beat Beispiel", null, "hof", "in-progress", now.minusMinutes(2));
         var third = insertInquiry("Clara Beispiel", "clara@example.test", "other", "new", now.minusMinutes(1));
 
-        mvc.perform(get("/api/v1/studio/zelglihof/inquiries")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+        mvc.perform(get("/api/v1/studio/zelglihof/inquiries").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(3));
         mvc.perform(get("/api/v1/studio/zelglihof/inquiries")
@@ -179,7 +180,8 @@ class StudioInquiryIntegrationTest {
         mvc.perform(delete("/api/v1/studio/zelglihof/inquiries/" + second)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isNotFound());
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM zelglihof.inquiry", Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM zelglihof.inquiry", Integer.class))
+                .isEqualTo(2);
         assertThat(third).isNotNull();
     }
 
@@ -187,7 +189,7 @@ class StudioInquiryIntegrationTest {
     void requiresSessionAndZelglihofPermission() throws Exception {
         var outsider = token("outsider", "jublawoma.manage");
         var manager = token("manager", "zelglihof.manage");
-        var endpoints = new String[]{"/api/v1/studio/zelglihof/inquiries"};
+        var endpoints = new String[] {"/api/v1/studio/zelglihof/inquiries"};
         for (var endpoint : endpoints) {
             mvc.perform(get(endpoint))
                     .andExpect(status().isUnauthorized())
@@ -229,12 +231,7 @@ class StudioInquiryIntegrationTest {
         return id;
     }
 
-
-    private UUID insertInquiry(String name,
-                               String email,
-                               String subject,
-                               String status,
-                               OffsetDateTime createdAt) {
+    private UUID insertInquiry(String name, String email, String subject, String status, OffsetDateTime createdAt) {
         var id = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO zelglihof.inquiry (
@@ -245,11 +242,9 @@ class StudioInquiryIntegrationTest {
         return id;
     }
 
-
     private static String inquiryUpdateBody(String status, String updatedAt) {
         return "{\"values\":{\"status\":\"" + status + "\"},\"updatedAt\":" + jsonString(updatedAt) + "}";
     }
-
 
     private static String jsonString(Object value) {
         if (value == null) {

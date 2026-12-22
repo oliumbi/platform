@@ -75,8 +75,7 @@ public class ProductStudioService {
     public ProductResponse update(UUID id, ProductInput input, String expectedUpdatedAt) {
         var values = validated(input);
         var expected = StudioSupport.parseTimestamp(expectedUpdatedAt, "updatedAt");
-        var entity = products.findLockedById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Product not found"));
+        var entity = products.findLockedById(id).orElseThrow(() -> StudioSupport.notFound("Product not found"));
         if (!StudioSupport.sameInstant(entity.getUpdatedAt(), expected)) {
             throw StudioSupport.conflict();
         }
@@ -96,8 +95,7 @@ public class ProductStudioService {
     @Transactional
     public ProductResponse archive(UUID id, String expectedUpdatedAt, String actor) {
         var expected = StudioSupport.parseTimestamp(expectedUpdatedAt, "updatedAt");
-        var entity = products.findLockedById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Product not found"));
+        var entity = products.findLockedById(id).orElseThrow(() -> StudioSupport.notFound("Product not found"));
         if (!StudioSupport.sameInstant(entity.getUpdatedAt(), expected)) {
             throw StudioSupport.conflict();
         }
@@ -133,9 +131,15 @@ public class ProductStudioService {
         if (imageId != null) {
             images.requireImage(imageId, SITE);
         }
-        return new Validated(input.name(), input.description(), input.body(), imageId,
-                Boolean.TRUE.equals(input.visible()), Boolean.TRUE.equals(input.reservable()),
-                startsAt, endsAt);
+        return new Validated(
+                input.name(),
+                input.description(),
+                input.body(),
+                imageId,
+                Boolean.TRUE.equals(input.visible()),
+                Boolean.TRUE.equals(input.reservable()),
+                startsAt,
+                endsAt);
     }
 
     private static Specification<ProductEntity> searchSpec(String search) {
@@ -172,6 +176,5 @@ public class ProductStudioService {
             boolean visible,
             boolean reservable,
             OffsetDateTime startsAt,
-            OffsetDateTime endsAt) {
-    }
+            OffsetDateTime endsAt) {}
 }

@@ -11,8 +11,7 @@ import java.util.Arrays;
 final class ImageInput {
     private static final byte[] PNG_SIGNATURE = {(byte) 137, 80, 78, 71, 13, 10, 26, 10};
 
-    private ImageInput() {
-    }
+    private ImageInput() {}
 
     static ImageFormat inspect(Path path) throws IOException {
         try (var input = new DataInputStream(new BufferedInputStream(Files.newInputStream(path)))) {

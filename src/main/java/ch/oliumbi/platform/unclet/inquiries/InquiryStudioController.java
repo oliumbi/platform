@@ -30,9 +30,8 @@ public class InquiryStudioController {
     private final IdentityAuthorization identity;
     private final AuditRecorder audits;
 
-    public InquiryStudioController(InquiryStudioService inquiries,
-                                   IdentityAuthorization identity,
-                                   AuditRecorder audits) {
+    public InquiryStudioController(
+            InquiryStudioService inquiries, IdentityAuthorization identity, AuditRecorder audits) {
         this.inquiries = inquiries;
         this.identity = identity;
         this.audits = audits;

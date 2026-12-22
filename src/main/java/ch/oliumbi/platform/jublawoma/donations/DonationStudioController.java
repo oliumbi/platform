@@ -32,9 +32,8 @@ public class DonationStudioController {
     private final DonationStudioService donations;
     private final AuditRecorder audits;
 
-    public DonationStudioController(IdentityAuthorization authorization,
-                                    DonationStudioService donations,
-                                    AuditRecorder audits) {
+    public DonationStudioController(
+            IdentityAuthorization authorization, DonationStudioService donations, AuditRecorder audits) {
         this.authorization = authorization;
         this.donations = donations;
         this.audits = audits;

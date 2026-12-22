@@ -11,8 +11,7 @@ final class PngInspector {
     private static final int CRC_BYTES = 4;
     private static final Set<String> ANIMATION_CHUNKS = Set.of("acTL", "fcTL", "fdAT");
 
-    private PngInspector() {
-    }
+    private PngInspector() {}
 
     // Also rejects animation chunks that a still-image reader would ignore.
     static void inspect(DataInputStream input, long remaining) throws IOException {

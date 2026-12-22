@@ -31,20 +31,16 @@ public class ProductVariantStudioService {
     private final ProductRepository products;
     private final AssetsService images;
 
-    public ProductVariantStudioService(ProductVariantRepository variants,
-                                       ProductRepository products,
-                                       AssetsService images) {
+    public ProductVariantStudioService(
+            ProductVariantRepository variants, ProductRepository products, AssetsService images) {
         this.variants = variants;
         this.products = products;
         this.images = images;
     }
 
     @Transactional(readOnly = true)
-    public PagedModel<ProductVariantResponse> list(String productId,
-                                                   String page,
-                                                   String size,
-                                                   String search,
-                                                   String sort) {
+    public PagedModel<ProductVariantResponse> list(
+            String productId, String page, String size, String search, String sort) {
         var parent = StudioSupport.parseUuid(productId, "productId");
         var pageRequest = StudioSupport.pageRequest(page, size, sort, SORTS, "createdAt", true, "id");
         var searchValue = StudioSupport.search(search);
@@ -62,8 +58,8 @@ public class ProductVariantStudioService {
     @Transactional
     public ProductVariantResponse create(ProductVariantInput input) {
         var values = validated(input);
-        var product = products.findById(values.productId())
-                .orElseThrow(() -> StudioSupport.notFound("Product not found"));
+        var product =
+                products.findById(values.productId()).orElseThrow(() -> StudioSupport.notFound("Product not found"));
         var now = StudioSupport.now();
         var entity = new ProductVariantEntity(
                 UUID.randomUUID(),
@@ -81,11 +77,9 @@ public class ProductVariantStudioService {
     @Transactional
     public ProductVariantResponse update(UUID id, ProductVariantInput input, String expectedUpdatedAt) {
         var values = validated(input);
-        var entity = variants.findLockedById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Product variant not found"));
+        var entity = variants.findLockedById(id).orElseThrow(() -> StudioSupport.notFound("Product variant not found"));
         if (!entity.getProduct().getId().equals(values.productId())) {
-            throw StudioSupport.validation(
-                    "Key does not match the identity columns of zelglihof.product_variant");
+            throw StudioSupport.validation("Key does not match the identity columns of zelglihof.product_variant");
         }
         var expected = StudioSupport.parseTimestamp(expectedUpdatedAt, "updatedAt");
         if (!StudioSupport.sameInstant(entity.getUpdatedAt(), expected)) {
@@ -104,8 +98,7 @@ public class ProductVariantStudioService {
     @Transactional
     public ProductVariantResponse archive(UUID id, String expectedUpdatedAt, String actor) {
         var expected = StudioSupport.parseTimestamp(expectedUpdatedAt, "updatedAt");
-        var entity = variants.findLockedById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Product variant not found"));
+        var entity = variants.findLockedById(id).orElseThrow(() -> StudioSupport.notFound("Product variant not found"));
         if (!StudioSupport.sameInstant(entity.getUpdatedAt(), expected)) {
             throw StudioSupport.conflict();
         }
@@ -120,8 +113,7 @@ public class ProductVariantStudioService {
     public void delete(UUID id) {
         // Reservations keep snapshots, but deleting a variant also destroys the
         // stock row a future cancellation policy needs to restore.
-        throw StudioSupport.forbidden(
-                "Product variants cannot be deleted while reservation history depends on them");
+        throw StudioSupport.forbidden("Product variants cannot be deleted while reservation history depends on them");
     }
 
     private ProductVariantEntity save(ProductVariantEntity entity) {
@@ -142,8 +134,7 @@ public class ProductVariantStudioService {
         if (input.quantity() != null && input.quantity() < 0) {
             throw StudioSupport.validation("quantity must not be negative");
         }
-        return new Validated(productId, input.name(), input.description(), imageId,
-                input.price(), input.quantity());
+        return new Validated(productId, input.name(), input.description(), imageId, input.price(), input.quantity());
     }
 
     private static Specification<ProductVariantEntity> scopeSpec(UUID productId, String search) {
@@ -176,11 +167,5 @@ public class ProductVariantStudioService {
     }
 
     private record Validated(
-            UUID productId,
-            String name,
-            String description,
-            UUID imageId,
-            String price,
-            Integer quantity) {
-    }
+            UUID productId, String name, String description, UUID imageId, String price, Integer quantity) {}
 }

@@ -1,7 +1,15 @@
 package ch.oliumbi.platform.jublawoma.donations;
 
-import ch.oliumbi.platform.jublawoma.home.StudioIntegrationSupport;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import ch.oliumbi.platform.identity.api.SessionService;
+import ch.oliumbi.platform.jublawoma.home.StudioIntegrationSupport;
 import com.jayway.jsonpath.JsonPath;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -20,13 +28,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
@@ -95,8 +96,12 @@ class DonationStudioIntegrationTest {
         mvc.perform(post("/api/v1/studio/jublawoma/donations")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(donationBody("Later donation", "Description", "contact@example.test",
-                                now.plusDays(1).toString(), now.plusDays(2).toString())))
+                        .content(donationBody(
+                                "Later donation",
+                                "Description",
+                                "contact@example.test",
+                                now.plusDays(1).toString(),
+                                now.plusDays(2).toString())))
                 .andExpect(status().isCreated());
 
         mvc.perform(get("/api/v1/studio/jublawoma/donations")
@@ -105,8 +110,7 @@ class DonationStudioIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].id").value(id.toString()));
-        mvc.perform(get("/api/v1/studio/jublawoma/donations")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+        mvc.perform(get("/api/v1/studio/jublawoma/donations").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.page.totalElements").value(2));
         mvc.perform(get("/api/v1/studio/jublawoma/donations")
@@ -164,15 +168,20 @@ class DonationStudioIntegrationTest {
         mvc.perform(put("/api/v1/studio/jublawoma/donations/" + id)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(donationUpdateBody("", "Description", "contact@example.test", startsAt, endsAt,
-                                updatedAt)))
+                        .content(donationUpdateBody(
+                                "", "Description", "contact@example.test", startsAt, endsAt, updatedAt)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"))
                 .andExpect(jsonPath("$.error.fields").isArray());
         mvc.perform(put("/api/v1/studio/jublawoma/donations/" + id)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(donationUpdateBody("Stale", "Description", "contact@example.test", startsAt, endsAt,
+                        .content(donationUpdateBody(
+                                "Stale",
+                                "Description",
+                                "contact@example.test",
+                                startsAt,
+                                endsAt,
                                 now.minusDays(1).toString())))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("resource.conflict"));
@@ -180,8 +189,13 @@ class DonationStudioIntegrationTest {
         var updated = mvc.perform(put("/api/v1/studio/jublawoma/donations/" + id)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(donationUpdateBody("Updated donation", "Description", "contact@example.test",
-                                startsAt, endsAt, updatedAt)))
+                        .content(donationUpdateBody(
+                                "Updated donation",
+                                "Description",
+                                "contact@example.test",
+                                startsAt,
+                                endsAt,
+                                updatedAt)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Updated donation"))
                 .andReturn();
@@ -194,15 +208,15 @@ class DonationStudioIntegrationTest {
         mvc.perform(put("/api/v1/studio/jublawoma/donations/" + UUID.randomUUID())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(donationUpdateBody("Missing", "Description", "contact@example.test", startsAt, endsAt,
-                                newUpdatedAt)))
+                        .content(donationUpdateBody(
+                                "Missing", "Description", "contact@example.test", startsAt, endsAt, newUpdatedAt)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("resource.not_found"));
         mvc.perform(put("/api/v1/studio/jublawoma/donations/" + UUID.randomUUID())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(donationUpdateBody("Missing", "Description", "contact@example.test", startsAt, endsAt,
-                                "not-a-time")))
+                        .content(donationUpdateBody(
+                                "Missing", "Description", "contact@example.test", startsAt, endsAt, "not-a-time")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"));
         mvc.perform(get("/api/v1/studio/jublawoma/donations/" + UUID.randomUUID())
@@ -225,11 +239,8 @@ class DonationStudioIntegrationTest {
         return StudioIntegrationSupport.token(jdbc, passwords, sessions, name, permissions);
     }
 
-    private static String donationBody(String title,
-                                       String description,
-                                       String contact,
-                                       String startsAt,
-                                       String endsAt) {
+    private static String donationBody(
+            String title, String description, String contact, String startsAt, String endsAt) {
         return """
                 {
                   "title": "%s",
@@ -241,13 +252,9 @@ class DonationStudioIntegrationTest {
                 """.formatted(title, description, contact, startsAt, endsAt);
     }
 
-    private static String donationUpdateBody(String title,
-                                             String description,
-                                             String contact,
-                                             String startsAt,
-                                             String endsAt,
-                                             String updatedAt) {
-        return "{\"values\":" + donationBody(title, description, contact, startsAt, endsAt)
-                + ",\"updatedAt\":\"" + updatedAt + "\"}";
+    private static String donationUpdateBody(
+            String title, String description, String contact, String startsAt, String endsAt, String updatedAt) {
+        return "{\"values\":" + donationBody(title, description, contact, startsAt, endsAt) + ",\"updatedAt\":\""
+                + updatedAt + "\"}";
     }
 }

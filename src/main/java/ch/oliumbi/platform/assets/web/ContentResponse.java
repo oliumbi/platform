@@ -26,14 +26,17 @@ public class ContentResponse {
         var headers = cacheHeaders(content, internal);
 
         if (request.checkNotModified(headers.getETag())) {
-            return ResponseEntity.status(HttpStatus.NOT_MODIFIED).headers(headers).build();
+            return ResponseEntity.status(HttpStatus.NOT_MODIFIED)
+                    .headers(headers)
+                    .build();
         }
 
         headers.setContentType(MediaType.parseMediaType(content.contentType()));
         headers.setContentLength(content.bytes());
         if (content.downloadName() != null) {
             var disposition = internal ? ContentDisposition.attachment() : ContentDisposition.inline();
-            headers.setContentDisposition(disposition.filename(content.downloadName()).build());
+            headers.setContentDisposition(
+                    disposition.filename(content.downloadName()).build());
         }
 
         return ResponseEntity.ok().headers(headers).body(new FileSystemResource(content.path()));

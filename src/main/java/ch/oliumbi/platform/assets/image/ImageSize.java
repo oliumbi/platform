@@ -4,8 +4,13 @@ import ch.oliumbi.platform.shared.web.ApiException;
 import org.springframework.http.HttpStatus;
 
 public enum ImageSize {
-    MASTER("master", 0, 0), XS("xs", 320, 35), SM("sm", 640, 80),
-    MD("md", 768, 110), LG("lg", 1024, 170), XL("xl", 1280, 240), XXL("2xl", 1536, 330);
+    MASTER("master", 0, 0),
+    XS("xs", 320, 35),
+    SM("sm", 640, 80),
+    MD("md", 768, 110),
+    LG("lg", 1024, 170),
+    XL("xl", 1280, 240),
+    XXL("2xl", 1536, 330);
 
     private final String value;
     private final int width;

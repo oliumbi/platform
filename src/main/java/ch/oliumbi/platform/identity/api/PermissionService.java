@@ -7,6 +7,8 @@ import ch.oliumbi.platform.identity.domain.IdentityInputNormalizer;
 import ch.oliumbi.platform.shared.web.ApiException;
 import java.time.Instant;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -15,13 +17,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PermissionService {
 
+    private static final Logger log = LoggerFactory.getLogger(PermissionService.class);
+
     private final AccountRepository accounts;
     private final AccountPermissionRepository permissions;
     private final IdentityInputNormalizer normalizer;
 
-    public PermissionService(AccountRepository accounts,
-                             AccountPermissionRepository permissions,
-                             IdentityInputNormalizer normalizer) {
+    public PermissionService(
+            AccountRepository accounts, AccountPermissionRepository permissions, IdentityInputNormalizer normalizer) {
         this.accounts = accounts;
         this.permissions = permissions;
         this.normalizer = normalizer;
@@ -37,6 +40,7 @@ public class PermissionService {
         } catch (DataIntegrityViolationException alreadyGranted) {
             // Granting is idempotent: a residual violation means the permission already
             // exists (or raced with a concurrent grant), which is the requested end state.
+            log.debug("Permission grant already satisfied account={} permission={}", accountId, permission);
         }
     }
 

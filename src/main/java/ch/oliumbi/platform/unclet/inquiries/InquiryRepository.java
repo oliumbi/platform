@@ -11,8 +11,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository("uncletInquiryRepository")
-public interface InquiryRepository extends JpaRepository<InquiryEntity, UUID>,
-        JpaSpecificationExecutor<InquiryEntity> {
+public interface InquiryRepository extends JpaRepository<InquiryEntity, UUID>, JpaSpecificationExecutor<InquiryEntity> {
 
     Optional<InquiryEntity> findBySubmissionId(UUID submissionId);
 

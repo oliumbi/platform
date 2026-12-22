@@ -38,9 +38,14 @@ public class ImageService {
     private final TransactionTemplate transactions;
     private final AssetDeletionService deletion;
 
-    public ImageService(ImageRepository images, ImageVariantRepository variants, BlobStorage storage,
-                        ImageProcessor processor, ImageProperties properties, TransactionTemplate transactions,
-                        AssetDeletionService deletion) {
+    public ImageService(
+            ImageRepository images,
+            ImageVariantRepository variants,
+            BlobStorage storage,
+            ImageProcessor processor,
+            ImageProperties properties,
+            TransactionTemplate transactions,
+            AssetDeletionService deletion) {
         this.images = images;
         this.variants = variants;
         this.storage = storage;
@@ -53,7 +58,8 @@ public class ImageService {
     public ImageDetailResponse create(String site, ImageCreateRequest request, MultipartFile file) throws IOException {
         // The multipart size is known before the copy; the streaming cap in storage stays as defense in depth.
         if (file.getSize() > properties.maxBytes()) {
-            throw new ApiException(HttpStatus.CONTENT_TOO_LARGE, "asset.upload_too_large", "Upload exceeds the size limit");
+            throw new ApiException(
+                    HttpStatus.CONTENT_TOO_LARGE, "asset.upload_too_large", "Upload exceeds the size limit");
         }
         var id = UUID.randomUUID();
         try (var upload = storage.stage(id)) {
@@ -76,7 +82,9 @@ public class ImageService {
                     ? images.findBySiteAndAltContainingIgnoreCase(site, term, pageable)
                     : images.findBySiteAndPublicVisibleAndAltContainingIgnoreCase(site, visible, term, pageable);
         } else {
-            page = visible == null ? images.findBySite(site, pageable) : images.findBySiteAndPublicVisible(site, visible, pageable);
+            page = visible == null
+                    ? images.findBySite(site, pageable)
+                    : images.findBySiteAndPublicVisible(site, visible, pageable);
         }
         return page.map(ImageResponse::fromImage);
     }
@@ -104,7 +112,8 @@ public class ImageService {
             return List.of();
         }
         return images.findByIdInAndPublicVisibleTrue(List.copyOf(unique)).stream()
-                .map(ImageMetaResponse::fromImage).toList();
+                .map(ImageMetaResponse::fromImage)
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -113,9 +122,14 @@ public class ImageService {
         var image = (internal ? images.findByIdAndSite(id, site) : images.findByIdAndPublicVisibleTrue(id))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "resource.not_found", "Image not found"));
         var variant = variants.findByImageIdAndSize(image.getId(), ImageSize.parse(size, internal))
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "resource.not_found", "Variant is unavailable"));
-        return new AssetContent(storage.file(AssetKind.IMAGE, id, variant.getFileKey()), variant.getFormat().contentType(),
-                variant.getByteCount(), variant.getChecksum(), null);
+                .orElseThrow(
+                        () -> new ApiException(HttpStatus.NOT_FOUND, "resource.not_found", "Variant is unavailable"));
+        return new AssetContent(
+                storage.file(AssetKind.IMAGE, id, variant.getFileKey()),
+                variant.getFormat().contentType(),
+                variant.getByteCount(),
+                variant.getChecksum(),
+                null);
     }
 
     @Transactional

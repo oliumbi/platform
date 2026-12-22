@@ -9,16 +9,19 @@ import jakarta.validation.constraints.Size;
 
 public final class EventModels {
 
-    private EventModels() {
-    }
+    private EventModels() {}
 
     public record EventInput(
             @NotBlank @Size(max = 240) String name,
             @Size(max = 100000) String description,
             @NotBlank @Size(max = 240) String location,
             @Size(max = 64) String imageId,
-            @NotBlank @Pattern(regexp = "^\\d{4}-\\d{2}-\\d{2}$") String startsOn,
-            @NotBlank @Pattern(regexp = "^\\d{4}-\\d{2}-\\d{2}$") String endsOn) {
+
+            @NotBlank @Pattern(regexp = "^\\d{4}-\\d{2}-\\d{2}$")
+            String startsOn,
+
+            @NotBlank @Pattern(regexp = "^\\d{4}-\\d{2}-\\d{2}$")
+            String endsOn) {
 
         public EventInput {
             name = StudioSupport.trim(name);
@@ -48,6 +51,5 @@ public final class EventModels {
             String startsOn,
             String endsOn,
             String createdAt,
-            String updatedAt) {
-    }
+            String updatedAt) {}
 }

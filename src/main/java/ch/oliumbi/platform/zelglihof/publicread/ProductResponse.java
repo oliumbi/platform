@@ -19,5 +19,4 @@ public record ProductResponse(
         Instant updatedAt,
         ImageSummary image,
         ProductAvailability availability,
-        List<VariantResponse> variants) {
-}
+        List<VariantResponse> variants) {}

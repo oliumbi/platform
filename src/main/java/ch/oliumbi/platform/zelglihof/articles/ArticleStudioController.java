@@ -32,9 +32,8 @@ public class ArticleStudioController {
     private final IdentityAuthorization authorization;
     private final AuditRecorder audits;
 
-    public ArticleStudioController(ArticleStudioService articles,
-                                   IdentityAuthorization authorization,
-                                   AuditRecorder audits) {
+    public ArticleStudioController(
+            ArticleStudioService articles, IdentityAuthorization authorization, AuditRecorder audits) {
         this.articles = articles;
         this.authorization = authorization;
         this.audits = audits;

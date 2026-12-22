@@ -1,6 +1,6 @@
 # Platform self-review
 
-**Review date:** 2026-12-22 (updated after Studio naming/structure/JPA review)
+**Review date:** 2026-12-22 (updated after Studio naming/structure/JPA review, low-noise static analysis and mutation baseline)
 **Scope:** `platform` main/test sources.
 **Baseline command:** `.\mvnw.cmd clean test` with disposable PostgreSQL 18 (`PLATFORM_TEST_JDBC_URL`, `PLATFORM_TEST_DATABASE_USER`, `PLATFORM_TEST_DATABASE_PASSWORD`).
 
@@ -8,12 +8,14 @@
 
 | Check | Result |
 | --- | --- |
-| Maven test suite | **342 tests, 0 failures, 0 errors, 0 skipped** |
+| Maven test suite | **347 tests, 0 failures, 0 errors, 0 skipped** |
+| Spotless (Palantir Java Format) | **clean** (454 files) |
 | Checkstyle | **0 violations** |
+| PMD (low-noise default ruleset) | **0 violations** |
 | Spring Modulith verification | **passed** |
 | Flyway baseline | V001–V017 applied from zero on PostgreSQL 18 |
-| JaCoCo line coverage | **95.2%** (5948 / 6246 lines) |
-| JaCoCo branch coverage | **79.0%** (1156 / 1464 branches) |
+| JaCoCo line coverage | **95.3%** (6103 / 6401 lines) |
+| JaCoCo branch coverage | **80.1%** (1171 / 1462 branches) |
 | OpenAPI | checked in at `openapi/openapi-v1.json`; web client regenerated from it |
 
 JaCoCo report: `target/site/jacoco/index.html` after `mvn test`.
@@ -85,6 +87,12 @@ notification preferences and audit rows also use JPA.
   `ProductReservationStudioServiceTest`, `InquiryEmailsTest`, `NewsletterTokensTest`.
 - JaCoCo runs with `mvn test`, so coverage is visible on every run.
 - Extracted long methods into named helpers and tested the pure branches directly.
+- Added focused tests from mutation survivors and review gaps: `RequestIdFilterTest`,
+  `ProductEntityTest`, dimension-limit rejection, bounded orphan-cleanup resume/fresh
+  directory behavior, entity-to-response mapping assertions and parsing/link boundaries.
+- PIT mutation testing runs locally/periodically over all production classes against the
+  fast unit suite; integration-gated classes are sampled with targeted integration runs
+  when needed.
 
 **Weak spots (still below average)**
 
@@ -93,10 +101,12 @@ notification preferences and audit rows also use JPA.
 - `AccountNotificationsController` (78.8% line / 37.5% branch) and
   `NotificationsService` (81.1% line) are mostly exercised through integration tests;
   some null/forbidden branches remain.
-- Storage edge cases in `LocalBlobStorage` (80.8%), `StorageFiles` (82.9%) and
-  `OrphanCleanup` (83.9%) cover main flows but not link/permission failure paths.
-- Branch coverage is 79.0% vs 95.2% line coverage; remaining gaps are mostly defensive
-  error branches.
+- Storage edge cases in `LocalBlobStorage`, `StorageFiles` and `OrphanCleanup` cover main
+  flows and bounded cleanup, but not link/permission failure paths.
+- Branch coverage is 80.1% vs 95.3% line coverage; remaining gaps are mostly defensive
+  error branches. Mutation survivors concentrate in integration-gated classes not run by
+  the fast unit suite, JPA entity getter/mapping boilerplate and image-encoder quality
+  retry branches.
 
 ## Code quality and SOLID review
 
@@ -125,12 +135,49 @@ notification preferences and audit rows also use JPA.
   browser E2E automation against the live platform, and production infrastructure
   extraction. Recorded in `features.md` and `assumptions.md`.
 
+## Low-noise static analysis and mutation testing
+
+The project intentionally avoids a large annotation-heavy analysis stack:
+
+- **Formatting:** Spotless with Palantir Java Format 2.102 (120-column width, four-space
+  indent, close to IntelliJ's default layout) runs as a `validate` check; apply with
+  `.\mvnw.cmd spotless:apply`. No manual formatting conventions beyond this.
+- **Checkstyle:** existing low-churn ruleset (tabs/trailing whitespace/imports/braces)
+  stays in `validate`.
+- **PMD:** Maven PMD 7.17 default ruleset minus `UnusedPrivateMethod` (JPA lifecycle
+  callbacks are invoked reflectively). Current result: **0 violations** with no
+  suppression annotations.
+- **SpotBugs:** evaluated ad hoc (134 findings, 0 high; mostly `EI_EXPOSE_REP*` on Spring
+  DI fields and DTO collections plus JPA callback false positives). Not wired into the
+  build because the noise would outweigh value; its actionable findings were fixed
+  instead (request-ID allowlist in `RequestIdFilter`, null guards in `FileInspection`/
+  `LocalBlobStorage`, debug log for idempotent permission grants).
+- **Nullness/Error Prone/Sonar:** not adopted; the codebase has no nullness annotations
+  and adding them everywhere would hurt development for limited value in a small
+  Spring Boot service. JSpecify/NullAway can be revisited if a module grows.
+- **Mutation testing:** PIT 1.31.1 with JUnit 5 plugin mutates all `ch.oliumbi.platform.*`
+  classes. Default `mvn org.pitest:pitest-maven:mutationCoverage` uses unit tests and
+  excludes `*IntegrationTest` for a ~2 minute run; report at `target/pit-reports`.
+  Mutation testing is a periodic/local review tool, not a CI gate. Current unit-only
+  baseline (2026-12-22): 2,547 mutations, 883 detected (882 killed + 1 timed out),
+  142 survived, 1,522 no coverage; test strength 86.1% on covered mutations. The run
+  leaves integration-gated classes (newsletter, donations, reservations, identity
+  services, repositories, controllers) with no coverage; a targeted integration run on
+  `CampaignService` (58 mutations, 41 killed = 71%) showed the integration suites do
+  exercise those paths but are much slower. Survivors are mostly JPA entity getters,
+  defensive file/image cleanup branches and untested service validation boundaries.
+
 ## Recommended baseline for future changes
 
-- Run `.\mvnw.cmd clean test` with PostgreSQL env set; require 0 Checkstyle violations,
-  Modulith verification and no skipped integration suites.
-- Keep line coverage at or above the current ~95% baseline and add tests for changed
-  branches; branch coverage baseline is ~79%.
+- Run `.\mvnw.cmd clean test` with PostgreSQL env set; require Spotless/Checkstyle/PMD
+  clean, Modulith verification and no skipped integration suites.
+- Keep line coverage at or above the current ~95% baseline and branch coverage at or
+  above ~80%; add tests for changed branches.
+- Use `.\mvnw.cmd spotless:apply` before committing; do not add blanket suppressions or
+  nullness annotations.
+- Run mutation testing periodically (or for high-risk changes) with
+  `.\mvnw.cmd org.pitest:pitest-maven:mutationCoverage`; use targeted integration runs
+  for integration-gated classes.
 - Preserve module boundaries and naming: `*StudioController` + `/api/v1/studio/...`,
   public `*Controller` + `/api/v1/public/...`, cross-module imports only through
   named-interface packages, JPA for standard CRUD and documented SQL only for special

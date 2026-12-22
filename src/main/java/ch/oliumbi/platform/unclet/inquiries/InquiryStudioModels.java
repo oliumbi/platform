@@ -10,12 +10,11 @@ import jakarta.validation.constraints.Size;
 
 public final class InquiryStudioModels {
 
-    private InquiryStudioModels() {
-    }
+    private InquiryStudioModels() {}
 
     public record InquiryInput(
-            @NotBlank
-            @Pattern(regexp = "^(new|in-progress|completed|cancelled)$") String status) {
+            @NotBlank @Pattern(regexp = "^(new|in-progress|completed|cancelled)$")
+            String status) {
 
         public InquiryInput {
             status = StudioSupport.trim(status);
@@ -44,6 +43,5 @@ public final class InquiryStudioModels {
             String note,
             String submissionId,
             String createdAt,
-            String updatedAt) {
-    }
+            String updatedAt) {}
 }

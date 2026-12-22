@@ -1,7 +1,14 @@
 package ch.oliumbi.platform.jublawoma.events;
 
-import ch.oliumbi.platform.jublawoma.home.StudioIntegrationSupport;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import ch.oliumbi.platform.identity.api.SessionService;
+import ch.oliumbi.platform.jublawoma.home.StudioIntegrationSupport;
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -20,12 +27,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
@@ -71,7 +72,12 @@ class EventStudioIntegrationTest {
         var eventCreated = mvc.perform(post("/api/v1/studio/jublawoma/events")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(eventBody("Summer event", "Details", "Club", imageId, LocalDate.now().toString(),
+                        .content(eventBody(
+                                "Summer event",
+                                "Details",
+                                "Club",
+                                imageId,
+                                LocalDate.now().toString(),
                                 LocalDate.now().plusDays(1).toString())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Summer event"))
@@ -82,7 +88,12 @@ class EventStudioIntegrationTest {
         mvc.perform(post("/api/v1/studio/jublawoma/events")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(eventBody("Bad event", null, "Club", null, LocalDate.now().plusDays(2).toString(),
+                        .content(eventBody(
+                                "Bad event",
+                                null,
+                                "Club",
+                                null,
+                                LocalDate.now().plusDays(2).toString(),
                                 LocalDate.now().toString())))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"));
@@ -95,8 +106,14 @@ class EventStudioIntegrationTest {
         mvc.perform(put("/api/v1/studio/jublawoma/events/" + eventId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(eventUpdateBody("Updated event", "Details", "Hall", null,
-                                LocalDate.now().toString(), LocalDate.now().plusDays(1).toString(), eventUpdatedAt)))
+                        .content(eventUpdateBody(
+                                "Updated event",
+                                "Details",
+                                "Hall",
+                                null,
+                                LocalDate.now().toString(),
+                                LocalDate.now().plusDays(1).toString(),
+                                eventUpdatedAt)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Updated event"));
         mvc.perform(get("/api/v1/studio/jublawoma/events")
@@ -117,12 +134,8 @@ class EventStudioIntegrationTest {
         return StudioIntegrationSupport.token(jdbc, passwords, sessions, name, permissions);
     }
 
-    private static String eventBody(String name,
-                                    String description,
-                                    String location,
-                                    UUID imageId,
-                                    String startsOn,
-                                    String endsOn) {
+    private static String eventBody(
+            String name, String description, String location, UUID imageId, String startsOn, String endsOn) {
         return """
                 {
                   "name": "%s",
@@ -135,18 +148,21 @@ class EventStudioIntegrationTest {
                 """.formatted(name, jsonString(description), location, jsonString(imageId), startsOn, endsOn);
     }
 
-    private static String eventUpdateBody(String name,
-                                          String description,
-                                          String location,
-                                          UUID imageId,
-                                          String startsOn,
-                                          String endsOn,
-                                          String updatedAt) {
-        return "{\"values\":" + eventBody(name, description, location, imageId, startsOn, endsOn)
-                + ",\"updatedAt\":\"" + updatedAt + "\"}";
+    private static String eventUpdateBody(
+            String name,
+            String description,
+            String location,
+            UUID imageId,
+            String startsOn,
+            String endsOn,
+            String updatedAt) {
+        return "{\"values\":" + eventBody(name, description, location, imageId, startsOn, endsOn) + ",\"updatedAt\":\""
+                + updatedAt + "\"}";
     }
 
     private static String jsonString(Object value) {
-        return value == null ? "null" : "\"" + value.toString().replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+        return value == null
+                ? "null"
+                : "\"" + value.toString().replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
     }
 }

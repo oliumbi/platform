@@ -26,10 +26,11 @@ public class DonationCommitmentService {
     private final DonationEmails emails;
     private final String senderEmail;
 
-    public DonationCommitmentService(JdbcTemplate jdbc,
-                                     NotificationsService notifications,
-                                     DonationEmails emails,
-                                     @Value("${MESSAGING_SENDER_EMAIL:scharleitung@jublawoma.ch}") String senderEmail) {
+    public DonationCommitmentService(
+            JdbcTemplate jdbc,
+            NotificationsService notifications,
+            DonationEmails emails,
+            @Value("${MESSAGING_SENDER_EMAIL:scharleitung@jublawoma.ch}") String senderEmail) {
         this.jdbc = jdbc;
         this.notifications = notifications;
         this.emails = emails;
@@ -94,10 +95,8 @@ public class DonationCommitmentService {
         return null;
     }
 
-    private void dispatchNotification(UUID commitmentId,
-                                      DonationCommitmentRequest input,
-                                      DonationItemLock item,
-                                      String reference) {
+    private void dispatchNotification(
+            UUID commitmentId, DonationCommitmentRequest input, DonationItemLock item, String reference) {
         notifications.dispatch(
                 new NotificationContent(
                         NOTIFICATION_EVENT,
@@ -138,7 +137,8 @@ public class DonationCommitmentService {
 
         var rows = input.donationId() == null
                 ? jdbc.query(sql.toString(), (resultSet, row) -> lockRow(resultSet), input.itemId())
-                : jdbc.query(sql.toString(), (resultSet, row) -> lockRow(resultSet), input.itemId(), input.donationId());
+                : jdbc.query(
+                        sql.toString(), (resultSet, row) -> lockRow(resultSet), input.itemId(), input.donationId());
         return rows.isEmpty() ? null : rows.getFirst();
     }
 
@@ -173,13 +173,15 @@ public class DonationCommitmentService {
         return text == null ? BigDecimal.ZERO : new BigDecimal(text);
     }
 
-    private boolean insert(UUID commitmentId,
-                           DonationCommitmentRequest input,
-                           DonationItemLock item,
-                           BigDecimal quantity,
-                           OffsetDateTime now) {
+    private boolean insert(
+            UUID commitmentId,
+            DonationCommitmentRequest input,
+            DonationItemLock item,
+            BigDecimal quantity,
+            OffsetDateTime now) {
         var note = input.note() == null || input.note().isBlank() ? null : input.note();
-        return jdbc.update("""
+        return jdbc.update(
+                        """
                 INSERT INTO jublawoma.donation_commitment (
                     id, donation_id, donation_item_id, donation_title, item_name, item_detail,
                     item_quantity, step, unit, name, phone, quantity, note, submission_id,
@@ -188,22 +190,23 @@ public class DonationCommitmentService {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (submission_id) DO NOTHING
                 """,
-                commitmentId,
-                item.donationId(),
-                item.itemId(),
-                item.donationTitle(),
-                item.name(),
-                item.detail(),
-                item.quantity(),
-                item.step(),
-                item.unit(),
-                input.name(),
-                input.phone(),
-                quantity,
-                note,
-                input.submissionId(),
-                now,
-                now) > 0;
+                        commitmentId,
+                        item.donationId(),
+                        item.itemId(),
+                        item.donationTitle(),
+                        item.name(),
+                        item.detail(),
+                        item.quantity(),
+                        item.step(),
+                        item.unit(),
+                        input.name(),
+                        input.phone(),
+                        quantity,
+                        note,
+                        input.submissionId(),
+                        now,
+                        now)
+                > 0;
     }
 
     private static String notificationBody(DonationCommitmentRequest input, DonationItemLock item) {
@@ -230,6 +233,5 @@ public class DonationCommitmentService {
             BigDecimal quantity,
             BigDecimal step,
             String unit,
-            boolean active) {
-    }
+            boolean active) {}
 }

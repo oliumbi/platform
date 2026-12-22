@@ -43,18 +43,18 @@ public class DonationItemEntity implements Persistable<UUID> {
     @Transient
     private boolean newEntity;
 
-    protected DonationItemEntity() {
-    }
+    protected DonationItemEntity() {}
 
-    public DonationItemEntity(UUID id,
-                              UUID donationId,
-                              String name,
-                              String detail,
-                              BigDecimal quantity,
-                              BigDecimal step,
-                              String unit,
-                              OffsetDateTime createdAt,
-                              OffsetDateTime updatedAt) {
+    public DonationItemEntity(
+            UUID id,
+            UUID donationId,
+            String name,
+            String detail,
+            BigDecimal quantity,
+            BigDecimal step,
+            String unit,
+            OffsetDateTime createdAt,
+            OffsetDateTime updatedAt) {
         this.id = id;
         this.donationId = donationId;
         this.name = name;
@@ -72,12 +72,8 @@ public class DonationItemEntity implements Persistable<UUID> {
         return newEntity;
     }
 
-    public void update(String name,
-                       String detail,
-                       BigDecimal quantity,
-                       BigDecimal step,
-                       String unit,
-                       OffsetDateTime updatedAt) {
+    public void update(
+            String name, String detail, BigDecimal quantity, BigDecimal step, String unit, OffsetDateTime updatedAt) {
         this.name = name;
         this.detail = detail;
         this.quantity = quantity;

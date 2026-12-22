@@ -1,5 +1,7 @@
 package ch.oliumbi.platform.maintenance.retention;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -13,11 +15,8 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(properties = {
-        "messaging.worker.initial-delay-ms=3600000"
-})
+@SpringBootTest(properties = {"messaging.worker.initial-delay-ms=3600000"})
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
 class RetentionIntegrationTest {
 
@@ -94,15 +93,23 @@ class RetentionIntegrationTest {
         insertView("zelglihof", LocalDate.now().minusDays(760), "/retention-test-boundary");
         insertView("zelglihof", LocalDate.now().minusDays(100), "/retention-test-new");
 
-        var pendingOld = insertSubscriber("retention-test-pending-old@example.test", "pending",
-                now.minusDays(10), null, null);
+        var pendingOld =
+                insertSubscriber("retention-test-pending-old@example.test", "pending", now.minusDays(10), null, null);
         insertSubscriber("retention-test-pending-new@example.test", "pending", now.minusDays(2), null, null);
-        var activeOld = insertSubscriber("retention-test-active-old@example.test", "active",
-                now.minusDays(500), now.minusDays(499), null);
-        var unsubscribedOld = insertSubscriber("retention-test-unsubscribed-old@example.test", "unsubscribed",
-                now.minusDays(500), now.minusDays(499), now.minusDays(400));
-        insertSubscriber("retention-test-unsubscribed-new@example.test", "unsubscribed",
-                now.minusDays(500), now.minusDays(499), now.minusDays(100));
+        var activeOld = insertSubscriber(
+                "retention-test-active-old@example.test", "active", now.minusDays(500), now.minusDays(499), null);
+        var unsubscribedOld = insertSubscriber(
+                "retention-test-unsubscribed-old@example.test",
+                "unsubscribed",
+                now.minusDays(500),
+                now.minusDays(499),
+                now.minusDays(400));
+        insertSubscriber(
+                "retention-test-unsubscribed-new@example.test",
+                "unsubscribed",
+                now.minusDays(500),
+                now.minusDays(499),
+                now.minusDays(100));
 
         var zgCompletedOld = insertZelglihofInquiry("completed", now.minusDays(800), now.minusDays(800));
         var zgCancelledOld = insertZelglihofInquiry("cancelled", now.minusDays(800), now.minusDays(800));
@@ -121,10 +128,10 @@ class RetentionIntegrationTest {
         var resInProgressOld = insertReservation("in-progress", now.minusDays(800), now.minusDays(800));
         var resNewOld = insertReservation("new", now.minusDays(800), now.minusDays(800));
 
-        var activeDonation = insertDonation("retention-test-active", now.minusDays(1), now.plusDays(1),
-                now.minusDays(2));
-        var endedDonation = insertDonation("retention-test-ended", now.minusDays(900), now.minusDays(800),
-                now.minusDays(900));
+        var activeDonation =
+                insertDonation("retention-test-active", now.minusDays(1), now.plusDays(1), now.minusDays(2));
+        var endedDonation =
+                insertDonation("retention-test-ended", now.minusDays(900), now.minusDays(800), now.minusDays(900));
         var commitmentEnded = insertCommitment(endedDonation, now.minusDays(800));
         var commitmentActive = insertCommitment(activeDonation, now.minusDays(800));
         var commitmentNoDonation = insertCommitment(null, now.minusDays(800));
@@ -169,22 +176,28 @@ class RetentionIntegrationTest {
         assertThat(rows("messaging.message", m3)).isEqualTo(1);
         assertThat(rows("messaging.message", m5)).isEqualTo(1);
         assertThat(rows("messaging.message", m6)).isEqualTo(1);
-        assertThat(count("SELECT count(*) FROM messaging.message_attempt WHERE message_id = ?", m7)).isZero();
+        assertThat(count("SELECT count(*) FROM messaging.message_attempt WHERE message_id = ?", m7))
+                .isZero();
 
         assertThat(rows("studio.audit_event", oldAudit)).isZero();
         assertThat(rows("studio.audit_event", newAudit)).isEqualTo(1);
         assertThat(rows("studio.notification", oldNotification)).isZero();
         assertThat(rows("studio.notification", newNotification)).isEqualTo(1);
 
-        assertThat(count("SELECT count(*) FROM analytics.view_daily WHERE route = '/retention-test-old'")).isZero();
-        assertThat(count("SELECT count(*) FROM analytics.view_daily WHERE route = '/retention-test-boundary'")).isEqualTo(1);
-        assertThat(count("SELECT count(*) FROM analytics.view_daily WHERE route = '/retention-test-new'")).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM analytics.view_daily WHERE route = '/retention-test-old'"))
+                .isZero();
+        assertThat(count("SELECT count(*) FROM analytics.view_daily WHERE route = '/retention-test-boundary'"))
+                .isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM analytics.view_daily WHERE route = '/retention-test-new'"))
+                .isEqualTo(1);
 
         assertThat(rows("zelglihof.subscriber", pendingOld)).isZero();
         assertThat(rows("zelglihof.subscriber", unsubscribedOld)).isZero();
         assertThat(rows("zelglihof.subscriber", activeOld)).isEqualTo(1);
-        assertThat(count("SELECT count(*) FROM zelglihof.subscriber WHERE email IN " +
-                "('retention-test-pending-new@example.test', 'retention-test-unsubscribed-new@example.test')"))
+        assertThat(
+                        count(
+                                "SELECT count(*) FROM zelglihof.subscriber WHERE email IN "
+                                        + "('retention-test-pending-new@example.test', 'retention-test-unsubscribed-new@example.test')"))
                 .isEqualTo(2);
 
         assertThat(rows("zelglihof.inquiry", zgCompletedOld)).isZero();
@@ -235,7 +248,8 @@ class RetentionIntegrationTest {
         var availableAt = "PENDING".equals(status) ? createdAt : null;
         var lockedAt = "PROCESSING".equals(status) ? createdAt : null;
         var finishedAt = "SENT".equals(status) || "FAILED".equals(status) ? createdAt : null;
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO messaging.message (id, queue_id, site, type, sender, recipient, subject, text, status,
                     attempt_count, available_at, locked_at, requested_at, finished_at, created_at, updated_at)
                 VALUES (?, ?, 'zelglihof', 'email', 'sender@example.test', 'retention-test-message@example.test',
@@ -287,16 +301,30 @@ class RetentionIntegrationTest {
                 """, site, day, route);
     }
 
-    private UUID insertSubscriber(String email, String status, OffsetDateTime requestedAt, OffsetDateTime confirmedAt,
-                                  OffsetDateTime unsubscribedAt) {
+    private UUID insertSubscriber(
+            String email,
+            String status,
+            OffsetDateTime requestedAt,
+            OffsetDateTime confirmedAt,
+            OffsetDateTime unsubscribedAt) {
         var id = UUID.randomUUID();
         var now = OffsetDateTime.now();
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO zelglihof.subscriber (id, email, status, requested_at, confirmed_at, unsubscribed_at,
                     confirmation_token_hash, unsubscribe_token, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, id, email, status, requestedAt, confirmedAt, unsubscribedAt, UUID.randomUUID().toString(),
-                UUID.randomUUID().toString(), now, now);
+                """,
+                id,
+                email,
+                status,
+                requestedAt,
+                confirmedAt,
+                unsubscribedAt,
+                UUID.randomUUID().toString(),
+                UUID.randomUUID().toString(),
+                now,
+                now);
         return id;
     }
 
@@ -329,8 +357,8 @@ class RetentionIntegrationTest {
         return id;
     }
 
-    private UUID insertDonation(String title, OffsetDateTime startsAt, OffsetDateTime endsAt,
-                                OffsetDateTime createdAt) {
+    private UUID insertDonation(
+            String title, OffsetDateTime startsAt, OffsetDateTime endsAt, OffsetDateTime createdAt) {
         var id = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO jublawoma.donation (id, title, description, contact, starts_at, ends_at, created_at, updated_at)

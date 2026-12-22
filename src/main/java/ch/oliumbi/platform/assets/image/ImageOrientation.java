@@ -10,8 +10,14 @@ import java.io.IOException;
 import java.nio.file.Path;
 
 enum ImageOrientation {
-    NORMAL, MIRROR_HORIZONTAL, ROTATE_180, MIRROR_VERTICAL,
-    TRANSPOSE, ROTATE_90, TRANSVERSE, ROTATE_270;
+    NORMAL,
+    MIRROR_HORIZONTAL,
+    ROTATE_180,
+    MIRROR_VERTICAL,
+    TRANSPOSE,
+    ROTATE_90,
+    TRANSVERSE,
+    ROTATE_270;
 
     static ImageOrientation read(Path path) {
         try {

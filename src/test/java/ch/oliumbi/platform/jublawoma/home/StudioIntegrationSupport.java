@@ -11,8 +11,7 @@ public final class StudioIntegrationSupport {
 
     public static final String PASSWORD = "Password123";
 
-    private StudioIntegrationSupport() {
-    }
+    private StudioIntegrationSupport() {}
 
     public static void cleanAll(JdbcTemplate jdbc) {
         jdbc.update("DELETE FROM studio.notification");
@@ -39,11 +38,8 @@ public final class StudioIntegrationSupport {
         jdbc.update("DELETE FROM assets.image");
     }
 
-    public static String token(JdbcTemplate jdbc,
-                               PasswordEncoder passwords,
-                               SessionService sessions,
-                               String name,
-                               String... permissions) {
+    public static String token(
+            JdbcTemplate jdbc, PasswordEncoder passwords, SessionService sessions, String name, String... permissions) {
         var accountId = UUID.randomUUID();
         var now = OffsetDateTime.now();
         jdbc.update("""

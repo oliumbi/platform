@@ -1,8 +1,9 @@
 package ch.oliumbi.platform.notifications.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import static org.assertj.core.api.Assertions.assertThat;
 
 class NotificationAccessTest {
 
@@ -18,10 +19,14 @@ class NotificationAccessTest {
 
     @Test
     void canManageChecksAdminOrTheExactSitePermission() {
-        assertThat(NotificationAccess.canManage(List.of("studio.admin"), "zelglihof")).isTrue();
-        assertThat(NotificationAccess.canManage(List.of("zelglihof.manage"), "zelglihof")).isTrue();
-        assertThat(NotificationAccess.canManage(List.of("zelglihof.manage"), "unclet")).isFalse();
-        assertThat(NotificationAccess.canManage(List.of("zelglihof.manage"), null)).isFalse();
+        assertThat(NotificationAccess.canManage(List.of("studio.admin"), "zelglihof"))
+                .isTrue();
+        assertThat(NotificationAccess.canManage(List.of("zelglihof.manage"), "zelglihof"))
+                .isTrue();
+        assertThat(NotificationAccess.canManage(List.of("zelglihof.manage"), "unclet"))
+                .isFalse();
+        assertThat(NotificationAccess.canManage(List.of("zelglihof.manage"), null))
+                .isFalse();
         assertThat(NotificationAccess.canManage(null, "zelglihof")).isFalse();
     }
 
@@ -29,8 +34,7 @@ class NotificationAccessTest {
     void allowedEventsAreSortedAndFilteredByManagedSite() {
         assertThat(NotificationAccess.allowedEvents(List.of("jublawoma.manage")))
                 .containsExactly("jublawoma.donation");
-        assertThat(NotificationAccess.allowedEvents(List.of("unclet.manage")))
-                .containsExactly("unclet.inquiry");
+        assertThat(NotificationAccess.allowedEvents(List.of("unclet.manage"))).containsExactly("unclet.inquiry");
         assertThat(NotificationAccess.allowedEvents(List.of("zelglihof.manage")))
                 .containsExactly("zelglihof.inquiry", "zelglihof.reservation");
         assertThat(NotificationAccess.allowedEvents(List.of("studio.admin")))

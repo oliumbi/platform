@@ -26,3 +26,6 @@ Accepted direction for this repo. Detailed migration ADRs live in `../apps/asses
 - Studio is the product name for the authenticated administration surface: Studio endpoints live under `/api/v1/studio/...`, controllers are named `*StudioController` and live in their domain feature package; public controllers are named `*Controller` in the same feature package.
 - Cross-cutting Studio validation/paging/formatting helpers live in `shared.studio.StudioSupport`; Studio authorization uses `identity.api.IdentityAuthorization.requireManager(authorization, site)`.
 - Standard CRUD uses Spring Data JPA/Hibernate entities and repositories; `JdbcTemplate` is reserved for aggregate/read-model, locking, bulk cleanup and other special queries with a nearby rationale comment.
+- Java formatting is owned by Spotless + Palantir Java Format (120 columns, four-space indent, close to IntelliJ default); `spotless:check` runs in Maven `validate`.
+- Low-noise static analysis is Checkstyle + PMD default ruleset minus `UnusedPrivateMethod` (JPA callbacks); SpotBugs is evaluated ad hoc, not a build gate, and no nullness annotation framework is imposed.
+- Mutation testing uses PIT over all production classes with the unit suite by default; integration-gated mutation runs are explicit/local, not a CI gate.

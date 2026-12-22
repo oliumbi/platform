@@ -44,7 +44,8 @@ public class ZelglihofPromotionStudioService {
 
     @Transactional(readOnly = true)
     public PromotionResponse get(UUID id) {
-        return promotions.findById(id)
+        return promotions
+                .findById(id)
                 .map(ZelglihofPromotionStudioService::response)
                 .orElseThrow(() -> StudioSupport.notFound("Promotion not found"));
     }
@@ -70,8 +71,7 @@ public class ZelglihofPromotionStudioService {
     public PromotionResponse update(UUID id, PromotionInput input, String expectedUpdatedAt) {
         var values = validated(input);
         var expected = StudioSupport.parseTimestamp(expectedUpdatedAt, "updatedAt");
-        var entity = promotions.findLockedById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Promotion not found"));
+        var entity = promotions.findLockedById(id).orElseThrow(() -> StudioSupport.notFound("Promotion not found"));
         if (!StudioSupport.sameInstant(entity.getUpdatedAt(), expected)) {
             throw StudioSupport.conflict();
         }
@@ -88,8 +88,7 @@ public class ZelglihofPromotionStudioService {
 
     @Transactional
     public void delete(UUID id) {
-        var entity = promotions.findById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Promotion not found"));
+        var entity = promotions.findById(id).orElseThrow(() -> StudioSupport.notFound("Promotion not found"));
         promotions.delete(entity);
     }
 
@@ -142,6 +141,5 @@ public class ZelglihofPromotionStudioService {
             String link,
             UUID imageId,
             OffsetDateTime startsAt,
-            OffsetDateTime endsAt) {
-    }
+            OffsetDateTime endsAt) {}
 }

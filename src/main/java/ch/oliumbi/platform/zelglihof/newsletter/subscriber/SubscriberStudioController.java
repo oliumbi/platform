@@ -31,10 +31,11 @@ public class SubscriberStudioController {
     private final IdentityAuthorization authorization;
     private final AuditRecorder audits;
 
-    public SubscriberStudioController(SubscriberService subscribers,
-                                      NewsletterService newsletter,
-                                      IdentityAuthorization authorization,
-                                      AuditRecorder audits) {
+    public SubscriberStudioController(
+            SubscriberService subscribers,
+            NewsletterService newsletter,
+            IdentityAuthorization authorization,
+            AuditRecorder audits) {
         this.subscribers = subscribers;
         this.newsletter = newsletter;
         this.authorization = authorization;
@@ -76,7 +77,12 @@ public class SubscriberStudioController {
             @Valid @RequestBody SubscriberEmailRequest request) {
         var actor = this.authorization.requireManager(authorization, SITE);
         var result = newsletter.request(request.email(), null);
-        audits.record(actor, SITE, "subscriber.request-confirmation", "subscriber", null,
+        audits.record(
+                actor,
+                SITE,
+                "subscriber.request-confirmation",
+                "subscriber",
+                null,
                 request.email().trim().toLowerCase(Locale.ROOT));
         return result;
     }

@@ -32,20 +32,19 @@ public final class StudioSupport {
 
     private static final Set<String> ALLOWED_LINK_SCHEMES = Set.of("http", "https", "mailto");
 
-    private StudioSupport() {
-    }
+    private StudioSupport() {}
 
-    public record PageSpec(int page, int size, String search, String orderBy) {
-    }
+    public record PageSpec(int page, int size, String search, String orderBy) {}
 
-    public static PageSpec page(String page,
-                                String size,
-                                String search,
-                                String sort,
-                                Map<String, String> allowedSort,
-                                String defaultField,
-                                boolean defaultDescending,
-                                String tieBreaker) {
+    public static PageSpec page(
+            String page,
+            String size,
+            String search,
+            String sort,
+            Map<String, String> allowedSort,
+            String defaultField,
+            boolean defaultDescending,
+            String tieBreaker) {
         var pageNumber = parseInt(page, 0, "page");
         if (pageNumber < 0) {
             throw validation("page must not be negative");
@@ -97,13 +96,14 @@ public final class StudioSupport {
      * Validates paging/sort input for JPA repositories. The sort map maps API
      * field names to JPA property names.
      */
-    public static PageRequest pageRequest(String page,
-                                          String size,
-                                          String sort,
-                                          Map<String, String> allowedSort,
-                                          String defaultField,
-                                          boolean defaultDescending,
-                                          String tieBreakerProperty) {
+    public static PageRequest pageRequest(
+            String page,
+            String size,
+            String sort,
+            Map<String, String> allowedSort,
+            String defaultField,
+            boolean defaultDescending,
+            String tieBreakerProperty) {
         var pageNumber = parseInt(page, 0, "page");
         if (pageNumber < 0) {
             throw validation("page must not be negative");
@@ -152,10 +152,7 @@ public final class StudioSupport {
     }
 
     public static String likePattern(String search) {
-        return "%" + search
-                .replace("\\", "\\\\")
-                .replace("%", "\\%")
-                .replace("_", "\\_") + "%";
+        return "%" + search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
     }
 
     public static OffsetDateTime parseTimestamp(String value, String field) {
@@ -305,18 +302,16 @@ public final class StudioSupport {
     public static void translateIntegrity(DataIntegrityViolationException exception) {
         var state = sqlState(exception);
         if ("23505".equals(state)) {
-            throw new ApiException(HttpStatus.CONFLICT, "resource.conflict",
-                    "Record conflicts with an existing record");
+            throw new ApiException(
+                    HttpStatus.CONFLICT, "resource.conflict", "Record conflicts with an existing record");
         }
         if ("23503".equals(state)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "resource.not_found",
-                    "A related record is missing");
+            throw new ApiException(HttpStatus.NOT_FOUND, "resource.not_found", "A related record is missing");
         }
         if ("23514".equals(state) || "23502".equals(state)) {
             throw validation("Request failed validation");
         }
-        throw new ApiException(HttpStatus.CONFLICT, "resource.conflict",
-                "Record conflicts with existing data");
+        throw new ApiException(HttpStatus.CONFLICT, "resource.conflict", "Record conflicts with existing data");
     }
 
     public static ApiException validation(String message) {
@@ -328,8 +323,7 @@ public final class StudioSupport {
     }
 
     public static ApiException conflict() {
-        return new ApiException(HttpStatus.CONFLICT, "resource.conflict",
-                "Record changed since it was loaded");
+        return new ApiException(HttpStatus.CONFLICT, "resource.conflict", "Record changed since it was loaded");
     }
 
     public static ApiException forbidden(String message) {

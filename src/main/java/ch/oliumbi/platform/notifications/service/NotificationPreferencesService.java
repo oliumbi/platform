@@ -33,16 +33,13 @@ public class NotificationPreferencesService {
         var allowedEvents = NotificationAccess.allowedEvents(targetPermissions(actor, target));
         var existing = new HashMap<String, AccountNotificationEntity>();
         if (!allowedEvents.isEmpty()) {
-            preferences.findByAccountId(target)
-                    .forEach(row -> existing.put(row.getEvent(), row));
+            preferences.findByAccountId(target).forEach(row -> existing.put(row.getEvent(), row));
         }
         var settings = allowedEvents.stream()
                 .map(event -> {
                     var row = existing.get(event);
                     return new NotificationPreferenceResponse.Setting(
-                            event,
-                            row == null || row.isInApp(),
-                            row == null || row.isEmailEnabled());
+                            event, row == null || row.isInApp(), row == null || row.isEmailEnabled());
                 })
                 .toList();
         return new NotificationPreferenceResponse(settings);
@@ -60,13 +57,14 @@ public class NotificationPreferencesService {
         }
         var now = OffsetDateTime.now();
         var id = new AccountNotificationId(target, request.event());
-        var preference = preferences.findById(id)
+        var preference = preferences
+                .findById(id)
                 .map(existing -> {
                     existing.update(request.inApp(), request.email(), now);
                     return existing;
                 })
-                .orElseGet(() -> new AccountNotificationEntity(
-                        target, request.event(), request.inApp(), request.email(), now));
+                .orElseGet(() ->
+                        new AccountNotificationEntity(target, request.event(), request.inApp(), request.email(), now));
         preferences.save(preference);
     }
 

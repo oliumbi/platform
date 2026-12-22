@@ -42,17 +42,17 @@ public class ReviewEntity implements Persistable<UUID> {
     @Transient
     private boolean isNew = true;
 
-    protected ReviewEntity() {
-    }
+    protected ReviewEntity() {}
 
-    public ReviewEntity(UUID id,
-                        int stars,
-                        String name,
-                        String description,
-                        boolean visible,
-                        UUID submissionId,
-                        OffsetDateTime createdAt,
-                        OffsetDateTime updatedAt) {
+    public ReviewEntity(
+            UUID id,
+            int stars,
+            String name,
+            String description,
+            boolean visible,
+            UUID submissionId,
+            OffsetDateTime createdAt,
+            OffsetDateTime updatedAt) {
         this.id = id;
         this.stars = stars;
         this.name = name;
@@ -63,11 +63,7 @@ public class ReviewEntity implements Persistable<UUID> {
         this.updatedAt = updatedAt;
     }
 
-    public void update(int stars,
-                       String name,
-                       String description,
-                       boolean visible,
-                       OffsetDateTime updatedAt) {
+    public void update(int stars, String name, String description, boolean visible, OffsetDateTime updatedAt) {
         this.stars = stars;
         this.name = name;
         this.description = description;

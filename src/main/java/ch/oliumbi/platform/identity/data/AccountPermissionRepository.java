@@ -10,7 +10,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface AccountPermissionRepository extends JpaRepository<AccountPermissionEntity, AccountPermissionId> {
 
-    @Query("select p.id.permission from AccountPermissionEntity p where p.id.accountId = :accountId order by p.id.permission")
+    @Query(
+            "select p.id.permission from AccountPermissionEntity p where p.id.accountId = :accountId order by p.id.permission")
     List<String> findPermissionNames(@Param("accountId") UUID accountId);
 
     @Modifying
@@ -19,5 +20,6 @@ public interface AccountPermissionRepository extends JpaRepository<AccountPermis
             VALUES (:accountId, :permission, :now, :now)
             ON CONFLICT (account_id, permission) DO NOTHING
             """, nativeQuery = true)
-    int grantIfAbsent(@Param("accountId") UUID accountId, @Param("permission") String permission, @Param("now") Instant now);
+    int grantIfAbsent(
+            @Param("accountId") UUID accountId, @Param("permission") String permission, @Param("now") Instant now);
 }

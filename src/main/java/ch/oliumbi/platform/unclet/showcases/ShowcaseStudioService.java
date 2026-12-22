@@ -55,8 +55,17 @@ public class ShowcaseStudioService {
         var values = validated(input);
         var now = StudioSupport.now();
         var entity = new ShowcaseEntity(
-                UUID.randomUUID(), values.slug(), values.title(), values.location(), values.guestCount(),
-                values.imageId(), values.published(), values.publishedOn(), values.body(), now, now);
+                UUID.randomUUID(),
+                values.slug(),
+                values.title(),
+                values.location(),
+                values.guestCount(),
+                values.imageId(),
+                values.published(),
+                values.publishedOn(),
+                values.body(),
+                now,
+                now);
         try {
             showcases.saveAndFlush(entity);
         } catch (DataIntegrityViolationException exception) {
@@ -69,14 +78,19 @@ public class ShowcaseStudioService {
     public ShowcaseResponse update(UUID id, ShowcaseInput input, String expectedUpdatedAt) {
         var values = validated(input);
         var expected = StudioSupport.parseTimestamp(expectedUpdatedAt, "updatedAt");
-        var entity = showcases.findForUpdate(id)
-                .orElseThrow(() -> StudioSupport.notFound("Showcase not found"));
+        var entity = showcases.findForUpdate(id).orElseThrow(() -> StudioSupport.notFound("Showcase not found"));
         if (!StudioSupport.sameInstant(entity.getUpdatedAt(), expected)) {
             throw StudioSupport.conflict();
         }
         entity.update(
-                values.slug(), values.title(), values.location(), values.guestCount(), values.imageId(),
-                values.published(), values.publishedOn(), values.body(),
+                values.slug(),
+                values.title(),
+                values.location(),
+                values.guestCount(),
+                values.imageId(),
+                values.published(),
+                values.publishedOn(),
+                values.body(),
                 StudioSupport.nextTimestamp(entity.getUpdatedAt()));
         try {
             showcases.flush();
@@ -88,8 +102,7 @@ public class ShowcaseStudioService {
 
     @Transactional
     public void delete(UUID id) {
-        var entity = showcases.findById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Showcase not found"));
+        var entity = showcases.findById(id).orElseThrow(() -> StudioSupport.notFound("Showcase not found"));
         try {
             showcases.delete(entity);
             showcases.flush();
@@ -106,19 +119,24 @@ public class ShowcaseStudioService {
         if (imageId != null) {
             images.requireImage(imageId, SITE);
         }
-        return new Validated(input.slug(), input.title(), input.location(), input.guestCount(),
-                imageId, published, publishedOn, input.body());
+        return new Validated(
+                input.slug(),
+                input.title(),
+                input.location(),
+                input.guestCount(),
+                imageId,
+                published,
+                publishedOn,
+                input.body());
     }
 
     private ShowcaseEntity find(UUID id) {
-        return showcases.findById(id)
-                .orElseThrow(() -> StudioSupport.notFound("Showcase not found"));
+        return showcases.findById(id).orElseThrow(() -> StudioSupport.notFound("Showcase not found"));
     }
 
     private static Specification<ShowcaseEntity> titleMatches(String pattern) {
         var lowerPattern = pattern.toLowerCase(Locale.ROOT);
-        return (root, query, builder) ->
-                builder.like(builder.lower(root.<String>get("title")), lowerPattern, '\\');
+        return (root, query, builder) -> builder.like(builder.lower(root.<String>get("title")), lowerPattern, '\\');
     }
 
     private static ShowcaseResponse response(ShowcaseEntity entity) {
@@ -144,6 +162,5 @@ public class ShowcaseStudioService {
             UUID imageId,
             boolean published,
             LocalDate publishedOn,
-            String body) {
-    }
+            String body) {}
 }

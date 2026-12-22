@@ -32,9 +32,10 @@ public class AccountNotificationsController {
     private final NotificationRepository notifications;
     private final NotificationPreferencesService preferences;
 
-    public AccountNotificationsController(IdentityAuthorization authorization,
-                                          NotificationRepository notifications,
-                                          NotificationPreferencesService preferences) {
+    public AccountNotificationsController(
+            IdentityAuthorization authorization,
+            NotificationRepository notifications,
+            NotificationPreferencesService preferences) {
         this.authorization = authorization;
         this.notifications = notifications;
         this.preferences = preferences;
@@ -48,10 +49,10 @@ public class AccountNotificationsController {
         if (sites.isEmpty()) {
             return new NotificationResponse.ListResponse(List.of());
         }
-        return new NotificationResponse.ListResponse(notifications
-                .findTop100ByAccountIdAndSiteInOrderByCreatedAtDescIdDesc(actor.id(), sites).stream()
-                .map(NotificationResponse::from)
-                .toList());
+        return new NotificationResponse.ListResponse(
+                notifications.findTop100ByAccountIdAndSiteInOrderByCreatedAtDescIdDesc(actor.id(), sites).stream()
+                        .map(NotificationResponse::from)
+                        .toList());
     }
 
     @GetMapping("/notifications/summary")
@@ -65,8 +66,8 @@ public class AccountNotificationsController {
     }
 
     @PostMapping("/notifications/{id}/read")
-    public ResponseEntity<Void> markRead(@RequestHeader(value = "Authorization", required = false) String authorization,
-                                         @PathVariable UUID id) {
+    public ResponseEntity<Void> markRead(
+            @RequestHeader(value = "Authorization", required = false) String authorization, @PathVariable UUID id) {
         var actor = this.authorization.requireActor(authorization);
         var sites = NotificationAccess.visibleSites(actor.permissions());
         if (!sites.isEmpty()) {
@@ -76,7 +77,8 @@ public class AccountNotificationsController {
     }
 
     @PostMapping("/notifications/read-all")
-    public ResponseEntity<Void> markAllRead(@RequestHeader(value = "Authorization", required = false) String authorization) {
+    public ResponseEntity<Void> markAllRead(
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
         var actor = this.authorization.requireActor(authorization);
         var sites = NotificationAccess.visibleSites(actor.permissions());
         if (!sites.isEmpty()) {

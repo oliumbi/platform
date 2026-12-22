@@ -1,5 +1,10 @@
 package ch.oliumbi.platform.zelglihof.inquiries;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.OffsetDateTime;
@@ -17,17 +22,14 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {
-        "ZELGLIHOF_REQUESTS_EMAIL=inbox@zelglihof.test",
-        "MESSAGING_SENDER_EMAIL=sender@zelglihof.test",
-        "ZELGLIHOF_PUBLIC_URL=https://zelglihof.test",
-        "messaging.worker.initial-delay-ms=3600000"
-})
+@SpringBootTest(
+        properties = {
+            "ZELGLIHOF_REQUESTS_EMAIL=inbox@zelglihof.test",
+            "MESSAGING_SENDER_EMAIL=sender@zelglihof.test",
+            "ZELGLIHOF_PUBLIC_URL=https://zelglihof.test",
+            "messaging.worker.initial-delay-ms=3600000"
+        })
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
 class InquiryIntegrationTest {
 
@@ -61,10 +63,12 @@ class InquiryIntegrationTest {
         insertRecipient("team@example.test");
         var submissionId = UUID.randomUUID();
         var reference = referenceFor(submissionId);
-        var body = body(submissionId, "Anna Muster", "ANNA@Example.Test", "hofladen", "Wir hätten gerne einen Korb Eier.", "");
+        var body = body(
+                submissionId, "Anna Muster", "ANNA@Example.Test", "hofladen", "Wir hätten gerne einen Korb Eier.", "");
 
         mvc.perform(post("/api/v1/public/zelglihof/inquiries")
-                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.outcome").value("accepted"))
                 .andExpect(jsonPath("$.reference").value(reference));
@@ -115,7 +119,13 @@ class InquiryIntegrationTest {
         // Replay with changed content still reports the original outcome and writes nothing.
         mvc.perform(post("/api/v1/public/zelglihof/inquiries")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(body(submissionId, "Andere Person", "other@example.test", "hof", "Andere Nachricht mit genug Zeichen.", "")))
+                        .content(body(
+                                submissionId,
+                                "Andere Person",
+                                "other@example.test",
+                                "hof",
+                                "Andere Nachricht mit genug Zeichen.",
+                                "")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.outcome").value("accepted"))
                 .andExpect(jsonPath("$.reference").value(reference));
@@ -136,12 +146,11 @@ class InquiryIntegrationTest {
                 .andExpect(jsonPath("$.outcome").value("accepted"));
 
         assertThat(jdbc.queryForObject(
-                "SELECT email FROM zelglihof.inquiry WHERE submission_id = ?", String.class, submissionId)).isNull();
+                        "SELECT email FROM zelglihof.inquiry WHERE submission_id = ?", String.class, submissionId))
+                .isNull();
         var queue = jdbc.queryForMap("SELECT reply_to, text FROM queue.message");
         assertThat(queue.get("reply_to")).isNull();
-        assertThat((String) queue.get("text"))
-                .contains("E-Mail: \u2014")
-                .contains("Anliegen: Allgemein");
+        assertThat((String) queue.get("text")).contains("E-Mail: \u2014").contains("Anliegen: Allgemein");
     }
 
     @Test
@@ -151,7 +160,13 @@ class InquiryIntegrationTest {
 
         mvc.perform(post("/api/v1/public/zelglihof/inquiries")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(body(submissionId, "Bot", "bot@example.test", "reservation", "Spam Nachricht mit genug Zeichen.", "https://spam.test")))
+                        .content(body(
+                                submissionId,
+                                "Bot",
+                                "bot@example.test",
+                                "reservation",
+                                "Spam Nachricht mit genug Zeichen.",
+                                "https://spam.test")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.outcome").value("accepted"))
                 .andExpect(jsonPath("$.reference").value(referenceFor(submissionId)));
@@ -173,7 +188,13 @@ class InquiryIntegrationTest {
 
         mvc.perform(post("/api/v1/public/zelglihof/inquiries")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(body(UUID.randomUUID(), "Anna Muster", "anna@example.test", "unknown", "Nachricht mit genug Zeichen.", "")))
+                        .content(body(
+                                UUID.randomUUID(),
+                                "Anna Muster",
+                                "anna@example.test",
+                                "unknown",
+                                "Nachricht mit genug Zeichen.",
+                                "")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"));
 
@@ -198,12 +219,8 @@ class InquiryIntegrationTest {
                 """, id, now, now);
     }
 
-    private static String body(UUID submissionId,
-                               String name,
-                               String email,
-                               String subject,
-                               String message,
-                               String website) {
+    private static String body(
+            UUID submissionId, String name, String email, String subject, String message, String website) {
         return """
                 {
                   "submissionId": "%s",

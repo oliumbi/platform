@@ -1,5 +1,14 @@
 package ch.oliumbi.platform.messaging.intake;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import ch.oliumbi.platform.messaging.data.MessageEntity;
 import ch.oliumbi.platform.messaging.data.MessageRepository;
 import ch.oliumbi.platform.messaging.data.QueueMessageEntity;
@@ -12,14 +21,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 class MessageIntakeServiceTest {
 
@@ -82,8 +83,7 @@ class MessageIntakeServiceTest {
 
         var skipped = new HashSet<UUID>();
 
-        assertThatThrownBy(() -> intake.acceptNext(skipped))
-                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> intake.acceptNext(skipped)).isInstanceOf(IllegalStateException.class);
         assertThat(skipped).containsExactly(queued.getId());
     }
 

@@ -12,5 +12,4 @@ public record ShowcaseDetail(
         int guestCount,
         ImageSummary image,
         String publishedOn,
-        List<ImageSummary> gallery) {
-}
+        List<ImageSummary> gallery) {}

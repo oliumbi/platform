@@ -1,11 +1,12 @@
 package ch.oliumbi.platform.zelglihof.publicread;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import ch.oliumbi.platform.shared.web.ApiException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class PublicReadServiceTest {
 
@@ -43,13 +44,11 @@ class PublicReadServiceTest {
     }
 
     private static void assertValidation(Runnable action, String message) {
-        assertThatThrownBy(action::run)
-                .isInstanceOf(ApiException.class)
-                .satisfies(exception -> {
-                    var api = (ApiException) exception;
-                    assertThat(api.status()).isEqualTo(HttpStatus.BAD_REQUEST);
-                    assertThat(api.code()).isEqualTo("validation.failed");
-                    assertThat(api.getMessage()).isEqualTo(message);
-                });
+        assertThatThrownBy(action::run).isInstanceOf(ApiException.class).satisfies(exception -> {
+            var api = (ApiException) exception;
+            assertThat(api.status()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(api.code()).isEqualTo("validation.failed");
+            assertThat(api.getMessage()).isEqualTo(message);
+        });
     }
 }

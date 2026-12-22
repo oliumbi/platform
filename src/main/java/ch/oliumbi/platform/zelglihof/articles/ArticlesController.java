@@ -22,8 +22,7 @@ public class ArticlesController {
 
     @GetMapping("/latest")
     public PageResponse<ArticleSummary> latest(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(required = false) Integer size) {
+            @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer size) {
         return reads.articles(page, size);
     }
 

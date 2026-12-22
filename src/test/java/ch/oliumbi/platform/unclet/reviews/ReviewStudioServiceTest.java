@@ -1,5 +1,13 @@
 package ch.oliumbi.platform.unclet.reviews;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import ch.oliumbi.platform.shared.web.ApiException;
 import ch.oliumbi.platform.unclet.reviews.ReviewStudioModels.ReviewInput;
 import java.sql.SQLException;
@@ -9,13 +17,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 class ReviewStudioServiceTest {
 
@@ -36,17 +37,20 @@ class ReviewStudioServiceTest {
     void updateChecksExistenceStalenessAndIntegrity() {
         var input = new ReviewInput(5, "Guest", "Great", true);
         when(reviews.findForUpdate(ID)).thenReturn(Optional.empty());
-        assertApi(() -> service.update(ID, input, CREATED_AT.toString()),
-                "resource.not_found", "Review not found");
+        assertApi(() -> service.update(ID, input, CREATED_AT.toString()), "resource.not_found", "Review not found");
 
         var entity = new ReviewEntity(ID, 4, "Guest", "Good", false, null, CREATED_AT, CREATED_AT);
         when(reviews.findForUpdate(ID)).thenReturn(Optional.of(entity));
-        assertApi(() -> service.update(ID, input, CREATED_AT.plusSeconds(1).toString()),
-                "resource.conflict", "Record changed since it was loaded");
+        assertApi(
+                () -> service.update(ID, input, CREATED_AT.plusSeconds(1).toString()),
+                "resource.conflict",
+                "Record changed since it was loaded");
 
         doThrow(integrity("23514")).when(reviews).flush();
-        assertApi(() -> service.update(ID, input, CREATED_AT.toString()),
-                "validation.failed", "Request failed validation");
+        assertApi(
+                () -> service.update(ID, input, CREATED_AT.toString()),
+                "validation.failed",
+                "Request failed validation");
         assertThat(entity.isVisible()).isTrue();
         assertThat(entity.getName()).isEqualTo("Guest");
     }
@@ -69,10 +73,9 @@ class ReviewStudioServiceTest {
     }
 
     private static void assertApi(Runnable action, String code, String message) {
-        assertThatThrownBy(action::run)
-                .isInstanceOfSatisfying(ApiException.class, exception -> {
-                    assertThat(exception.code()).isEqualTo(code);
-                    assertThat(exception.getMessage()).isEqualTo(message);
-                });
+        assertThatThrownBy(action::run).isInstanceOfSatisfying(ApiException.class, exception -> {
+            assertThat(exception.code()).isEqualTo(code);
+            assertThat(exception.getMessage()).isEqualTo(message);
+        });
     }
 }

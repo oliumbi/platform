@@ -1,9 +1,16 @@
 package ch.oliumbi.platform.zelglihof.reservations;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import ch.oliumbi.platform.identity.api.SessionCreateRequest;
 import ch.oliumbi.platform.identity.api.SessionService;
 import com.jayway.jsonpath.JsonPath;
-
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -22,21 +29,15 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {
-        "ZELGLIHOF_REQUESTS_EMAIL=inbox@zelglihof.test",
-        "ZELGLIHOF_NEWSLETTER_EMAIL=newsletter@zelglihof.test",
-        "MESSAGING_SENDER_EMAIL=sender@zelglihof.test",
-        "ZELGLIHOF_PUBLIC_URL=https://zelglihof.test",
-        "messaging.worker.initial-delay-ms=3600000"
-})
+@SpringBootTest(
+        properties = {
+            "ZELGLIHOF_REQUESTS_EMAIL=inbox@zelglihof.test",
+            "ZELGLIHOF_NEWSLETTER_EMAIL=newsletter@zelglihof.test",
+            "MESSAGING_SENDER_EMAIL=sender@zelglihof.test",
+            "ZELGLIHOF_PUBLIC_URL=https://zelglihof.test",
+            "messaging.worker.initial-delay-ms=3600000"
+        })
 @EnabledIfEnvironmentVariable(named = "PLATFORM_TEST_JDBC_URL", matches = ".+")
 class StudioReservationIntegrationTest {
     private static final String PASSWORD = "Password123";
@@ -71,6 +72,7 @@ class StudioReservationIntegrationTest {
     void cleanAfter() {
         cleanTables();
     }
+
     private void cleanTables() {
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
         jdbc.update("DELETE FROM studio.notification");
@@ -98,12 +100,39 @@ class StudioReservationIntegrationTest {
         var product2 = insertProduct("Saisonkiste", true, true);
         var variant1 = insertVariant(product1, "Klein", 5);
         var variant2 = insertVariant(product2, "Unbegrenzt", null);
-        var reservation1 = insertReservation(product1, variant1, "Hofkiste", "Klein", 5, "Anna Muster",
-                "new", 2, now.minusMinutes(3), now.minusMinutes(3));
-        var reservation2 = insertReservation(product2, variant2, "Saisonkiste", "Unbegrenzt", null, "Beat Beispiel",
-                "in-progress", 1, now.minusMinutes(2), now.minusMinutes(2));
-        var reservation3 = insertReservation(product1, variant1, "Hofkiste", "Klein", 5, "Clara Beispiel",
-                "new", 1, now.minusMinutes(1), now.minusMinutes(1));
+        var reservation1 = insertReservation(
+                product1,
+                variant1,
+                "Hofkiste",
+                "Klein",
+                5,
+                "Anna Muster",
+                "new",
+                2,
+                now.minusMinutes(3),
+                now.minusMinutes(3));
+        var reservation2 = insertReservation(
+                product2,
+                variant2,
+                "Saisonkiste",
+                "Unbegrenzt",
+                null,
+                "Beat Beispiel",
+                "in-progress",
+                1,
+                now.minusMinutes(2),
+                now.minusMinutes(2));
+        var reservation3 = insertReservation(
+                product1,
+                variant1,
+                "Hofkiste",
+                "Klein",
+                5,
+                "Clara Beispiel",
+                "new",
+                1,
+                now.minusMinutes(1),
+                now.minusMinutes(1));
 
         mvc.perform(get("/api/v1/studio/zelglihof/product-reservations")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
@@ -197,7 +226,8 @@ class StudioReservationIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("auth.forbidden"));
         assertThat(jdbc.queryForObject(
-                "SELECT quantity FROM zelglihof.product_variant WHERE id = ?", Integer.class, variant1)).isEqualTo(5);
+                        "SELECT quantity FROM zelglihof.product_variant WHERE id = ?", Integer.class, variant1))
+                .isEqualTo(5);
         mvc.perform(put("/api/v1/studio/zelglihof/product-reservations/" + UUID.randomUUID())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -232,7 +262,8 @@ class StudioReservationIntegrationTest {
                 (String) JsonPath.read(cancelled.getResponse().getContentAsString(), "$.updatedAt");
         assertThat(reservation1CancelToken).isNotEqualTo(reservation1Token);
         assertThat(jdbc.queryForObject(
-                "SELECT quantity FROM zelglihof.product_variant WHERE id = ?", Integer.class, variant1)).isEqualTo(7);
+                        "SELECT quantity FROM zelglihof.product_variant WHERE id = ?", Integer.class, variant1))
+                .isEqualTo(7);
         var cancelledRow = jdbc.queryForMap("""
                 SELECT status, cancelled_at, cancelled_by, cancellation_reason, stock_restored
                 FROM zelglihof.product_reservation WHERE id = ?
@@ -260,7 +291,8 @@ class StudioReservationIntegrationTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("resource.conflict"));
         assertThat(jdbc.queryForObject(
-                "SELECT quantity FROM zelglihof.product_variant WHERE id = ?", Integer.class, variant1)).isEqualTo(7);
+                        "SELECT quantity FROM zelglihof.product_variant WHERE id = ?", Integer.class, variant1))
+                .isEqualTo(7);
         mvc.perform(put("/api/v1/studio/zelglihof/product-reservations/" + reservation1)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -278,7 +310,8 @@ class StudioReservationIntegrationTest {
                 .andExpect(jsonPath("$.stockRestored").value(false))
                 .andExpect(jsonPath("$.cancellationReason").doesNotExist());
         assertThat(jdbc.queryForObject(
-                "SELECT quantity FROM zelglihof.product_variant WHERE id = ?", Integer.class, variant2)).isNull();
+                        "SELECT quantity FROM zelglihof.product_variant WHERE id = ?", Integer.class, variant2))
+                .isNull();
 
         mvc.perform(post("/api/v1/studio/zelglihof/product-reservations/" + UUID.randomUUID() + "/cancel")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
@@ -298,7 +331,7 @@ class StudioReservationIntegrationTest {
     void requiresSessionAndZelglihofPermission() throws Exception {
         var outsider = token("outsider", "jublawoma.manage");
         var manager = token("manager", "zelglihof.manage");
-        var endpoints = new String[]{"/api/v1/studio/zelglihof/product-reservations"};
+        var endpoints = new String[] {"/api/v1/studio/zelglihof/product-reservations"};
         for (var endpoint : endpoints) {
             mvc.perform(get(endpoint))
                     .andExpect(status().isUnauthorized())
@@ -364,18 +397,20 @@ class StudioReservationIntegrationTest {
         return id;
     }
 
-    private UUID insertReservation(UUID productId,
-                                   UUID variantId,
-                                   String productName,
-                                   String variantName,
-                                   Integer variantQuantity,
-                                   String name,
-                                   String status,
-                                   int quantity,
-                                   OffsetDateTime createdAt,
-                                   OffsetDateTime updatedAt) {
+    private UUID insertReservation(
+            UUID productId,
+            UUID variantId,
+            String productName,
+            String variantName,
+            Integer variantQuantity,
+            String name,
+            String status,
+            int quantity,
+            OffsetDateTime createdAt,
+            OffsetDateTime updatedAt) {
         var id = UUID.randomUUID();
-        jdbc.update("""
+        jdbc.update(
+                """
                 INSERT INTO zelglihof.product_reservation (
                     id, product_id, product_variant_id, product_name, variant_name, variant_description,
                     variant_quantity, variant_price, name, phone, email, quantity, note, status,
@@ -383,9 +418,19 @@ class StudioReservationIntegrationTest {
                 )
                 VALUES (?, ?, ?, ?, ?, 'Variante', ?, 'CHF 20.00', ?, '+41 79 123 45 67', ?, ?, 'Ablage', ?, ?, ?, ?)
                 """,
-                id, productId, variantId, productName, variantName, variantQuantity, name,
-                name.toLowerCase().replace(" ", ".") + "@example.test", quantity, status,
-                UUID.randomUUID(), createdAt, updatedAt);
+                id,
+                productId,
+                variantId,
+                productName,
+                variantName,
+                variantQuantity,
+                name,
+                name.toLowerCase().replace(" ", ".") + "@example.test",
+                quantity,
+                status,
+                UUID.randomUUID(),
+                createdAt,
+                updatedAt);
         return id;
     }
 
@@ -395,7 +440,6 @@ class StudioReservationIntegrationTest {
         return value == null ? null : value.toString();
     }
 
-
     private static String reservationUpdateBody(String status, String updatedAt) {
         return "{\"values\":{\"status\":\"" + status + "\"},\"updatedAt\":" + jsonString(updatedAt) + "}";
     }
@@ -403,7 +447,6 @@ class StudioReservationIntegrationTest {
     private static String cancelBody(String updatedAt, String reason) {
         return "{\"updatedAt\":" + jsonString(updatedAt) + ",\"reason\":" + jsonString(reason) + "}";
     }
-
 
     private static String jsonString(Object value) {
         if (value == null) {

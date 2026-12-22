@@ -1,5 +1,12 @@
 package ch.oliumbi.platform.messaging.web;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import ch.oliumbi.platform.identity.api.ActorResponse;
 import ch.oliumbi.platform.identity.api.IdentityAuthorization;
 import ch.oliumbi.platform.identity.api.SessionService;
@@ -22,12 +29,6 @@ import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class StudioMessageControllerTest {
 
@@ -37,8 +38,8 @@ class StudioMessageControllerTest {
 
     private final MessageService messageService = mock(MessageService.class);
     private final SessionService sessions = mock(SessionService.class);
-    private final MockMvc mvc = MockMvcBuilders
-            .standaloneSetup(new StudioMessageController(messageService, new IdentityAuthorization(sessions)))
+    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(
+                    new StudioMessageController(messageService, new IdentityAuthorization(sessions)))
             .setControllerAdvice(new ApiExceptionHandler())
             .setCustomArgumentResolvers(new PageableHandlerMethodArgumentResolver())
             .build();
@@ -96,7 +97,8 @@ class StudioMessageControllerTest {
     void summaryWithStudioAdminReturnsTheCounts() throws Exception {
         when(messageService.summary(ID)).thenReturn(new MessageSummaryResponse(1, 2, 3, 4));
 
-        mvc.perform(get("/api/v1/studio/messages/summary").param("correlationId", ID.toString())
+        mvc.perform(get("/api/v1/studio/messages/summary")
+                        .param("correlationId", ID.toString())
                         .header("Authorization", "Bearer " + TOKEN))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pending").value(1))
@@ -114,7 +116,8 @@ class StudioMessageControllerTest {
 
     @Test
     void rejectsMalformedCorrelationId() throws Exception {
-        mvc.perform(get("/api/v1/studio/messages/summary").param("correlationId", "not-a-uuid")
+        mvc.perform(get("/api/v1/studio/messages/summary")
+                        .param("correlationId", "not-a-uuid")
                         .header("Authorization", "Bearer " + TOKEN))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"));
@@ -122,13 +125,33 @@ class StudioMessageControllerTest {
 
     @Test
     void detailReturnsMessageAndAttempts() throws Exception {
-        var message = new MessageResponse(ID, UUID.randomUUID(), "zelglihof", "email", "hof@zelglihof.ch",
-                "visitor@example.com", null, "Neue Hofanfrage", "sent", 1, null, null,
-                Instant.parse("2026-10-25T10:00:00Z"), Instant.parse("2026-10-25T10:00:05Z"),
-                Instant.parse("2026-10-25T10:00:00Z"), Instant.parse("2026-10-25T10:00:05Z"), "default", null);
-        var attempt = new MessageAttemptResponse(1, "sent", null,
-                Instant.parse("2026-10-25T10:00:00Z"), Instant.parse("2026-10-25T10:00:05Z"),
-                Instant.parse("2026-10-25T10:00:00Z"), Instant.parse("2026-10-25T10:00:05Z"));
+        var message = new MessageResponse(
+                ID,
+                UUID.randomUUID(),
+                "zelglihof",
+                "email",
+                "hof@zelglihof.ch",
+                "visitor@example.com",
+                null,
+                "Neue Hofanfrage",
+                "sent",
+                1,
+                null,
+                null,
+                Instant.parse("2026-10-25T10:00:00Z"),
+                Instant.parse("2026-10-25T10:00:05Z"),
+                Instant.parse("2026-10-25T10:00:00Z"),
+                Instant.parse("2026-10-25T10:00:05Z"),
+                "default",
+                null);
+        var attempt = new MessageAttemptResponse(
+                1,
+                "sent",
+                null,
+                Instant.parse("2026-10-25T10:00:00Z"),
+                Instant.parse("2026-10-25T10:00:05Z"),
+                Instant.parse("2026-10-25T10:00:00Z"),
+                Instant.parse("2026-10-25T10:00:05Z"));
         when(messageService.get(ID)).thenReturn(new MessageDetailResponse(message, List.of(attempt)));
 
         mvc.perform(get("/api/v1/studio/messages/{id}", ID).header("Authorization", "Bearer " + TOKEN))

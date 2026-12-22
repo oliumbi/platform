@@ -32,9 +32,8 @@ public class PromotionStudioController {
     private final IdentityAuthorization authorization;
     private final AuditRecorder audits;
 
-    public PromotionStudioController(ZelglihofPromotionStudioService promotions,
-                                     IdentityAuthorization authorization,
-                                     AuditRecorder audits) {
+    public PromotionStudioController(
+            ZelglihofPromotionStudioService promotions, IdentityAuthorization authorization, AuditRecorder audits) {
         this.promotions = promotions;
         this.authorization = authorization;
         this.audits = audits;

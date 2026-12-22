@@ -26,9 +26,7 @@ public class PromotionsService {
     public List<PromotionSummary> current() {
         var now = OffsetDateTime.now();
         var page = promotions.findByStartsAtLessThanEqualAndEndsAtGreaterThanEqual(
-                now,
-                now,
-                PageRequest.of(0, PAGE_SIZE, Sort.by(Sort.Order.desc("createdAt"), Sort.Order.asc("id"))));
+                now, now, PageRequest.of(0, PAGE_SIZE, Sort.by(Sort.Order.desc("createdAt"), Sort.Order.asc("id"))));
         var images = assets.publicImages(page.getContent().stream()
                 .map(PromotionEntity::getImageId)
                 .filter(Objects::nonNull)
@@ -38,7 +36,8 @@ public class PromotionsService {
                 .toList();
     }
 
-    private static PromotionSummary summary(PromotionEntity promotion, ch.oliumbi.platform.assets.api.ImageSummary image) {
+    private static PromotionSummary summary(
+            PromotionEntity promotion, ch.oliumbi.platform.assets.api.ImageSummary image) {
         return new PromotionSummary(
                 promotion.getId().toString(),
                 promotion.getTitle(),

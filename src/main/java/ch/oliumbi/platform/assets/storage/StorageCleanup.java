@@ -22,7 +22,9 @@ public class StorageCleanup {
         this.documents = documents;
     }
 
-    @Scheduled(fixedDelayString = "${assets.cleanup-delay-ms:3600000}", initialDelayString = "${assets.cleanup-delay-ms:3600000}")
+    @Scheduled(
+            fixedDelayString = "${assets.cleanup-delay-ms:3600000}",
+            initialDelayString = "${assets.cleanup-delay-ms:3600000}")
     public void cleanup() {
         try {
             storage.cleanup(AssetKind.IMAGE, images::existsById);
