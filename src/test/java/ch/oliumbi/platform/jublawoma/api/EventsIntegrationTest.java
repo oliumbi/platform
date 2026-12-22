@@ -46,6 +46,13 @@ class EventsIntegrationTest {
     }
 
     @Test
+    void publishesTheCodeFirstOpenApiDocument() throws Exception {
+        mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/events']").exists());
+    }
+
+    @Test
     void listsRunningAndUpcomingEventsOrderedByStartDate() throws Exception {
         var now = OffsetDateTime.now();
         insertEvent("Later event", LocalDate.now().plusDays(10), LocalDate.now().plusDays(11), now);
