@@ -48,6 +48,8 @@ class EventsIntegrationTest {
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
         jdbc.update("DELETE FROM jublawoma.event");
         jdbc.update("DELETE FROM jublawoma.promotion");
+        jdbc.update("DELETE FROM jublawoma.member");
+        jdbc.update("DELETE FROM jublawoma.story");
         jdbc.update("DELETE FROM assets.image");
     }
 
@@ -67,7 +69,39 @@ class EventsIntegrationTest {
         mvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/events']").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/home']").exists());
+                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/home']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/members']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/public/jublawoma/stories']").exists());
+    }
+
+    @Test
+    void membersAreOrderedByNameWithPublicImages() throws Exception {
+        var imageId = insertImage("Member alt", true);
+        insertMember("Zoe", true, imageId);
+        insertMember("Anna", false, null);
+
+        mvc.perform(get("/api/v1/public/jublawoma/members"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[0].name").value("Anna"))
+                .andExpect(jsonPath("$.items[0].leadership").value(false))
+                .andExpect(jsonPath("$.items[1].name").value("Zoe"))
+                .andExpect(jsonPath("$.items[1].leadership").value(true))
+                .andExpect(jsonPath("$.items[1].image.alt").value("Member alt"));
+    }
+
+    @Test
+    void storiesExposeOnlyPublishedStoriesWithPublishedOnNotInTheFuture() throws Exception {
+        var imageId = insertImage("Story alt", true);
+        insertStory("published-story", "Published", LocalDate.now().minusDays(1), true, imageId);
+        insertStory("draft-story", "Draft", LocalDate.now().minusDays(1), false, null);
+        insertStory("future-story", "Future", LocalDate.now().plusDays(1), true, null);
+
+        mvc.perform(get("/api/v1/public/jublawoma/stories"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].slug").value("published-story"))
+                .andExpect(jsonPath("$.items[0].image.alt").value("Story alt"));
     }
 
     @Test
@@ -125,5 +159,21 @@ class EventsIntegrationTest {
                 INSERT INTO jublawoma.promotion (id, title, description, link, image_id, starts_at, ends_at, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, UUID.randomUUID(), title, "Description", "https://example.test", imageId, startsAt, endsAt, now, now);
+    }
+
+    private void insertMember(String name, boolean leadership, UUID imageId) {
+        var now = OffsetDateTime.now();
+        jdbc.update("""
+                INSERT INTO jublawoma.member (id, name, leadership, image_id, group_name, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, UUID.randomUUID(), name, leadership, imageId, "Group", now, now);
+    }
+
+    private void insertStory(String slug, String title, LocalDate publishedOn, boolean published, UUID imageId) {
+        var now = OffsetDateTime.now();
+        jdbc.update("""
+                INSERT INTO jublawoma.story (id, slug, title, description, author, image_id, body, published, published_on, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, UUID.randomUUID(), slug, title, "Description", "Author", imageId, "Body", published, publishedOn, now, now);
     }
 }
