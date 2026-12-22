@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: platform
+  datasource:
+    url: jdbc:${DATABASE_URL:postgresql://localhost:5432/apps}
+    username: ${PLATFORM_DATABASE_USER:platform}
+    password: ${PLATFORM_DATABASE_PASSWORD:}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+server:
+  port: 8080
+  shutdown: graceful
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    path: /docs
+    enabled: true
