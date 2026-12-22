@@ -14,11 +14,16 @@ Assumptions made while starting Phase 3 autonomously; review and adjust as neede
 
 - `platform` implements:
   - `shared`: request ID, error envelope, validation/unexpected/API exception handling.
-  - `assets`: image metadata/public visibility only. Image bytes, variants, upload/storage, documents/slots and deletion/usage cleanup remain in the legacy assets service until the assets slice.
+  - `assets`: full image/document asset slice (processing/variants/storage, documents, slots, public/admin endpoints, usage/delete guards). Image usage queries read site tables via a contained service until cross-module usage APIs exist.
   - `jublawoma`: public events, home aggregate, members, stories list read models. Story detail/gallery, donations, submissions and Studio CRUD are not yet ported. Public image URLs are constructed by web; platform returns `{ id, alt }`.
-  - `identity`: session create/validate/revoke only (BCrypt login, opaque token hashed with SHA-256, 7-day expiry, permission lookup on validation). Account CRUD/profile/password/permissions administration, audit, purge and mobile token flow are not yet ported.
-- Error vocabulary is intentionally minimal (`auth.unauthorized`, `validation.failed`, `internal.unexpected`); full contract vocabulary/status mapping and validation metadata are pending.
-- Templates/notifications/outbox, messaging/queue delivery, transactional public submissions, analytics, cleanup jobs and Studio/reporting APIs are still legacy; the next slices must port them with parity/concurrency tests.
+  - `unclet`: public showcases list/detail/gallery and visible reviews read models. Inquiry/review submissions and Studio CRUD are not yet ported.
+  - `zelglihof`: public reservation write slice with row lock, idempotency, honeypot, stock decrement, notification inbox/email queue and versioned reservation templates. Newsletter/campaigns/products/content/Studio CRUD are not yet ported.
+  - `messaging`: queue.message insertion and versioned template renderer; delivery worker/SMTP mailboxes are not yet ported (queued emails are not delivered by platform yet).
+  - `notifications`: recipient resolution from the `studio.notification_recipient` view, inbox inserts and email queue dispatch; preference management API is not yet ported.
+  - `identity`: session create/validate/revoke plus admin account CRUD, admin password reset, permission grant/revoke, self-service profile/password, password policy and session revocation. Audit trail integration and mobile token flow are not yet ported.
+- Error vocabulary is intentionally minimal (`auth.unauthorized`, `auth.forbidden`, `validation.failed`, `identity.not_found`, `identity.conflict`, `resource.not_found`, `internal.unexpected`); full contract vocabulary/status mapping and validation metadata are pending.
+- Templates are platform-owned resources with logical `@vN` keys for reservation emails; full template registry/preview/abuse limits/outbox and notification templates are pending.
+- Messaging delivery, remaining submissions/newsletter/campaigns, analytics, cleanup jobs and Studio/reporting APIs are still legacy; the next slices must port them with parity/concurrency tests.
 - `web` and `infrastructure` are documentation placeholders; extraction waits until the web layer is thin and infrastructure contracts are proven.
 
 ## Verification assumptions

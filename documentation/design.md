@@ -5,9 +5,13 @@
 Base package `ch.oliumbi.platform`; direct subpackages are modules:
 
 - `shared` — request ID filter, error envelope, API exception handling.
-- `assets` — image metadata and public visibility (`ImageEntity`, `ImageRepository`, `AssetsService`, `ImageSummary`). Image bytes/variants storage are still in the legacy assets service and will be ported in the assets slice.
-- `identity` — accounts/permissions/sessions (`AccountEntity`, `AccountPermissionEntity`, `AccountSessionEntity`, repositories, `PasswordService`, `TokenService`, `SessionService`, `SessionController`). Platform-issued opaque tokens, BCrypt login, permission lookup on validation.
-- `jublawoma` — first site domain module (public read models: events, home/promotions, members, stories). No generic content module; site/product modules own their content and use cases.
+- `assets` — full image/document asset slice: image processing/variants/storage, documents, public content/meta routes, admin upload/visibility/alt/usage/delete, Jublawoma document slots and restrictive deletion guards; image usage queries read site tables via a contained service until cross-module usage APIs exist.
+- `messaging` — queue message insertion (`QueueService`) and versioned template rendering (`TemplateService`, templates under `src/main/resources/templates`); delivery worker/SMTP port pending.
+- `notifications` — recipient resolution from `studio.notification_recipient`, notification inbox inserts and email queue dispatch (`NotificationsService`).
+- `identity` — accounts/permissions/sessions (`AccountEntity`, `AccountPermissionEntity`, `AccountSessionEntity`, repositories, `PasswordService`, `TokenService`, `SessionService`, `SessionController`, account/permission controllers/services, password validator). Platform-issued opaque tokens, BCrypt login, permission lookup on validation, admin account management and self-service profile/password.
+- `jublawoma` — public read models: events, home/promotions, members, stories.
+- `unclet` — public read models: showcases (list/detail/gallery), visible reviews.
+- `zelglihof` — public reservation write slice: product/variant/reservation entities, locked availability, idempotent insert, stock decrement, notification/email dispatch.
 
 Rules: no cross-module repository/table access; public module APIs/read models only; Spring Modulith verification runs in tests.
 

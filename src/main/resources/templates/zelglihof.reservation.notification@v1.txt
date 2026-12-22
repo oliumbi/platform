@@ -1,0 +1,10 @@
+Neue Reservation
+
+Name: {{name}}
+Telefon: {{phone}}
+E-Mail: {{email}}
+Produkt: {{product}}
+Variante: {{variant}}
+Menge: {{quantity}}
+Notiz: {{note}}
+Referenz: {{reference}}

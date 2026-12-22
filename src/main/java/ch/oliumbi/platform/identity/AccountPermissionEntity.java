@@ -8,6 +8,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Table(name = "account_permission", schema = "identity")
@@ -25,5 +26,21 @@ public class AccountPermissionEntity {
     private Instant updatedAt;
 
     protected AccountPermissionEntity() {
+    }
+
+    public AccountPermissionEntity(UUID accountId, String permission) {
+        this.id = new AccountPermissionId(accountId, permission);
+    }
+
+    public AccountPermissionId getId() {
+        return id;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
     }
 }

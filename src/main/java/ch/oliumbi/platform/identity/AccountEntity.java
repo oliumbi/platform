@@ -43,6 +43,13 @@ public class AccountEntity {
     protected AccountEntity() {
     }
 
+    public AccountEntity(String name, String email, String passwordHash, boolean enabled) {
+        this.name = name;
+        this.email = email;
+        this.passwordHash = passwordHash;
+        this.enabled = enabled;
+    }
+
     public UUID getId() {
         return id;
     }
@@ -51,15 +58,39 @@ public class AccountEntity {
         return name;
     }
 
+    public void setName(String name) {
+        this.name = name;
+    }
+
     public String getEmail() {
         return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
     }
 
     public String getPasswordHash() {
         return passwordHash;
     }
 
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
     public boolean isEnabled() {
         return enabled;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
     }
 }

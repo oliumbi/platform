@@ -50,7 +50,6 @@ class EventsIntegrationTest {
         jdbc.update("DELETE FROM jublawoma.promotion");
         jdbc.update("DELETE FROM jublawoma.member");
         jdbc.update("DELETE FROM jublawoma.story");
-        jdbc.update("DELETE FROM assets.image");
     }
 
     @Test

@@ -15,6 +15,15 @@ public interface AccountSessionRepository extends JpaRepository<AccountSessionEn
     @Query("""
             update AccountSessionEntity s
             set s.revokedAt = :now, s.updatedAt = :now
+            where s.account.id = :accountId
+            and s.revokedAt is null
+            """)
+    int revokeByAccountId(@Param("accountId") UUID accountId, @Param("now") Instant now);
+
+    @Modifying
+    @Query("""
+            update AccountSessionEntity s
+            set s.revokedAt = :now, s.updatedAt = :now
             where s.tokenHash = :tokenHash
             and s.revokedAt is null
             """)
