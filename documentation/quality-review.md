@@ -8,16 +8,16 @@
 
 | Check | Result |
 | --- | --- |
-| Maven test suite | **355 tests, 0 failures, 0 errors, 0 skipped** |
-| Spotless (Palantir Java Format) | **clean** (457 files) |
+| Maven test suite | **357 tests, 0 failures, 0 errors, 0 skipped** |
+| Spotless (Palantir Java Format) | **clean** (458 files) |
 | Checkstyle | **0 violations** |
 | PMD (low-noise default ruleset) | **0 violations** |
 | Spring Modulith verification | **passed** |
 | Module table ownership fitness | **passed** (`ModuleTableOwnershipTest`) |
 | OpenAPI drift gate | **passed** (`OpenApiContractIntegrationTest`) |
-| Flyway baseline | V001–V017 applied from zero on PostgreSQL 18; one-shot `--migrate` idempotent |
-| JaCoCo line coverage | **95.0%** (6134 / 6459 lines) |
-| JaCoCo branch coverage | **79.6%** (1179 / 1482 branches) |
+| Flyway baseline | V001–V017 applied from zero on PostgreSQL 18; one-shot `--migrate` applies then no-ops idempotently |
+| JaCoCo line coverage | **94.9%** (6150 / 6479 lines) |
+| JaCoCo branch coverage | **79.4%** (1183 / 1490 branches) |
 | OpenAPI | checked in at `openapi/openapi-v1.json`; web client regenerated from it |
 
 JaCoCo report: `target/site/jacoco/index.html` after `mvn test`.
@@ -96,11 +96,12 @@ notification preferences and audit rows also use JPA.
   `ProductEntityTest`, dimension-limit rejection, bounded orphan-cleanup resume/fresh
   directory behavior, entity-to-response mapping assertions and parsing/link boundaries.
 - Counter-review fixes: structural `ApiExceptionHandler` mappings for malformed
-  requests/validation/type mismatch/unknown sort/oversized uploads; one-shot `--migrate`
-  command with startup Flyway disabled by default; retention enabled by default with
-  expired-session purge; Pageable max size 100; validated notification preference
-  request; Unclet mail config through Spring properties; springdoc dev-profile only;
-  OpenAPI drift gate; module table ownership fitness test.
+  requests/validation/type mismatch/unknown sort/framework 404/405/406/415/oversized
+  uploads; one-shot `--migrate` command with startup Flyway disabled by default and
+  deterministic apply-then-no-op test; retention enabled by default with expired-session
+  purge; Pageable max size 100; validated notification preference request; Unclet mail
+  config through Spring properties; springdoc dev-profile only; OpenAPI drift gate;
+  module table ownership fitness test.
 - PIT mutation testing runs locally/periodically over all production classes against the
   fast unit suite; integration-gated classes are sampled with targeted integration runs
   when needed.
@@ -114,7 +115,7 @@ notification preferences and audit rows also use JPA.
   some null/forbidden branches remain.
 - Storage edge cases in `LocalBlobStorage`, `StorageFiles` and `OrphanCleanup` cover main
   flows and bounded cleanup, but not link/permission failure paths.
-- Branch coverage is 79.6% vs 95.0% line coverage; remaining gaps are mostly defensive
+- Branch coverage is 79.4% vs 94.9% line coverage; remaining gaps are mostly defensive
   error branches. Mutation survivors concentrate in integration-gated classes not run by
   the fast unit suite, JPA entity getter/mapping boilerplate and image-encoder quality
   retry branches.

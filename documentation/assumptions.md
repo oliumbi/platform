@@ -37,12 +37,12 @@ Assumptions made while starting Phase 3 autonomously; review and adjust as neede
 - CI sets those variables with a Postgres 18 service and fails if the integration suite is missing or skipped.
 - Local verification runs against a disposable PostgreSQL 18 container matching CI.
 - Checkstyle runs in Maven validate; Spring Modulith `ApplicationModules.verify()` runs as a test; JaCoCo generates `target/site/jacoco/index.html`.
-- Current self-review baseline: 355 tests, 95.0% line / 79.6% branch coverage, Spotless/Checkstyle/PMD clean; structure and remaining debt are recorded in `documentation/quality-review.md`.
+- Current self-review baseline: 357 tests, 94.9% line / 79.4% branch coverage, Spotless/Checkstyle/PMD clean; structure and remaining debt are recorded in `documentation/quality-review.md`.
 - Static analysis is intentionally low-noise: Spotless (Palantir Java Format) + Checkstyle + PMD default ruleset without `UnusedPrivateMethod`; SpotBugs/nullness tools are not CI gates. PIT mutation testing is configured for local/periodic runs (unit suite by default, explicit integration-gated runs when needed).
 
 ## Security/operations assumptions
 
 - Platform-issued tokens are opaque bearer tokens; TanStack will hold the `__Host-studio_session` cookie and forward the token. No TanStack session store.
-- Platform runtime and one-shot migration share one platform database user with access to all schemas; backup/monitoring remain explicit deployment exceptions. Production values come from the infrastructure/vault contract; no secrets or production personal data are committed, and tests use synthetic data.
-- Malformed client requests are client errors (`400 validation.failed`; oversized uploads `413 asset.upload_too_large`), not unhandled 500s; Springdoc is disabled outside the `dev` profile; Pageable max size is 100.
+- Platform runtime and one-shot migration share one platform database user with access to all schemas; for future DDL that user must own the schemas/tables (or be superuser), and backup/monitoring remain explicit deployment exceptions. Production values come from the infrastructure/vault contract; no secrets or production personal data are committed, and tests use synthetic data.
+- Malformed client requests are client errors (`400 validation.failed`; unknown path `404 resource.not_found`; wrong method/media type `405`/`415`/`406 validation.failed`; oversized uploads `413 asset.upload_too_large`), not unhandled 500s; Springdoc is disabled outside the `dev` profile; Pageable max size is 100.
 - Modulith verifies Java imports; `ModuleTableOwnershipTest` enforces the declared cross-schema SQL allowlist. Production cutover still requires restore drill, infrastructure extraction, browser E2E and live SMTP verification.

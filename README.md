@@ -49,7 +49,7 @@ Secrets never live in this repo; production values come from the infrastructure/
 
 Flyway migrations are copied from the current `apps` baseline (`V001`–`V017`) into `src/main/resources/db/migration`; schema stays frozen at this baseline through the web/platform split. The schema is still owned by this repo going forward; schema cleanup is a later project.
 
-Accepted database-role decision: **one platform database user** (`PLATFORM_DATABASE_USER`) owns/accesses all schemas; per-service/per-site runtime roles are not used. The NOLOGIN roles and RLS policies in V001/V013 remain legacy schema objects, not a per-site runtime isolation boundary — application authorization and tests enforce site scoping. If the platform user is not the schema owner/superuser, grant it schema/table privileges and `studio` role membership so `studio.notification_recipient` resolves every site. The one-shot `--migrate` command uses the same platform user and exits; app startup does not migrate by default.
+Accepted database-role decision: **one platform database user** (`PLATFORM_DATABASE_USER`) owns/accesses all schemas; per-service/per-site runtime roles are not used. The NOLOGIN roles and RLS policies in V001/V013 remain legacy schema objects, not a per-site runtime isolation boundary — application authorization and tests enforce site scoping. For future migrations the platform user must own the schemas/tables (or be superuser); if it is not the owner, transfer ownership (DML grants alone cannot run future DDL) and grant `studio` role membership so `studio.notification_recipient` resolves every site. The one-shot `--migrate` command uses the same platform user and exits; app startup does not migrate by default.
 
 ## Current API endpoints
 

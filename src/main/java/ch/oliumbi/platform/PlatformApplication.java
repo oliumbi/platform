@@ -30,15 +30,25 @@ public class PlatformApplication {
     }
 
     static MigrateResult migrate(String url, String user, String password) {
-        var result = Flyway.configure()
+        var flyway = Flyway.configure()
                 .dataSource(url, user, password)
                 .locations("classpath:db/migration")
-                .load()
-                .migrate();
-        log.info(
-                "Database migration completed: {} migrations executed, schema now at {}",
-                result.migrationsExecuted,
-                result.targetSchemaVersion);
+                .load();
+        var result = flyway.migrate();
+        var current = flyway.info().current();
+        var version = result.targetSchemaVersion != null
+                ? result.targetSchemaVersion
+                : current == null || current.getVersion() == null
+                        ? "unknown"
+                        : current.getVersion().getVersion();
+        if (result.migrationsExecuted == 0) {
+            log.info("Database migration completed: no migrations executed, schema already at {}", version);
+        } else {
+            log.info(
+                    "Database migration completed: {} migrations executed, schema now at {}",
+                    result.migrationsExecuted,
+                    version);
+        }
         return result;
     }
 

@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 class ApiExceptionHandlerTest {
 
@@ -82,6 +84,29 @@ class ApiExceptionHandlerTest {
                 .andExpect(jsonPath("$.error.message").value("Upload exceeds the size limit"));
     }
 
+    @Test
+    void frameworkClientErrorsKeepTheirHttpStatusAndEnvelope() throws Exception {
+        mvc.perform(get("/missing-resource"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("resource.not_found"))
+                .andExpect(jsonPath("$.error.message").value("Resource not found"));
+
+        mvc.perform(get("/only-post"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"))
+                .andExpect(jsonPath("$.error.message").value("Method not allowed"));
+
+        mvc.perform(post("/json-only").contentType(MediaType.TEXT_PLAIN).content("plain"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"))
+                .andExpect(jsonPath("$.error.message").value("Unsupported media type"));
+
+        mvc.perform(get("/json-response").accept(MediaType.TEXT_PLAIN))
+                .andExpect(status().isNotAcceptable())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"))
+                .andExpect(jsonPath("$.error.message").value("Not acceptable"));
+    }
+
     @RestController
     static class FailingController {
 
@@ -116,6 +141,26 @@ class ApiExceptionHandlerTest {
         @PostMapping("/upload-too-large")
         String uploadTooLarge() {
             throw new org.springframework.web.multipart.MaxUploadSizeExceededException(50L * 1024 * 1024);
+        }
+
+        @GetMapping("/missing-resource")
+        String missingResource() throws NoResourceFoundException {
+            throw new NoResourceFoundException(HttpMethod.GET, "/does-not-exist", "");
+        }
+
+        @PostMapping("/only-post")
+        String onlyPost() {
+            return "ok";
+        }
+
+        @PostMapping(value = "/json-only", consumes = MediaType.APPLICATION_JSON_VALUE)
+        String jsonOnly(@RequestBody Payload payload) {
+            return payload.name();
+        }
+
+        @GetMapping(value = "/json-response", produces = MediaType.APPLICATION_JSON_VALUE)
+        Payload jsonResponse() {
+            return new Payload("ok");
         }
     }
 
