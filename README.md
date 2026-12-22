@@ -25,6 +25,8 @@ It does **not** own browser UI, site-specific presentation/translations, deploym
 .\mvnw.cmd spring-boot:run   # requires a migrated PostgreSQL and env vars
 ```
 
+PostgreSQL-gated integration tests run when `PLATFORM_TEST_JDBC_URL` (plus `PLATFORM_TEST_DATABASE_USER`/`PLATFORM_TEST_DATABASE_PASSWORD`) is set; otherwise they are skipped locally. CI must set the URL and fail if any suite skips.
+
 ## Configuration
 
 Environment variables (defaults for local development only):
@@ -34,16 +36,20 @@ Environment variables (defaults for local development only):
 
 Secrets never live in this repo; production values come from the infrastructure/vault contract.
 
+## Database
+
+Flyway migrations are copied from the current `apps` baseline (`V001`–`V017`) into `src/main/resources/db/migration`; schema stays frozen at this baseline through the web/platform split. The schema is still owned by this repo going forward; schema cleanup is a later project.
+
 ## Current walking-skeleton endpoints
 
-- `GET /api/v1/public/jublawoma/events` — placeholder aggregated read model; returns an empty page until the real read model is wired.
+- `GET /api/v1/public/jublawoma/events?page=0` — first real aggregated read model: running/upcoming Jublawoma events ordered by start date, 30 per page, `{ items, nextPage }`.
 - `GET /actuator/health`
 - `GET /v3/api-docs` (OpenAPI, code-first via springdoc); Swagger UI at `/docs`
 
 ## Module structure
 
 - `shared` — request ID/error envelope/API error handling shared infrastructure.
-- `jublawoma` — first vertical-slice module (public events read model placeholder).
+- `jublawoma` — first vertical-slice module (public events read model; JPA entity/repository/service/controller).
 
 Spring Modulith module verification runs in tests.
 

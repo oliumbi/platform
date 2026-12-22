@@ -9,8 +9,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/public/jublawoma")
 public class EventsController {
 
+    private final EventsService events;
+
+    public EventsController(EventsService events) {
+        this.events = events;
+    }
+
     @GetMapping("/events")
     public EventsResponse events(@RequestParam(defaultValue = "0") int page) {
-        return EventsResponse.empty();
+        return events.page(page);
     }
 }
