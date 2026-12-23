@@ -114,5 +114,7 @@ Rules: cross-module Java imports only through named-interface packages (`identit
 - [documentation/](documentation/README.md) — decisions, design, features and operations
 - Standards: `../standards` (`AGENTS.md`, `verification.md`)
 - Migration plan/ADRs: `../apps/assessment/adrs/` and `../apps/documentation/work/backend-platform-migration-plan.md`
-- Error envelope: stable codes, English developer message, requestId; web owns user-facing translations.
+- [LICENSE](LICENSE) — MIT code license.
+
+Error envelope: stable codes, English developer message, requestId; web owns user-facing translations.
 - Release tags: `vMAJOR.MINOR.PATCH`.
