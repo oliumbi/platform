@@ -12,4 +12,3 @@ Structural debt and accepted trade-offs for `platform`.
 | PTD-06 | Database schema roles/cleanup | Low | Schema is frozen at V001–V017 through the split; role/RLS cleanup, baseline consolidation and schema redesign are deferred to the post-cutover schema project. |
 | PTD-07 | Runtime and migration share one database user | High | Owner review pending before cutover: runtime has full cross-schema DML and future migrations need ownership/superuser; at minimum separate migrator/DDL from runtime and keep monitoring read-only. See `open-work.md`. |
 | PTD-08 | Cross-repo links and contract copy | Medium | Decision/ADR references point to `../apps/assessment/...`, and the OpenAPI spec is copied manually to `../web`; move canonical decisions to stable homes and add a cross-repo contract check. |
-| PTD-09 | Repository hygiene and license | Medium | `target-unclet-test-compile.log` is tracked at root; remove it (LICENSE added under the portfolio MIT-code policy). |

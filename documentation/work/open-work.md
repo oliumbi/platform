@@ -4,8 +4,6 @@ Actionable follow-ups and cutover gates for `platform`.
 
 ## Build, packaging and verification
 
-- [ ] **Fix the image build and prove the local stack**: `Dockerfile` copies `pom.xml` and `checkstyle.xml` but not `pmd-ruleset.xml`; the image build command (`mvn -DskipTests package`) fails at `pmd:check` because the ruleset is missing (reproduced with the Dockerfile file set). Copy the ruleset and add an image-build plus boot/health smoke gate in CI with `infrastructure`.
-- [ ] **Remove the tracked build log**: `target-unclet-test-compile.log` is committed at the repository root; remove it.
 - [ ] **Make skipped integration suites visible locally**: `.\mvnw.cmd clean test` passes with the PostgreSQL suites skipped when `PLATFORM_TEST_*` is unset, while CI fails on skipped suites. Provide a local command/script that starts PostgreSQL or reports/fails on skipped integration suites so a local green matches CI evidence.
 - [ ] **Reconcile status claims with open gates**: README/quality-review say the codebase is feature-complete while this file and `assumptions.md` still list missing template registry/preview/abuse limits, campaign parity, live SMTP, browser E2E, restore drill, rate limiting and DB-role evidence; update the wording after owner alignment.
 
