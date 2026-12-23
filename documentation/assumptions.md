@@ -6,7 +6,7 @@ Assumptions made while starting Phase 3 autonomously; review and adjust as neede
 
 - `apps` remains the live production system. No production deployment, database cutover or schema change has been made.
 - Schema is frozen at the V001–V017 baseline copied from `apps`; platform migrations are the same baseline and Flyway owns future changes.
-- Restore drill remains a prerequisite before any production database cutover/schema cleanup.
+- Restore drill remains a prerequisite before any production database cutover/schema cleanup; the archive restore path passed a disposable-target drill on 2026-12-23 (see `../infrastructure/documentation/runbooks/restore.md`), while full from-zero-host acceptance remains open.
 - New repos (`standards`, `platform`, `web`, `infrastructure`) are siblings; `standards` remains the handbook, and `infrastructure/compose.local.yaml` is the local workspace entry point for now (no separate workspace/bootstrap repo).
 - Release tags use `vMAJOR.MINOR.PATCH`; no release tags have been created yet for the new repos.
 
@@ -45,4 +45,4 @@ Assumptions made while starting Phase 3 autonomously; review and adjust as neede
 - Platform-issued tokens are opaque bearer tokens; TanStack will hold the `__Host-studio_session` cookie and forward the token. No TanStack session store.
 - Platform runtime (`PLATFORM_DATABASE_USER`, DML-only) and one-shot migration (`PLATFORM_MIGRATION_DATABASE_USER`, DDL/owner) use separate database roles; local compose provisions both (`platform-migrate`, `platform-roles`). Legacy site roles/RLS stay frozen until schema cleanup retires them; backup/monitoring remain explicit deployment exceptions. Production values come from the infrastructure/vault contract; no secrets or production personal data are committed, and tests use synthetic data.
 - Malformed client requests are client errors (`400 validation.failed`; unknown path `404 resource.not_found`; wrong method/media type `405`/`415`/`406 validation.failed`; oversized uploads `413 asset.upload_too_large`), not unhandled 500s; Springdoc is disabled outside the `dev` profile; Pageable max size is 100.
-- Modulith verifies Java imports; `ModuleTableOwnershipTest` enforces the declared cross-schema SQL allowlist. Production cutover still requires restore drill, infrastructure extraction, browser E2E and live SMTP verification.
+- Modulith verifies Java imports; `ModuleTableOwnershipTest` enforces the declared cross-schema SQL allowlist. Production cutover still requires full from-zero-host restore acceptance, infrastructure extraction, deeper browser E2E and live SMTP verification.

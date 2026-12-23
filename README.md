@@ -2,7 +2,7 @@
 
 Shared multi-project backend/API for OliUmbi projects.
 
-**Status:** Platform implementation owns domain slices, persistence, sessions, assets, messaging/notifications, templates, analytics, audit and retention with PostgreSQL integration tests; `web` and `infrastructure` siblings consume the platform API/local stack. Production `apps` remains untouched at `2026.12.21.3`; schema stays frozen at the V017 baseline through the split. The codebase is feature-complete for the migrated slices, but production infrastructure extraction, browser E2E, live SMTP verification and the restore drill remain cutover gates.
+**Status:** Platform implementation owns domain slices, persistence, sessions, assets, messaging/notifications, templates, analytics, audit and retention with PostgreSQL integration tests; `web` and `infrastructure` siblings consume the platform API/local stack. Production `apps` remains untouched at `2026.12.21.3`; schema stays frozen at the V017 baseline through the split. The codebase is feature-complete for the migrated slices, and a production-copy V012→V017 migration/role verification plus a disposable-target archive restore drill passed (see `infrastructure/documentation/runbooks/restore.md`); production infrastructure extraction, deeper browser E2E, live SMTP verification and from-zero-host restore acceptance remain cutover gates.
 
 ## What this repo owns
 
