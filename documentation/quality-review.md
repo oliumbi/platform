@@ -1,6 +1,6 @@
 # Platform self-review
 
-**Review date:** 2026-12-22 (updated after Studio naming/structure/JPA review, low-noise static analysis and mutation baseline)
+**Review date:** 2026-12-23 (updated after Studio naming/structure/JPA review, low-noise static analysis, mutation baseline and retention metrics)
 **Scope:** `platform` main/test sources.
 **Baseline command:** `.\mvnw.cmd clean test` with disposable PostgreSQL 18 (`PLATFORM_TEST_JDBC_URL`, `PLATFORM_TEST_DATABASE_USER`, `PLATFORM_TEST_DATABASE_PASSWORD`).
 
@@ -8,7 +8,7 @@
 
 | Check | Result |
 | --- | --- |
-| Maven test suite | **361 tests, 0 failures, 0 errors, 0 skipped** (with PostgreSQL env; 4 rate-limit filter tests added) |
+| Maven test suite | **363 tests, 0 failures, 0 errors, 0 skipped** (with PostgreSQL env; rate-limit filter and retention metrics tests added) |
 | Spotless (Palantir Java Format) | **clean** (458 files) |
 | Checkstyle | **0 violations** |
 | PMD (low-noise default ruleset) | **0 violations** |
@@ -16,7 +16,7 @@
 | Module table ownership fitness | **passed** (`ModuleTableOwnershipTest`) |
 | OpenAPI drift gate | **passed** (`OpenApiContractIntegrationTest`) |
 | Flyway baseline | V001–V017 applied from zero on PostgreSQL 18; one-shot `--migrate` applies then no-ops idempotently |
-| JaCoCo line coverage | **94.8%** (6213 / 6551 lines) |
+| JaCoCo line coverage | **94.9%** (6234 / 6567 lines) |
 | JaCoCo branch coverage | **78.9%** (1211 / 1534 branches) |
 | OpenAPI | checked in at `openapi/openapi-v1.json`; web client regenerated from it |
 
@@ -115,7 +115,7 @@ notification preferences and audit rows also use JPA.
   some null/forbidden branches remain.
 - Storage edge cases in `LocalBlobStorage`, `StorageFiles` and `OrphanCleanup` cover main
   flows and bounded cleanup, but not link/permission failure paths.
-- Branch coverage is 78.9% vs 94.8% line coverage; remaining gaps are mostly defensive
+- Branch coverage is 78.9% vs 94.9% line coverage; remaining gaps are mostly defensive
   error branches. Mutation survivors concentrate in integration-gated classes not run by
   the fast unit suite, JPA entity getter/mapping boilerplate and image-encoder quality
   retry branches.

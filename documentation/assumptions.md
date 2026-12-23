@@ -37,7 +37,7 @@ Assumptions made while starting Phase 3 autonomously; review and adjust as neede
 - CI sets those variables with a Postgres 18 service and fails if the integration suite is missing or skipped.
 - Local verification runs against a disposable PostgreSQL 18 container matching CI.
 - Checkstyle runs in Maven validate; Spring Modulith `ApplicationModules.verify()` runs as a test; JaCoCo generates `target/site/jacoco/index.html`.
-- Current self-review baseline: 361 tests, 94.8% line / 78.9% branch coverage, Spotless/Checkstyle/PMD clean; structure and remaining debt are recorded in `documentation/quality-review.md`.
+- Current self-review baseline: 363 tests, 94.9% line / 78.9% branch coverage, Spotless/Checkstyle/PMD clean; structure and remaining debt are recorded in `documentation/quality-review.md`.
 - Static analysis is intentionally low-noise: Spotless (Palantir Java Format) + Checkstyle + PMD default ruleset without `UnusedPrivateMethod`; SpotBugs/nullness tools are not CI gates. PIT mutation testing is configured for local/periodic runs (unit suite by default, explicit integration-gated runs when needed).
 
 ## Security/operations assumptions

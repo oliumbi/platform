@@ -1,25 +1,42 @@
 package ch.oliumbi.platform.maintenance.retention;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
 class RetentionSchedulerTest {
 
     @Test
-    void runsRetentionAndLogsFailuresWithoutThrowing() {
+    void recordsSuccessAfterRetentionRuns() {
         var retention = mock(RetentionService.class);
-        var scheduler = new RetentionScheduler(retention);
+        var metrics = mock(RetentionMetrics.class);
+        var scheduler = new RetentionScheduler(retention, metrics);
 
         scheduler.run();
-        verify(retention).run();
 
+        verify(retention).run();
+        verify(metrics).recordSuccess(any(Instant.class));
+        verify(metrics, never()).recordFailure();
+    }
+
+    @Test
+    void logsAndRecordsFailuresWithoutThrowing() {
+        var retention = mock(RetentionService.class);
+        var metrics = mock(RetentionMetrics.class);
+        var scheduler = new RetentionScheduler(retention, metrics);
         doThrow(new IllegalStateException("database unavailable"))
                 .when(retention)
                 .run();
+
         assertThatCode(scheduler::run).doesNotThrowAnyException();
+
+        verify(metrics, never()).recordSuccess(any(Instant.class));
+        verify(metrics).recordFailure();
     }
 }

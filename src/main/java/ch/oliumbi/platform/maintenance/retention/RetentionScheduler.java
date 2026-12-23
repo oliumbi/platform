@@ -1,5 +1,6 @@
 package ch.oliumbi.platform.maintenance.retention;
 
+import java.time.Instant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -13,16 +14,22 @@ public class RetentionScheduler {
     private static final Logger log = LoggerFactory.getLogger(RetentionScheduler.class);
 
     private final RetentionService retention;
+    private final RetentionMetrics metrics;
 
-    public RetentionScheduler(RetentionService retention) {
+    public RetentionScheduler(RetentionService retention, RetentionMetrics metrics) {
         this.retention = retention;
+        this.metrics = metrics;
     }
 
     @Scheduled(cron = "${platform.retention.cron:0 0 4 * * SUN}")
     public void run() {
         try {
             retention.run();
+            // Recorded only after the service returns: a transaction rollback or
+            // failed run never advances the success timestamp.
+            metrics.recordSuccess(Instant.now());
         } catch (RuntimeException exception) {
+            metrics.recordFailure();
             log.error("Scheduled retention run failed", exception);
         }
     }
