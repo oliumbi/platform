@@ -34,7 +34,7 @@ Rules: cross-module Java imports only through named-interface packages (`identit
 - Studio endpoints live under `/api/v1/studio/...` with `*StudioController` classes; public endpoints under `/api/v1/public/...` with `*Controller` classes; self-service account endpoints under `/api/v1/account/...`.
 - Read models are use-case oriented; e.g. `GET /api/v1/public/jublawoma/events?page=0`, `GET /api/v1/public/jublawoma/home`.
 - Error envelope: `{ error: { code, message, requestId, fields[], details } }`; stable codes include `auth.unauthorized`, `auth.forbidden`, `validation.failed`, `identity.not_found`, `identity.conflict`, `resource.not_found`, `resource.conflict`, `conflict.stale`, `asset.in_use`, `internal.unexpected`.
-- Request ID filter sets/returns `X-Request-Id` and request attribute.
+- Request ID filter sets/returns `X-Request-Id`, request attribute and SLF4J MDC `requestId`; console log pattern includes `[requestId]`; production can opt into JSON structured logs with `LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs`. Unexpected error logs include method/path without query strings or PII.
 
 ## Remaining foundations / gaps
 

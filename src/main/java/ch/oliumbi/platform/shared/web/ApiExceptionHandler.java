@@ -160,7 +160,7 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception exception, HttpServletRequest request) {
-        log.error("Unhandled platform error", exception);
+        log.error("Unhandled platform error {} {}", request.getMethod(), request.getRequestURI(), exception);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ErrorResponse.of(
                         "internal.unexpected", "Unexpected error", requestId(request), List.of(), Map.of()));
