@@ -17,7 +17,7 @@ Application startup no longer migrates by default (`spring.flyway.enabled=false`
 # or the image: java -jar app.jar --migrate
 ```
 
-The migration uses the same `PLATFORM_DATABASE_USER`/`PLATFORM_DATABASE_PASSWORD` as runtime (single-user decision); Maven Surefire opts tests into Flyway so integration tests still apply V001–V017 from zero.
+The migration uses `PLATFORM_MIGRATION_DATABASE_USER`/`PLATFORM_MIGRATION_DATABASE_PASSWORD` (migrator/DDL role), separate from the runtime `PLATFORM_DATABASE_USER` DML role; Maven Surefire opts tests into Flyway so integration tests still apply V001–V017 from zero.
 
 ## CI
 
@@ -42,18 +42,23 @@ The migration uses the same `PLATFORM_DATABASE_USER`/`PLATFORM_DATABASE_PASSWORD
 ## Configuration
 
 - `DATABASE_URL` (`postgresql://...` without `jdbc:` prefix; default localhost:5432/apps)
-- `PLATFORM_DATABASE_USER` / `PLATFORM_DATABASE_PASSWORD` — one platform user with access to all schemas (runtime + one-shot migration)
+- `PLATFORM_DATABASE_USER` / `PLATFORM_DATABASE_PASSWORD` — runtime DML login role (no DDL; `studio` membership for the notification view/legacy RLS)
+- `PLATFORM_MIGRATION_DATABASE_USER` / `PLATFORM_MIGRATION_DATABASE_PASSWORD` — one-shot migration/DDL role (owner/superuser; `--migrate` only)
 - `PLATFORM_FLYWAY_ENABLED` (default `false`; tests/migration tooling opt in)
 - `PLATFORM_RETENTION_ENABLED` (default `true`; includes expired-session purge)
+- `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` (default `health`; enable `prometheus` only on the monitoring network)
 - `SPRING_PROFILES_ACTIVE=dev` enables `/v3/api-docs` and `/docs`; disabled by default
 - Production values come from the infrastructure/vault contract; never commit secrets.
 
 ## Database role contract (accepted)
 
-- One login role (`PLATFORM_DATABASE_USER`) accesses all schemas for runtime and migration; no per-service/per-site runtime roles.
-- Legacy NOLOGIN roles/RLS from V001/V013 remain in the frozen baseline; they are not a runtime isolation boundary. Site scoping is enforced by application authorization and integration tests.
-- If the platform user is not the schema owner/superuser, transfer ownership of every schema/table to it (DML grants alone cannot run future `ALTER TABLE`/`CREATE` migrations), grant `USAGE` on all schemas, `SELECT/INSERT/UPDATE/DELETE` on all tables (and sequences where needed), and `studio` role membership so `studio.notification_recipient` resolves every site.
-- Backup/monitoring are separate deployment access exceptions; restore drill remains a cutover prerequisite.
+Database roles are split (decision 2026-12-23):
+
+- `PLATFORM_DATABASE_USER` / `PLATFORM_DATABASE_PASSWORD` is the runtime DML-only login role (no DDL/ownership; member of `studio` for `studio.notification_recipient` and legacy RLS compatibility).
+- `PLATFORM_MIGRATION_DATABASE_USER` / `PLATFORM_MIGRATION_DATABASE_PASSWORD` is the migration/DDL role (schema/table owner or superuser) used only by `--migrate`.
+- Local compose runs `platform-migrate` then `platform-roles` (`infrastructure/postgres/runtime-role.sql`) before starting platform; production must provision the same two-role contract. Backup/monitoring are separate deployment access exceptions; restore drill remains a cutover prerequisite.
+- Legacy NOLOGIN site roles and RLS policies in the frozen V001/V013 baseline are retired in the later schema-cleanup project; they are not the runtime isolation boundary.
+- Actuator exposure defaults to `health` only. `prometheus` is enabled only via `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health,prometheus` on the private monitoring network; it is not exposed by default.
 
 ## Release
 

@@ -25,8 +25,8 @@ public class PlatformApplication {
     static MigrateResult migrate() {
         return migrate(
                 "jdbc:" + environment("DATABASE_URL", "postgresql://localhost:5432/apps"),
-                environment("PLATFORM_DATABASE_USER", "platform"),
-                environment("PLATFORM_DATABASE_PASSWORD", ""));
+                environment("PLATFORM_MIGRATION_DATABASE_USER", "platform_migrator"),
+                environment("PLATFORM_MIGRATION_DATABASE_PASSWORD", ""));
     }
 
     static MigrateResult migrate(String url, String user, String password) {

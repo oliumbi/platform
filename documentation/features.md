@@ -26,4 +26,5 @@
 - Campaign HTML/Markdown parity and full email frame parity; live SMTP/Mailpit verification.
 - Notification email templates and template preview/abuse-limit workflow.
 - Contract/parity E2E and browser verification are still manual/local; `web` consumes the checked-in OpenAPI spec with generated types and local runtime validators.
-- Single platform database user is the accepted role model; legacy NOLOGIN roles/RLS remain in the frozen baseline and should be cleaned up only in a later schema-cleanup project. Retention needs DELETE on audit_event via that platform user.
+- Split database roles: migrator/DDL (`PLATFORM_MIGRATION_DATABASE_USER`, one-shot `--migrate` only) and runtime DML-only (`PLATFORM_DATABASE_USER`, no DDL, `studio` membership). Legacy NOLOGIN site roles/RLS remain frozen until schema cleanup retires them; runtime isolation is application-enforced/tests. Retention uses runtime DML grants (DELETE).
+- Actuator exposure defaults to health only; Prometheus is opt-in via `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health,prometheus` for the private monitoring network only.

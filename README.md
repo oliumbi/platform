@@ -38,9 +38,11 @@ Migrations are no longer applied by application startup by default: run the one-
 Environment variables (defaults for local development only):
 
 - `DATABASE_URL` — PostgreSQL URL without `jdbc:` prefix (e.g. `postgresql://localhost:5432/apps`)
-- `PLATFORM_DATABASE_USER` / `PLATFORM_DATABASE_PASSWORD` — the single platform database user (runtime and one-shot migration)
+- `PLATFORM_DATABASE_USER` / `PLATFORM_DATABASE_PASSWORD` — runtime DML login role (no DDL/ownership; member of `studio` for the `studio.notification_recipient` view and legacy RLS compatibility)
+- `PLATFORM_MIGRATION_DATABASE_USER` / `PLATFORM_MIGRATION_DATABASE_PASSWORD` — migration/DDL role used only by the one-shot `--migrate` command (schema/table owner or superuser)
 - `PLATFORM_FLYWAY_ENABLED` — defaults to `false`; only tests/migration tooling opt in
 - `PLATFORM_RETENTION_ENABLED` — defaults to `true`; retention includes session purge
+- `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` — actuator exposure; defaults to `health` only (enable `prometheus` only on the private monitoring network)
 - `SPRING_PROFILES_ACTIVE=dev` — enables `/v3/api-docs` and `/docs` locally; disabled by default in production
 
 Secrets never live in this repo; production values come from the infrastructure/vault contract.
@@ -49,7 +51,7 @@ Secrets never live in this repo; production values come from the infrastructure/
 
 Flyway migrations are copied from the current `apps` baseline (`V001`–`V017`) into `src/main/resources/db/migration`; schema stays frozen at this baseline through the web/platform split. The schema is still owned by this repo going forward; schema cleanup is a later project.
 
-Accepted database-role decision: **one platform database user** (`PLATFORM_DATABASE_USER`) owns/accesses all schemas; per-service/per-site runtime roles are not used. The NOLOGIN roles and RLS policies in V001/V013 remain legacy schema objects, not a per-site runtime isolation boundary — application authorization and tests enforce site scoping. For future migrations the platform user must own the schemas/tables (or be superuser); if it is not the owner, transfer ownership (DML grants alone cannot run future DDL) and grant `studio` role membership so `studio.notification_recipient` resolves every site. The one-shot `--migrate` command uses the same platform user and exits; app startup does not migrate by default.
+Accepted database-role decision (2026-12-23): **split migrator and runtime roles**. `PLATFORM_MIGRATION_DATABASE_USER` owns schemas/tables/Flyway history and runs only the one-shot `--migrate` command; `PLATFORM_DATABASE_USER` is the runtime DML login role (no DDL/ownership), granted `SELECT/INSERT/UPDATE/DELETE` on all schema tables/sequences and `studio` membership so `studio.notification_recipient` and legacy RLS policies keep working until schema cleanup. Per-site legacy roles/RLS are not a runtime isolation boundary and are retired in the later schema-cleanup project; application authorization and tests enforce site scoping. Local compose runs `platform-migrate` then `platform-roles` (`infrastructure/postgres/runtime-role.sql`) before platform. Production must provision the same two-role contract; backup and read-only monitoring remain separate explicit exceptions. App startup does not migrate by default.
 
 ## Current API endpoints
 
