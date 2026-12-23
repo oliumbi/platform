@@ -6,7 +6,7 @@ Assumptions made while starting Phase 3 autonomously; review and adjust as neede
 
 - `apps` remains the live production system. No production deployment, database cutover or schema change has been made.
 - Schema is frozen at the V001–V017 baseline copied from `apps`; platform migrations are the same baseline and Flyway owns future changes.
-- Restore drill remains a prerequisite before any production database cutover/schema cleanup; the archive restore path passed a disposable-target drill on 2026-12-23 (see `../infrastructure/documentation/runbooks/restore.md`), while full from-zero-host acceptance remains open.
+- Restore drill remains a prerequisite before any production database cutover/schema cleanup; the test-host archive drill and a production-backup offline drill (restored only on a disposable local target) passed on 2026-12-23 (see `../infrastructure/documentation/runbooks/restore.md`), while full from-zero-host acceptance remains open.
 - New repos (`standards`, `platform`, `web`, `infrastructure`) are siblings; `standards` remains the handbook, and `infrastructure/compose.local.yaml` is the local workspace entry point for now (no separate workspace/bootstrap repo).
 - Release tags use `vMAJOR.MINOR.PATCH`; no release tags have been created yet for the new repos.
 

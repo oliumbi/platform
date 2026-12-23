@@ -145,9 +145,9 @@ notification preferences and audit rows also use JPA.
   email templates, full campaign HTML/Markdown parity, live SMTP/Mailpit delivery
   verification, deeper browser E2E automation against the live platform, production
   infrastructure extraction and full from-zero-host restore acceptance (the
-  disposable-target archive restore drill passed on 2026-12-23; see
-  `../infrastructure/documentation/runbooks/restore.md`). Recorded in `features.md`,
-  `assumptions.md` and `work/open-work.md`.
+  disposable-target archive drill and production-backup offline drill passed on
+  2026-12-23; see `../infrastructure/documentation/runbooks/restore.md`).
+  Recorded in `features.md`, `assumptions.md` and `work/open-work.md`.
 
 ## Low-noise static analysis and mutation testing
 
