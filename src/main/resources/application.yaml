@@ -43,6 +43,11 @@ springdoc:
 platform:
   retention:
     enabled: ${PLATFORM_RETENTION_ENABLED:true}
+  rate-limit:
+    enabled: ${PLATFORM_RATE_LIMIT_ENABLED:true}
+    login-per-minute: ${PLATFORM_RATE_LIMIT_LOGIN_PER_MINUTE:10}
+    public-writes-per-minute: ${PLATFORM_RATE_LIMIT_PUBLIC_WRITES_PER_MINUTE:60}
+    trust-forwarded-headers: ${PLATFORM_RATE_LIMIT_TRUST_FORWARDED_HEADERS:false}
 
 ---
 spring:

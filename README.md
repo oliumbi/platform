@@ -43,6 +43,7 @@ Environment variables (defaults for local development only):
 - `PLATFORM_FLYWAY_ENABLED` — defaults to `false`; only tests/migration tooling opt in
 - `PLATFORM_RETENTION_ENABLED` — defaults to `true`; retention includes session purge
 - `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` — actuator exposure; defaults to `health` only (enable `prometheus` only on the private monitoring network)
+- `PLATFORM_RATE_LIMIT_ENABLED` (default `true`), `PLATFORM_RATE_LIMIT_LOGIN_PER_MINUTE` (default `10`), `PLATFORM_RATE_LIMIT_PUBLIC_WRITES_PER_MINUTE` (default `60`), `PLATFORM_RATE_LIMIT_TRUST_FORWARDED_HEADERS` (default `false`) — app-level fixed-window limits for `/api/v1/auth/sessions` POST and non-read `/api/v1/public/**` writes; returns `429 rate.limited` + `Retry-After`
 - `SPRING_PROFILES_ACTIVE=dev` — enables `/v3/api-docs` and `/docs` locally; disabled by default in production
 
 Secrets never live in this repo; production values come from the infrastructure/vault contract.

@@ -8,7 +8,7 @@
 
 | Check | Result |
 | --- | --- |
-| Maven test suite | **357 tests, 0 failures, 0 errors, 0 skipped** |
+| Maven test suite | **361 tests, 0 failures, 0 errors, 0 skipped** (with PostgreSQL env; 4 rate-limit filter tests added) |
 | Spotless (Palantir Java Format) | **clean** (458 files) |
 | Checkstyle | **0 violations** |
 | PMD (low-noise default ruleset) | **0 violations** |
@@ -16,8 +16,8 @@
 | Module table ownership fitness | **passed** (`ModuleTableOwnershipTest`) |
 | OpenAPI drift gate | **passed** (`OpenApiContractIntegrationTest`) |
 | Flyway baseline | V001–V017 applied from zero on PostgreSQL 18; one-shot `--migrate` applies then no-ops idempotently |
-| JaCoCo line coverage | **94.9%** (6150 / 6479 lines) |
-| JaCoCo branch coverage | **79.4%** (1183 / 1490 branches) |
+| JaCoCo line coverage | **94.8%** (6213 / 6551 lines) |
+| JaCoCo branch coverage | **78.9%** (1211 / 1534 branches) |
 | OpenAPI | checked in at `openapi/openapi-v1.json`; web client regenerated from it |
 
 JaCoCo report: `target/site/jacoco/index.html` after `mvn test`.
@@ -115,7 +115,7 @@ notification preferences and audit rows also use JPA.
   some null/forbidden branches remain.
 - Storage edge cases in `LocalBlobStorage`, `StorageFiles` and `OrphanCleanup` cover main
   flows and bounded cleanup, but not link/permission failure paths.
-- Branch coverage is 79.4% vs 94.9% line coverage; remaining gaps are mostly defensive
+- Branch coverage is 78.9% vs 94.8% line coverage; remaining gaps are mostly defensive
   error branches. Mutation survivors concentrate in integration-gated classes not run by
   the fast unit suite, JPA entity getter/mapping boilerplate and image-encoder quality
   retry branches.

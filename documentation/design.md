@@ -33,8 +33,9 @@ Rules: cross-module Java imports only through named-interface packages (`identit
 - Malformed client input (validation, type mismatch, missing parameter, unreadable JSON, unknown sort) maps to `400 validation.failed`; unknown paths map to `404 resource.not_found`; wrong methods/media types map to `405`/`415`/`406 validation.failed`; oversized uploads map to `413 asset.upload_too_large`. Pageable requests are capped at 100.
 - Studio endpoints live under `/api/v1/studio/...` with `*StudioController` classes; public endpoints under `/api/v1/public/...` with `*Controller` classes; self-service account endpoints under `/api/v1/account/...`.
 - Read models are use-case oriented; e.g. `GET /api/v1/public/jublawoma/events?page=0`, `GET /api/v1/public/jublawoma/home`.
-- Error envelope: `{ error: { code, message, requestId, fields[], details } }`; stable codes include `auth.unauthorized`, `auth.forbidden`, `validation.failed`, `identity.not_found`, `identity.conflict`, `resource.not_found`, `resource.conflict`, `conflict.stale`, `asset.in_use`, `internal.unexpected`.
+- Error envelope: `{ error: { code, message, requestId, fields[], details } }`; stable codes include `auth.unauthorized`, `auth.forbidden`, `validation.failed`, `rate.limited`, `identity.not_found`, `identity.conflict`, `resource.not_found`, `resource.conflict`, `conflict.stale`, `asset.in_use`, `internal.unexpected`.
 - Request ID filter sets/returns `X-Request-Id`, request attribute and SLF4J MDC `requestId`; console log pattern includes `[requestId]`; production can opt into JSON structured logs with `LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs`. Unexpected error logs include method/path without query strings or PII.
+- Rate limiting: `shared.web.RateLimitFilter` fixed-window per-client limits for auth session POST and public writes; `429 rate.limited` with `Retry-After` and error envelope; trusted forwarded headers only when explicitly enabled.
 
 ## Remaining foundations / gaps
 

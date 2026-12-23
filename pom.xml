@@ -130,6 +130,7 @@
                 <configuration>
                     <systemPropertyVariables>
                         <PLATFORM_FLYWAY_ENABLED>true</PLATFORM_FLYWAY_ENABLED>
+                        <PLATFORM_RATE_LIMIT_ENABLED>false</PLATFORM_RATE_LIMIT_ENABLED>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
