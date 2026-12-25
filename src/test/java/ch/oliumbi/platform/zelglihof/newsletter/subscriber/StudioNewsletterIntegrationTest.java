@@ -565,6 +565,47 @@ class StudioNewsletterIntegrationTest {
     }
 
     @Test
+    void campaignStatusDerivesFromDeliveryProgress() throws Exception {
+        var manager = loginAccount("manager", "manager@example.test", "zelglihof.manage");
+        var now = OffsetDateTime.now();
+        insertSubscriber("recipient@example.test", "active", now.minusMinutes(2));
+        var campaignId = createCampaign(manager, "Hofpost", "Neu im Laden");
+        var campaign = getCampaign(manager, campaignId);
+
+        mvc.perform(post("/api/v1/studio/zelglihof/campaigns/{id}/send", campaignId)
+                        .header("Authorization", "Bearer " + manager)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"updatedAt":"%s"}
+                                """.formatted(campaign.updatedAt())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("queued"));
+        assertThat(getCampaign(manager, campaignId).status()).isEqualTo("queued");
+
+        insertMessage(campaignId, "SENT", 1, now, null, now, "recipient@example.test", "Hofpost");
+        assertThat(getCampaign(manager, campaignId).status()).isEqualTo("sent");
+
+        jdbc.update("""
+                UPDATE messaging.message
+                SET status = 'FAILED', attempt_count = 2, finished_at = now(), updated_at = now()
+                WHERE correlation_id = ?
+                """, campaignId);
+        assertThat(getCampaign(manager, campaignId).status()).isEqualTo("failed");
+
+        mvc.perform(get("/api/v1/studio/zelglihof/campaigns")
+                        .param("status", "sent")
+                        .header("Authorization", "Bearer " + manager))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(0));
+        mvc.perform(get("/api/v1/studio/zelglihof/campaigns")
+                        .param("status", "failed")
+                        .header("Authorization", "Bearer " + manager))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].id").value(campaignId.toString()))
+                .andExpect(jsonPath("$.items[0].status").value("failed"));
+    }
+
+    @Test
     void campaignDeliverySummarizesMessagingRowsAndHidesAdminFlagForManagers() throws Exception {
         var manager = loginAccount("manager", "manager@example.test", "zelglihof.manage");
         var admin = loginAccount("admin", "admin@example.test", "studio.admin");

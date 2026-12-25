@@ -18,9 +18,35 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class CampaignRepository {
 
-    private static final String COLUMNS = """
-            id, subject, body, status, recipient_count, created_at, updated_at
+    // Stored campaigns are only draft or queued (V015). Once queued, the
+    // effective state is derived from the delivery read model: still queued
+    // while recipients are in the queue or pending/processing, failed when
+    // terminal failures remain, otherwise sent.
+    private static final String EFFECTIVE_STATUS = """
+            CASE
+                WHEN c.status <> 'queued' THEN c.status
+                WHEN (
+                    SELECT count(*) FILTER (WHERE m.status IN ('SENT', 'FAILED'))
+                    FROM messaging.message m
+                    WHERE m.correlation_id = c.id
+                ) < c.recipient_count THEN 'queued'
+                WHEN EXISTS (
+                    SELECT 1
+                    FROM messaging.message m
+                    WHERE m.correlation_id = c.id AND m.status IN ('PENDING', 'PROCESSING')
+                ) THEN 'queued'
+                WHEN EXISTS (
+                    SELECT 1
+                    FROM messaging.message m
+                    WHERE m.correlation_id = c.id AND m.status = 'FAILED'
+                ) THEN 'failed'
+                ELSE 'sent'
+            END
             """;
+
+    private static final String COLUMNS = """
+            c.id, c.subject, c.body, c.recipient_count, c.created_at, c.updated_at,
+            """ + EFFECTIVE_STATUS + " AS status";
 
     private final JdbcTemplate jdbc;
 
@@ -29,17 +55,17 @@ public class CampaignRepository {
     }
 
     public List<CampaignRow> list(int page, int size, int fetchSize, String search, String status) {
-        var sql = new StringBuilder("SELECT " + COLUMNS + " FROM zelglihof.campaign WHERE 1=1");
+        var sql = new StringBuilder("SELECT " + COLUMNS + " FROM zelglihof.campaign c WHERE 1=1");
         var args = new ArrayList<Object>();
         if (search != null && !search.isBlank()) {
-            sql.append(" AND subject ILIKE ? ESCAPE '\\'");
+            sql.append(" AND c.subject ILIKE ? ESCAPE '\\'");
             args.add("%" + escapeLike(search.trim()) + "%");
         }
         if (status != null && !status.isBlank()) {
-            sql.append(" AND status = ?");
+            sql.append(" AND (").append(EFFECTIVE_STATUS).append(") = ?");
             args.add(status);
         }
-        sql.append(" ORDER BY created_at DESC, id ASC LIMIT ? OFFSET ?");
+        sql.append(" ORDER BY c.created_at DESC, c.id ASC LIMIT ? OFFSET ?");
         args.add(fetchSize);
         args.add(page * size);
         return jdbc.query(sql.toString(), (resultSet, row) -> map(resultSet), args.toArray());
@@ -47,13 +73,15 @@ public class CampaignRepository {
 
     public CampaignRow get(UUID id) {
         var rows = jdbc.query(
-                "SELECT " + COLUMNS + " FROM zelglihof.campaign WHERE id = ?", (resultSet, row) -> map(resultSet), id);
+                "SELECT " + COLUMNS + " FROM zelglihof.campaign c WHERE c.id = ?",
+                (resultSet, row) -> map(resultSet),
+                id);
         return rows.isEmpty() ? null : rows.getFirst();
     }
 
     public CampaignRow lock(UUID id) {
         var rows = jdbc.query(
-                "SELECT " + COLUMNS + " FROM zelglihof.campaign WHERE id = ? FOR UPDATE",
+                "SELECT " + COLUMNS + " FROM zelglihof.campaign c WHERE c.id = ? FOR UPDATE OF c",
                 (resultSet, row) -> map(resultSet),
                 id);
         return rows.isEmpty() ? null : rows.getFirst();
@@ -77,8 +105,8 @@ public class CampaignRepository {
                     body = ?,
                     updated_at = GREATEST(clock_timestamp(), updated_at + interval '1 microsecond')
                 WHERE id = ? AND status = 'draft' AND updated_at = ?
-                RETURNING %s
-                """.formatted(COLUMNS), (resultSet, row) -> map(resultSet), subject, body, id, expected);
+                RETURNING id, subject, body, status, recipient_count, created_at, updated_at
+                """, (resultSet, row) -> map(resultSet), subject, body, id, expected);
         return rows.isEmpty() ? null : rows.getFirst();
     }
 

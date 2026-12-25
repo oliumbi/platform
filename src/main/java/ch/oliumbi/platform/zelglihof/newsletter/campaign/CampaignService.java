@@ -9,6 +9,7 @@ import ch.oliumbi.platform.zelglihof.publicread.ZelglihofTimes;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ public class CampaignService {
 
     static final int RECIPIENT_LIMIT = 500;
     private static final int RECIPIENT_BATCH_SIZE = 100;
+    private static final Set<String> STATUSES = Set.of("draft", "queued", "sent", "failed");
 
     private final CampaignRepository campaigns;
     private final NewsletterEmails emails;
@@ -57,7 +59,7 @@ public class CampaignService {
     private static String normalizeStatus(String status) {
         var normalized =
                 status == null || status.isBlank() ? null : status.trim().toLowerCase(Locale.ROOT);
-        if (normalized != null && !"draft".equals(normalized) && !"queued".equals(normalized)) {
+        if (normalized != null && !STATUSES.contains(normalized)) {
             throw validation("status is invalid");
         }
         return normalized;
