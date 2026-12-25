@@ -24,7 +24,7 @@
 ## Remaining slices / gaps
 
 - Audit web labels/translations for newly added generic actions (`*.create/update/delete`, `asset.upload`, `asset.alt`, `document_slot.clear`, `subscriber.delete`, `subscriber.request-confirmation`); self-service profile/password and auth/session lifecycle remain unaudited (matching the Studio TS calls).
-- Live SMTP/Mailpit verification is covered on the local workspace stack; inline-styled email frames and campaign Markdown-to-HTML rendering are implemented.
+- Live SMTP/Mailpit verification is covered on the local workspace stack; HTML email frames carry each site's own design (Zelglihof newsletter/campaign, Uncle-T confirmation) and Studio notifications use the Studio design, with campaign Markdown-to-HTML rendering implemented.
 - Notification email templates and template preview/abuse-limit workflow.
 - Contract/parity E2E and browser verification are still manual/local; `web` consumes the checked-in OpenAPI spec with generated types and local runtime validators.
 - Split database roles: migrator/DDL (`PLATFORM_MIGRATION_DATABASE_USER`, one-shot `--migrate` only) and runtime DML-only (`PLATFORM_DATABASE_USER`, no DDL, `studio` membership). Legacy NOLOGIN site roles/RLS remain frozen until schema cleanup retires them; runtime isolation is application-enforced/tests. Retention uses runtime DML grants (DELETE).

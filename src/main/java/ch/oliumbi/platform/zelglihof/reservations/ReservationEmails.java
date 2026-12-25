@@ -28,6 +28,7 @@ public class ReservationEmails {
             String recipientEmail,
             String senderEmail) {
         return message(
+                EmailHtml.Site.STUDIO,
                 recipientEmail,
                 blankToNull(input.email()),
                 "Neue Reservation",
@@ -42,6 +43,7 @@ public class ReservationEmails {
             String inboxEmail,
             String senderEmail) {
         return message(
+                EmailHtml.Site.ZELGLIHOF,
                 input.email(),
                 inboxEmail,
                 "Deine Reservation beim Zelglihof",
@@ -63,7 +65,8 @@ public class ReservationEmails {
                         "reference", reference));
     }
 
-    private static EmailMessage message(String recipient, String replyTo, String subject, String text, String sender) {
+    private static EmailMessage message(
+            EmailHtml.Site site, String recipient, String replyTo, String subject, String text, String sender) {
         return new EmailMessage(
                 SITE,
                 sender,
@@ -71,7 +74,7 @@ public class ReservationEmails {
                 replyTo,
                 subject,
                 text,
-                EmailHtml.transactional("Zelglihof", text),
+                EmailHtml.transactional(site, text),
                 DEFAULT_MAILBOX,
                 null);
     }

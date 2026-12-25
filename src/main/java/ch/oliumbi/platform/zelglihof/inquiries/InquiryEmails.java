@@ -43,7 +43,7 @@ public class InquiryEmails {
                 input.email(),
                 "Neue Hofanfrage",
                 text,
-                EmailHtml.transactional("Zelglihof", text),
+                EmailHtml.transactional(EmailHtml.Site.STUDIO, text),
                 DEFAULT_MAILBOX,
                 null);
     }

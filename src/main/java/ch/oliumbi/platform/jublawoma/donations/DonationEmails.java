@@ -53,7 +53,7 @@ public class DonationEmails {
                 null,
                 "Neue Spenden-Zusage",
                 text,
-                EmailHtml.transactional("Jubla WOMA", text),
+                EmailHtml.transactional(EmailHtml.Site.STUDIO, text),
                 DEFAULT_MAILBOX,
                 null);
     }

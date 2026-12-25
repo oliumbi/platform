@@ -98,7 +98,7 @@ class InquiryIntegrationTest {
         assertThat((String) notification.get("body")).isEqualTo("Hofladen \u00b7 Wir hätten gerne einen Korb Eier.");
 
         var queue = jdbc.queryForMap("""
-                SELECT recipient, reply_to, sender, subject, text, mailbox, correlation_id, list_unsubscribe
+                SELECT recipient, reply_to, sender, subject, text, html, mailbox, correlation_id, list_unsubscribe
                 FROM queue.message
                 """);
         assertThat(queue.get("recipient")).isEqualTo("team@example.test");
@@ -115,6 +115,8 @@ class InquiryIntegrationTest {
                 .contains("Anliegen: Hofladen")
                 .contains("Wir hätten gerne einen Korb Eier.")
                 .contains("Referenz: " + reference);
+        assertThat((String) queue.get("html"))
+                .contains("studio", ".oliumbi", "background:#0c0b0a", "Automatische Benachrichtigung aus Studio.");
 
         // Replay with changed content still reports the original outcome and writes nothing.
         mvc.perform(post("/api/v1/public/zelglihof/inquiries")

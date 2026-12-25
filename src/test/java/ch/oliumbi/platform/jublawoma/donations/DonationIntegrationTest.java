@@ -169,6 +169,8 @@ class DonationIntegrationTest {
                 .contains("Telefon: +41 79 123 45 67")
                 .contains("Bemerkung: Abholung")
                 .contains("Referenz: " + referenceFor(submissionId));
+        assertThat(email.html())
+                .contains("studio", ".oliumbi", "background:#0c0b0a", "Automatische Benachrichtigung aus Studio.");
 
         mvc.perform(get("/api/v1/public/jublawoma/donations"))
                 .andExpect(status().isOk())
@@ -440,7 +442,7 @@ class DonationIntegrationTest {
     private List<QueuedEmailRow> queuedEmails() {
         return jdbc.query(
                 """
-                SELECT recipient, reply_to, sender, subject, text, mailbox
+                SELECT recipient, reply_to, sender, subject, text, html, mailbox
                 FROM queue.message ORDER BY recipient
                 """,
                 (resultSet, row) -> new QueuedEmailRow(
@@ -449,9 +451,16 @@ class DonationIntegrationTest {
                         resultSet.getString("sender"),
                         resultSet.getString("subject"),
                         resultSet.getString("text"),
+                        resultSet.getString("html"),
                         resultSet.getString("mailbox")));
     }
 
     private record QueuedEmailRow(
-            String recipient, String replyTo, String sender, String subject, String text, String mailbox) {}
+            String recipient,
+            String replyTo,
+            String sender,
+            String subject,
+            String text,
+            String html,
+            String mailbox) {}
 }

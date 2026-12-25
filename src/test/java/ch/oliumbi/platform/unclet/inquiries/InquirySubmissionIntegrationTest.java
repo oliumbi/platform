@@ -70,6 +70,13 @@ class InquirySubmissionIntegrationTest {
                 .isEqualTo(1);
         assertThat(jdbc.queryForObject("select count(*) from queue.message where site = 'unclet'", Integer.class))
                 .isEqualTo(2);
+        assertThat(jdbc.queryForObject(
+                        "select html from queue.message where recipient = 'person@example.test'", String.class))
+                .contains("Uncle-T", "#11110f", "#b99a5b", "Automatisch versendet von Uncle-T")
+                .doesNotContain(".oliumbi");
+        assertThat(jdbc.queryForObject(
+                        "select html from queue.message where recipient = 'unclet-test@example.test'", String.class))
+                .contains("studio", ".oliumbi", "#0c0b0a", "Automatische Benachrichtigung aus Studio.");
 
         mvc.perform(post("/api/v1/public/unclet/inquiries")
                         .contentType(MediaType.APPLICATION_JSON)

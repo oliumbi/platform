@@ -1,6 +1,7 @@
 package ch.oliumbi.platform.zelglihof.newsletter.subscriber;
 
 import ch.oliumbi.platform.messaging.api.EmailHtml;
+import ch.oliumbi.platform.messaging.api.EmailHtml.Site;
 import ch.oliumbi.platform.messaging.api.EmailMessage;
 import ch.oliumbi.platform.messaging.api.TemplateService;
 import java.net.URI;
@@ -19,6 +20,7 @@ public class NewsletterEmails {
 
     private static final String SITE = "zelglihof";
     private static final String MAILBOX = "zelglihof-newsletter";
+    private static final String HOFPOST = "Hofpost";
     private static final String COMPANY = "Familienbetrieb Habegger \u00b7 5506 M\u00e4genwil";
     private static final String REASON =
             "Du erh\u00e4ltst diese E-Mail, weil du den Hofpost-Newsletter abonniert hast.";
@@ -45,19 +47,30 @@ public class NewsletterEmails {
     public EmailMessage confirmation(String recipient, String token) {
         var confirmUrl = url("/newsletter/confirm/" + token);
         var text = templates.render(CONFIRMATION_TEMPLATE, Map.of("confirmUrl", confirmUrl));
-        var html = EmailHtml.paragraph("Bitte best\u00e4tige deine Anmeldung innerhalb von 48 Stunden:")
-                + EmailHtml.buttonParagraph(confirmUrl, "Anmeldung best\u00e4tigen")
-                + EmailHtml.paragraph("Falls du dich nicht angemeldet hast, kannst du diese Nachricht ignorieren.");
+        var html = EmailHtml.paragraph(Site.ZELGLIHOF, "Bitte best\u00e4tige deine Anmeldung innerhalb von 48 Stunden:")
+                + EmailHtml.linkParagraph(Site.ZELGLIHOF, confirmUrl, "Anmeldung best\u00e4tigen")
+                + EmailHtml.paragraph(
+                        Site.ZELGLIHOF, "Falls du dich nicht angemeldet hast, kannst du diese Nachricht ignorieren.");
         return new EmailMessage(
-                SITE, sender, recipient, replyTo, "Newsletter best\u00e4tigen", text, frame(html), MAILBOX, null, null);
+                SITE,
+                sender,
+                recipient,
+                replyTo,
+                "Newsletter best\u00e4tigen",
+                text,
+                page(html, null, null),
+                MAILBOX,
+                null,
+                null);
     }
 
     public EmailMessage welcome(String recipient, String unsubscribeToken) {
         var unsubscribeUrl = url("/newsletter/unsubscribe/" + unsubscribeToken);
         var text = templates.render(WELCOME_TEMPLATE, Map.of("unsubscribeUrl", unsubscribeUrl));
         var html = EmailHtml.paragraph(
-                        "Danke f\u00fcr deine Anmeldung. Ab jetzt bekommst du die Hofpost, wenn es vom Hof etwas zu erz\u00e4hlen gibt.")
-                + footer(unsubscribeUrl, null);
+                Site.ZELGLIHOF,
+                "Danke f\u00fcr deine Anmeldung. Ab jetzt bekommst du die Hofpost, "
+                        + "wenn es vom Hof etwas zu erz\u00e4hlen gibt.");
         return new EmailMessage(
                 SITE,
                 sender,
@@ -65,7 +78,7 @@ public class NewsletterEmails {
                 replyTo,
                 "Willkommen beim Zelglihof",
                 text,
-                frame(html),
+                page(html, unsubscribeUrl, null),
                 MAILBOX,
                 null,
                 unsubscribeUrl);
@@ -79,9 +92,9 @@ public class NewsletterEmails {
                 Map.of(
                         "body", body,
                         "unsubscribeUrl", unsubscribeUrl));
-        var html = EmailHtml.markdown(body) + footer(unsubscribeUrl, null);
+        var html = page(EmailHtml.markdown(Site.ZELGLIHOF, body), unsubscribeUrl, null);
         return new EmailMessage(
-                SITE, sender, recipient, replyTo, subject, text, frame(html), MAILBOX, campaignId, unsubscribeUrl);
+                SITE, sender, recipient, replyTo, subject, text, html, MAILBOX, campaignId, unsubscribeUrl);
     }
 
     public EmailMessage campaignTest(String subject, String body, String recipient, String unsubscribeToken) {
@@ -92,40 +105,32 @@ public class NewsletterEmails {
                 Map.of(
                         "body", body,
                         "footer", footerText));
-        var html = EmailHtml.markdown(body) + footer(unsubscribeUrl, unsubscribeUrl == null ? TEST_NOTE : null);
+        var html = page(
+                EmailHtml.markdown(Site.ZELGLIHOF, body), unsubscribeUrl, unsubscribeUrl == null ? TEST_NOTE : null);
         return new EmailMessage(
-                SITE,
-                sender,
-                recipient,
-                replyTo,
-                "[Test] " + subject,
-                text,
-                frame(html),
-                MAILBOX,
-                null,
-                unsubscribeUrl);
+                SITE, sender, recipient, replyTo, "[Test] " + subject, text, html, MAILBOX, null, unsubscribeUrl);
     }
 
     private String url(String path) {
         return URI.create(publicUrl).resolve(path).toString();
     }
 
-    private static String frame(String bodyHtml) {
-        return EmailHtml.document(
-                "Hofpost",
-                EmailHtml.brand("Zelglihof", "Hofpost"),
-                bodyHtml,
-                EmailHtml.mutedParagraph(COMPANY + "\n" + REASON));
-    }
-
-    private static String footer(String unsubscribeUrl, String testNote) {
-        var parts = new StringBuilder();
+    /*
+     * Hofpost uses the Zelglihof brand frame: oat page, white card, serif
+     * brand line with the uppercase Hofpost label, and a footer naming the
+     * farm, the subscription reason and how to leave. Inline styles and table
+     * layout keep it intact in mail clients that drop document-level CSS.
+     */
+    private static String page(String bodyHtml, String unsubscribeUrl, String testNote) {
+        var footer = new StringBuilder();
+        footer.append(EmailHtml.footerStrong(Site.ZELGLIHOF, COMPANY));
+        footer.append(EmailHtml.footerParagraph(Site.ZELGLIHOF, REASON));
         if (testNote != null) {
-            parts.append(EmailHtml.mutedParagraph(testNote));
+            footer.append(EmailHtml.footerAccent(Site.ZELGLIHOF, testNote));
         }
         if (unsubscribeUrl != null) {
-            parts.append(EmailHtml.linkParagraph(unsubscribeUrl, UNSUBSCRIBE_LABEL));
+            footer.append(EmailHtml.footerLinkParagraph(Site.ZELGLIHOF, unsubscribeUrl, UNSUBSCRIBE_LABEL));
         }
-        return parts.toString();
+        return EmailHtml.page(Site.ZELGLIHOF, HOFPOST, HOFPOST, bodyHtml, footer.toString());
     }
 }

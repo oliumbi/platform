@@ -136,7 +136,7 @@ public class UncletSubmissionService {
                         blankToNull(request.email()),
                         "Neue Eventanfrage",
                         notificationText,
-                        EmailHtml.transactional("Uncle-T", notificationText),
+                        EmailHtml.transactional(EmailHtml.Site.STUDIO, notificationText),
                         "default",
                         null));
         var confirmationText = templates.render("unclet.inquiry.confirmation@v1", values);
@@ -147,7 +147,7 @@ public class UncletSubmissionService {
                 inbox,
                 "Deine Anfrage bei Uncle-T",
                 confirmationText,
-                EmailHtml.transactional("Uncle-T", confirmationText),
+                EmailHtml.transactional(EmailHtml.Site.UNCLET, confirmationText),
                 "default",
                 null));
     }

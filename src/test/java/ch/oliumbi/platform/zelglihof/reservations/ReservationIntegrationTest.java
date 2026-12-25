@@ -111,6 +111,8 @@ class ReservationIntegrationTest {
         assertThat(confirmation.mailbox()).isEqualTo("default");
         assertThat(confirmation.text())
                 .contains("Anna Muster", "Hofkiste", "Klein", "Referenz: " + referenceFor(submissionId));
+        assertThat(confirmation.html())
+                .contains("Zelglihof", "M\u00e4genwil", "background:#f2ecdf", "Automatisch versendet vom Zelglihof");
 
         var team = messages.get(1);
         assertThat(team.recipient()).isEqualTo("team@example.test");
@@ -118,6 +120,8 @@ class ReservationIntegrationTest {
         assertThat(team.sender()).isEqualTo("sender@zelglihof.test");
         assertThat(team.subject()).isEqualTo("Neue Reservation");
         assertThat(team.text()).contains("Anna Muster", "Hofkiste", "Klein", "Referenz: " + referenceFor(submissionId));
+        assertThat(team.html())
+                .contains("studio", ".oliumbi", "background:#0c0b0a", "Automatische Benachrichtigung aus Studio.");
     }
 
     @Test
@@ -335,7 +339,7 @@ class ReservationIntegrationTest {
     private java.util.List<QueuedEmailRow> queuedEmails() {
         return jdbc.query(
                 """
-                SELECT recipient, reply_to, sender, subject, text, mailbox
+                SELECT recipient, reply_to, sender, subject, text, html, mailbox
                 FROM queue.message ORDER BY recipient
                 """,
                 (resultSet, row) -> new QueuedEmailRow(
@@ -344,9 +348,16 @@ class ReservationIntegrationTest {
                         resultSet.getString("sender"),
                         resultSet.getString("subject"),
                         resultSet.getString("text"),
+                        resultSet.getString("html"),
                         resultSet.getString("mailbox")));
     }
 
     private record QueuedEmailRow(
-            String recipient, String replyTo, String sender, String subject, String text, String mailbox) {}
+            String recipient,
+            String replyTo,
+            String sender,
+            String subject,
+            String text,
+            String html,
+            String mailbox) {}
 }
