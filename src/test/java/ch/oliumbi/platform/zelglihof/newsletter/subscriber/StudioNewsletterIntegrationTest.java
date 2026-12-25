@@ -487,7 +487,7 @@ class StudioNewsletterIntegrationTest {
             assertThat((String) message.get("text"))
                     .contains("**Frisch** vom Hof")
                     .contains("Newsletter abbestellen: " + unsubscribeUrl);
-            assertThat((String) message.get("html")).contains("Frisch");
+            assertThat((String) message.get("html")).contains("style=\"", "Frisch", "<li style=");
         }
 
         mvc.perform(post("/api/v1/studio/zelglihof/campaigns/{id}/send", campaignId)

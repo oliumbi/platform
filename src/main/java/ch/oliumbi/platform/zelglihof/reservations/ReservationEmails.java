@@ -1,5 +1,6 @@
 package ch.oliumbi.platform.zelglihof.reservations;
 
+import ch.oliumbi.platform.messaging.api.EmailHtml;
 import ch.oliumbi.platform.messaging.api.EmailMessage;
 import ch.oliumbi.platform.messaging.api.TemplateService;
 import ch.oliumbi.platform.zelglihof.products.ProductVariantEntity;
@@ -63,16 +64,16 @@ public class ReservationEmails {
     }
 
     private static EmailMessage message(String recipient, String replyTo, String subject, String text, String sender) {
-        return new EmailMessage(SITE, sender, recipient, replyTo, subject, text, html(text), DEFAULT_MAILBOX, null);
-    }
-
-    private static String html(String text) {
-        var escaped = text.replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;")
-                .replace("'", "&#039;");
-        return "<p>" + escaped.replace("\n", "<br>") + "</p>";
+        return new EmailMessage(
+                SITE,
+                sender,
+                recipient,
+                replyTo,
+                subject,
+                text,
+                EmailHtml.transactional("Zelglihof", text),
+                DEFAULT_MAILBOX,
+                null);
     }
 
     private static String blankToEmpty(String value) {

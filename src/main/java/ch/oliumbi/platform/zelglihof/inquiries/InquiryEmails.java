@@ -1,5 +1,6 @@
 package ch.oliumbi.platform.zelglihof.inquiries;
 
+import ch.oliumbi.platform.messaging.api.EmailHtml;
 import ch.oliumbi.platform.messaging.api.EmailMessage;
 import ch.oliumbi.platform.messaging.api.TemplateService;
 import java.util.Map;
@@ -42,7 +43,7 @@ public class InquiryEmails {
                 input.email(),
                 "Neue Hofanfrage",
                 text,
-                html(text),
+                EmailHtml.transactional("Zelglihof", text),
                 DEFAULT_MAILBOX,
                 null);
     }
@@ -54,14 +55,5 @@ public class InquiryEmails {
             case "hof" -> "Hof";
             default -> "Allgemein";
         };
-    }
-
-    private static String html(String text) {
-        var escaped = text.replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;")
-                .replace("'", "&#039;");
-        return "<p>" + escaped.replace("\n", "<br>") + "</p>";
     }
 }

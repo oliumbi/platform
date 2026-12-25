@@ -1,5 +1,6 @@
 package ch.oliumbi.platform.jublawoma.donations;
 
+import ch.oliumbi.platform.messaging.api.EmailHtml;
 import ch.oliumbi.platform.messaging.api.EmailMessage;
 import ch.oliumbi.platform.messaging.api.TemplateService;
 import java.util.Map;
@@ -52,17 +53,8 @@ public class DonationEmails {
                 null,
                 "Neue Spenden-Zusage",
                 text,
-                html(text),
+                EmailHtml.transactional("Jubla WOMA", text),
                 DEFAULT_MAILBOX,
                 null);
-    }
-
-    private static String html(String text) {
-        var escaped = text.replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;")
-                .replace("'", "&#039;");
-        return "<p>" + escaped.replace("\n", "<br>") + "</p>";
     }
 }

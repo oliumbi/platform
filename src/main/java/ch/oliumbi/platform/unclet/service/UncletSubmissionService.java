@@ -1,5 +1,6 @@
 package ch.oliumbi.platform.unclet.service;
 
+import ch.oliumbi.platform.messaging.api.EmailHtml;
 import ch.oliumbi.platform.messaging.api.EmailMessage;
 import ch.oliumbi.platform.messaging.api.QueueService;
 import ch.oliumbi.platform.messaging.api.TemplateService;
@@ -135,7 +136,7 @@ public class UncletSubmissionService {
                         blankToNull(request.email()),
                         "Neue Eventanfrage",
                         notificationText,
-                        html(notificationText),
+                        EmailHtml.transactional("Uncle-T", notificationText),
                         "default",
                         null));
         var confirmationText = templates.render("unclet.inquiry.confirmation@v1", values);
@@ -146,7 +147,7 @@ public class UncletSubmissionService {
                 inbox,
                 "Deine Anfrage bei Uncle-T",
                 confirmationText,
-                html(confirmationText),
+                EmailHtml.transactional("Uncle-T", confirmationText),
                 "default",
                 null));
     }
@@ -202,16 +203,5 @@ public class UncletSubmissionService {
 
     private static String blankToEmpty(String value) {
         return value == null ? "" : value.trim();
-    }
-
-    private static String html(String text) {
-        return "<p>"
-                + text.replace("&", "&amp;")
-                        .replace("<", "&lt;")
-                        .replace(">", "&gt;")
-                        .replace("\"", "&quot;")
-                        .replace("'", "&#039;")
-                        .replace("\n", "<br>")
-                + "</p>";
     }
 }

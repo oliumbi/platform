@@ -141,12 +141,13 @@ notification preferences and audit rows also use JPA.
   (audit after successful mutation) and keeps services free of actor/session concerns.
 - `StudioSupport` is now 360 lines but contains only static, individually unit-tested
   pure helpers; splitting it further by concern (paging/parsing/integrity) is optional.
-- **Remaining functional gaps:** template registry/preview/abuse limits, notification
-  email templates, full campaign HTML/Markdown parity, live SMTP/Mailpit delivery
-  verification, deeper browser E2E automation against the live platform, production
-  infrastructure extraction and full from-zero-host restore acceptance (the
-  disposable-target archive drill and production-backup offline drill passed on
-  2026-12-23; see `../infrastructure/documentation/runbooks/restore.md`).
+- **Remaining functional gaps:** template registry/preview/abuse limits,
+  notification email templates, deeper browser E2E automation against the live
+  platform, production infrastructure extraction and full from-zero-host
+  restore acceptance (the disposable-target archive drill, production-backup
+  offline drill on 2026-12-23 and local SMTP/Mailpit browser verification are
+  recorded in the work registers/runbooks; see
+  `../infrastructure/documentation/runbooks/restore.md`).
   Recorded in `features.md`, `assumptions.md` and `work/open-work.md`.
 
 ## Low-noise static analysis and mutation testing

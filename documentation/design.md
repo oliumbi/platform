@@ -40,6 +40,5 @@ Rules: cross-module Java imports only through named-interface packages (`identit
 ## Remaining foundations / gaps
 
 - Full template registry/preview/abuse limits and notification email templates.
-- Live SMTP/Mailpit verification and full campaign HTML/Markdown parity.
 - Migration execution/roles separation and production backup/monitoring contracts.
 - Browser E2E/contract automation against the live platform (manual local smoke and web unit/contract tests exist).
