@@ -5,6 +5,11 @@ at the V001–V017 baseline through the web/platform split and cutover; no schem
 redesign, destructive rename, table consolidation or legacy role/RLS removal is
 part of cutover work.
 
+**Decided 2026-12-25:** start the schema project after the post-cutover
+stabilization window; begin with inventory on a restored copy, then decide the
+priority/scope (legacy role/RLS retirement versus table/ownership
+consolidation) from those findings rather than committing to a redesign now.
+
 ## Why after cutover
 
 Cutover must prove the extracted runtime, roles, restore path and feature
@@ -56,8 +61,11 @@ stabilization.
 
 ## Feature changes during and after the freeze
 
-- **Now through cutover:** no schema redesign; only cutover-blocker fixes and
-  already-approved additive migrations if unavoidable.
+- **Now through cutover:** no schema redesign; only cutover-blocker fixes
+  (including live SMTP/Mailpit worker verification and public form/upload/CSRF
+  browser checks). Template registry/preview, notification templates, campaign
+  parity, validation parity, field-error mapping and audit labels are accepted
+  as post-cutover debt.
 - **After cutover stabilization:** new features land as normal small changes
   using additive schema migrations where needed; schema consolidation runs as
   its own tracked project so feature work is not blocked behind a large schema
@@ -67,8 +75,8 @@ stabilization.
 
 ## Open decisions
 
-- When to start the schema project (e.g. after an observation window or after a
-  specific release) and its owner-approved scope.
-- Whether legacy site schemas stay separate or consolidate per module domain.
+- Exact stabilization window duration and start date of the schema project.
+- Whether legacy site schemas stay separate or consolidate per module domain
+  after inventory.
 - Whether/when to retire legacy site roles/RLS versus replace RLS with a
   different policy model.
