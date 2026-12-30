@@ -26,6 +26,11 @@ class IdentityAuthorizationTest {
                         new ApiException(HttpStatus.UNAUTHORIZED, "auth.unauthorized", "Invalid or expired session"));
 
         assertThat(authorization.requireActor("Bearer " + TOKEN)).isSameAs(actor);
+        assertThat(authorization.requireActor("bEaReR " + TOKEN)).isSameAs(actor);
+        assertThatThrownBy(() -> authorization.requireActor("Basic " + TOKEN))
+                .isInstanceOfSatisfying(
+                        ApiException.class,
+                        exception -> assertThat(exception.code()).isEqualTo("auth.unauthorized"));
         assertThatThrownBy(() -> authorization.requireActor(null))
                 .isInstanceOfSatisfying(
                         ApiException.class,

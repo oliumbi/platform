@@ -108,7 +108,7 @@ public class ReservationService {
                         NOTIFICATION_ENTITY,
                         reservationId,
                         "Neue Reservation: " + product.getName(),
-                        input.name() + " \u00b7 " + input.quantity() + " x " + variant.getName() + "\n"
+                        input.name() + " \u00b7 " + input.quantity() + " \u00d7 " + variant.getName() + "\n"
                                 + input.phone()),
                 recipient -> emails.notification(input, variant, reference, recipient.email(), senderEmail));
 

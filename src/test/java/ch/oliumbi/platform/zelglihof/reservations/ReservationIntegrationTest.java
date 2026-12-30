@@ -110,7 +110,8 @@ class ReservationIntegrationTest {
         assertThat(confirmation.subject()).isEqualTo("Deine Reservation beim Zelglihof");
         assertThat(confirmation.mailbox()).isEqualTo("default");
         assertThat(confirmation.text())
-                .contains("Anna Muster", "Hofkiste", "Klein", "Referenz: " + referenceFor(submissionId));
+                .contains("Anna Muster\n+41 79 123 45 67\nanna@example.test\nHofkiste\nKlein\n2\nAblage\n"
+                        + referenceFor(submissionId));
         assertThat(confirmation.html())
                 .contains("Zelglihof", "M\u00e4genwil", "background:#f2ecdf", "Automatisch versendet vom Zelglihof");
 
@@ -119,7 +120,7 @@ class ReservationIntegrationTest {
         assertThat(team.replyTo()).isEqualTo("anna@example.test");
         assertThat(team.sender()).isEqualTo("sender@zelglihof.test");
         assertThat(team.subject()).isEqualTo("Neue Reservation");
-        assertThat(team.text()).contains("Anna Muster", "Hofkiste", "Klein", "Referenz: " + referenceFor(submissionId));
+        assertThat(team.text()).contains("Anna Muster", "Hofkiste", "Klein", referenceFor(submissionId));
         assertThat(team.html())
                 .contains("studio", ".oliumbi", "background:#0c0b0a", "Automatische Benachrichtigung aus Studio.");
     }
@@ -261,6 +262,30 @@ class ReservationIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"))
                 .andExpect(jsonPath("$.error.fields").isArray());
+
+        for (var email : new String[] {"   ", "a@b"}) {
+            mvc.perform(post("/api/v1/public/zelglihof/reservations")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body(UUID.randomUUID(), productId, variantId, 1, email, "")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("validation.failed"));
+        }
+        mvc.perform(post("/api/v1/public/zelglihof/reservations")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"submissionId":"%s","productId":"%s","variantId":"%s","name":"Anna Muster",
+                                 "email":"anna@example.test","phone":"+41 79 123 45 67","quantity":1,"note":""}
+                                """.formatted(UUID.randomUUID(), productId, variantId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("unavailable"));
+        mvc.perform(post("/api/v1/public/zelglihof/reservations")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"submissionId":"%s","productId":"%s","variantId":"%s","name":"Anna Muster",
+                                 "email":"anna@example.test","phone":"+41 79 123 45 67","quantity":1,"note":"","extra":1}
+                                """.formatted(UUID.randomUUID(), productId, variantId)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"));
     }
 
     private int count(String sql) {

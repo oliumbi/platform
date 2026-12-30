@@ -225,6 +225,36 @@ class AccountAdministrationIntegrationTest {
     }
 
     @Test
+    void adminCannotDisableDeleteOrDemoteThemselves() throws Exception {
+        var adminId = insertAccount("admin", "admin@example.com", true, PASSWORD);
+        insertPermission(adminId, "studio.admin");
+        var token = login("admin", PASSWORD);
+
+        mvc.perform(put("/api/v1/studio/accounts/" + adminId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"admin\",\"email\":\"admin@example.com\",\"enabled\":false}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error.code").value("auth.forbidden"));
+        mvc.perform(delete("/api/v1/studio/accounts/" + adminId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error.code").value("auth.forbidden"));
+        mvc.perform(delete("/api/v1/studio/accounts/" + adminId + "/permissions")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"permission\":\"studio.admin\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error.code").value("auth.forbidden"));
+        assertThat(jdbc.queryForObject("SELECT enabled FROM identity.account WHERE id = ?", Boolean.class, adminId))
+                .isTrue();
+        assertThat(jdbc.queryForObject(
+                        "SELECT count(*) FROM identity.account_permission WHERE account_id = ? AND permission = 'studio.admin'",
+                        Integer.class,
+                        adminId))
+                .isEqualTo(1);
+    }
+
+    @Test
     void profileUpdateCannotChangeEnabledAndIsScopedToTheActor() throws Exception {
         insertAccount("alice", "alice@example.com", true, PASSWORD);
         var bobId = insertAccount("bob", "bob@example.com", true, PASSWORD);

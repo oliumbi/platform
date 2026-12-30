@@ -33,4 +33,15 @@ public class RetentionScheduler {
             log.error("Scheduled retention run failed", exception);
         }
     }
+
+    // Legacy identity purged expired sessions hourly; keep that cadence
+    // independent of the weekly cross-schema retention sweep.
+    @Scheduled(cron = "0 0 * * * *")
+    public void purgeSessions() {
+        try {
+            retention.purgeSessions();
+        } catch (RuntimeException exception) {
+            log.error("Scheduled session purge failed", exception);
+        }
+    }
 }

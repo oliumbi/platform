@@ -2,8 +2,8 @@ package ch.oliumbi.platform.jublawoma.stories;
 
 import ch.oliumbi.platform.assets.api.AssetsService;
 import ch.oliumbi.platform.assets.api.ImageSummary;
+import ch.oliumbi.platform.shared.studio.DatabaseClock;
 import ch.oliumbi.platform.shared.web.ApiException;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,17 +24,23 @@ public class StoriesService {
     private final StoryRepository stories;
     private final StoryImageRepository storyImages;
     private final AssetsService assets;
+    private final DatabaseClock clock;
 
-    public StoriesService(StoryRepository stories, StoryImageRepository storyImages, AssetsService assets) {
+    public StoriesService(
+            StoryRepository stories, StoryImageRepository storyImages, AssetsService assets, DatabaseClock clock) {
         this.stories = stories;
         this.storyImages = storyImages;
         this.assets = assets;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
     public StoriesResponse page(int page) {
+        if (page < 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "validation.failed", "page must not be negative");
+        }
         var result = stories.findByPublishedTrueAndPublishedOnLessThanEqual(
-                LocalDate.now(),
+                clock.currentDate(),
                 PageRequest.of(page, PAGE_SIZE, Sort.by(Sort.Order.desc("createdAt"), Sort.Order.asc("id"))));
         var images = assets.publicImages(result.getContent().stream()
                 .map(StoryEntity::getImageId)
@@ -49,7 +55,7 @@ public class StoriesService {
 
     @Transactional(readOnly = true)
     public StoryDetail detail(String slug) {
-        var story = stories.findBySlugAndPublishedTrueAndPublishedOnLessThanEqual(slug, LocalDate.now())
+        var story = stories.findBySlugAndPublishedTrueAndPublishedOnLessThanEqual(slug, clock.currentDate())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "resource.not_found", "Story not found"));
         var descriptions = galleryDescriptions(story.getId());
         var publicImages = assets.publicImages(candidateImageIds(story, descriptions));

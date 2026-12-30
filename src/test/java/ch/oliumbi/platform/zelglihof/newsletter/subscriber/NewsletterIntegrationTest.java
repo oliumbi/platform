@@ -294,6 +294,32 @@ class NewsletterIntegrationTest {
                 .andExpect(jsonPath("$.outcome").value("confirmation-sent"));
         assertThat(count("SELECT count(*) FROM zelglihof.subscriber WHERE email = 'no-website@example.test'"))
                 .isEqualTo(1);
+
+        for (var email : new String[] {"a@b", "   ", "a@b.c"}) {
+            mvc.perform(post("/api/v1/public/zelglihof/newsletter/subscriptions")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"email":"%s"}
+                                    """.formatted(email)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("validation.failed"));
+        }
+        mvc.perform(post("/api/v1/public/zelglihof/newsletter/subscriptions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"spam@example.test","website":"   "}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("confirmation-sent"));
+        assertThat(count("SELECT count(*) FROM zelglihof.subscriber WHERE email = 'spam@example.test'"))
+                .isZero();
+        mvc.perform(post("/api/v1/public/zelglihof/newsletter/subscriptions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"extra@example.test","website":"","extra":true}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"));
     }
 
     private Map<String, Object> subscriber(String email) {

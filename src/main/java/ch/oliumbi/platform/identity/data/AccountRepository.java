@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Lock;
 
 public interface AccountRepository extends JpaRepository<AccountEntity, UUID> {
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<AccountEntity> findByNameAndEnabledTrue(String name);
 
     boolean existsByNameOrEmail(String name, String email);

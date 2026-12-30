@@ -1,7 +1,9 @@
 package ch.oliumbi.platform.unclet.reviews;
 
+import ch.oliumbi.platform.shared.web.ApiException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +20,9 @@ public class ReviewsService {
 
     @Transactional(readOnly = true)
     public ReviewsResponse page(int page) {
+        if (page < 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "validation.failed", "page must not be negative");
+        }
         var result = reviews.findByVisibleTrue(
                 PageRequest.of(page, PAGE_SIZE, Sort.by(Sort.Order.desc("createdAt"), Sort.Order.asc("id"))));
         return new ReviewsResponse(

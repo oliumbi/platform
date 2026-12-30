@@ -3,6 +3,10 @@ package ch.oliumbi.platform.notifications.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -14,15 +18,12 @@ import ch.oliumbi.platform.identity.api.ActorResponse;
 import ch.oliumbi.platform.notifications.api.NotificationPreferenceRequest;
 import ch.oliumbi.platform.notifications.api.NotificationPreferenceResponse;
 import ch.oliumbi.platform.notifications.data.AccountNotificationEntity;
-import ch.oliumbi.platform.notifications.data.AccountNotificationId;
 import ch.oliumbi.platform.notifications.data.AccountNotificationRepository;
 import ch.oliumbi.platform.shared.web.ApiException;
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 
 class NotificationPreferencesServiceTest {
@@ -79,7 +80,22 @@ class NotificationPreferencesServiceTest {
         assertThat(other.settings())
                 .extracting(NotificationPreferenceResponse.Setting::event)
                 .containsExactly("zelglihof.inquiry", "zelglihof.reservation");
+        verify(accounts).requireExists(OTHER_ID);
         verify(accounts).permissionNames(OTHER_ID);
+    }
+
+    @Test
+    void adminTargetMissingAccountGetsNotFound() {
+        doThrow(new ApiException(HttpStatus.NOT_FOUND, "identity.not_found", "Account not found"))
+                .when(accounts)
+                .requireExists(OTHER_ID);
+
+        assertThatThrownBy(() -> service.get(actor("studio.admin"), OTHER_ID))
+                .isInstanceOfSatisfying(ApiException.class, exception -> {
+                    assertThat(exception.status()).isEqualTo(HttpStatus.NOT_FOUND);
+                    assertThat(exception.code()).isEqualTo("identity.not_found");
+                });
+        verifyNoInteractions(preferences);
     }
 
     @Test
@@ -148,59 +164,37 @@ class NotificationPreferencesServiceTest {
                     assertThat(exception.status()).isEqualTo(HttpStatus.FORBIDDEN);
                     assertThat(exception.code()).isEqualTo("auth.forbidden");
                 });
-        verify(preferences, never()).save(any());
+        verify(preferences, never()).upsert(any(), anyString(), anyBoolean(), anyBoolean(), any());
     }
 
     @Test
-    void createsANewPreferenceRowWhenNoneExists() {
-        when(preferences.findById(new AccountNotificationId(ACTOR_ID, "jublawoma.donation")))
-                .thenReturn(Optional.empty());
-
+    void createsANewPreferenceRowAtomically() {
         service.set(
                 actor("jublawoma.manage"), new NotificationPreferenceRequest(null, "jublawoma.donation", false, true));
 
-        var captor = ArgumentCaptor.forClass(AccountNotificationEntity.class);
-        verify(preferences).save(captor.capture());
-        var saved = captor.getValue();
-        assertThat(saved.getAccountId()).isEqualTo(ACTOR_ID);
-        assertThat(saved.getEvent()).isEqualTo("jublawoma.donation");
-        assertThat(saved.isInApp()).isFalse();
-        assertThat(saved.isEmailEnabled()).isTrue();
-        assertThat(saved.getCreatedAt()).isNotNull();
-        assertThat(saved.getUpdatedAt()).isNotNull();
+        verify(preferences)
+                .upsert(eq(ACTOR_ID), eq("jublawoma.donation"), eq(false), eq(true), any(OffsetDateTime.class));
     }
 
     @Test
-    void updatesAnExistingPreferenceRowAndKeepsItsCreationTime() {
-        var created = OffsetDateTime.now().minusDays(2);
-        var existing = new AccountNotificationEntity(ACTOR_ID, "jublawoma.donation", true, true, created);
-        when(preferences.findById(new AccountNotificationId(ACTOR_ID, "jublawoma.donation")))
-                .thenReturn(Optional.of(existing));
-
+    void updatesAnExistingPreferenceRowAtomically() {
         service.set(
                 actor("jublawoma.manage"), new NotificationPreferenceRequest(null, "jublawoma.donation", false, false));
 
-        verify(preferences).save(existing);
-        assertThat(existing.isInApp()).isFalse();
-        assertThat(existing.isEmailEnabled()).isFalse();
-        assertThat(existing.getCreatedAt()).isEqualTo(created);
-        assertThat(existing.getUpdatedAt()).isAfter(created);
+        verify(preferences)
+                .upsert(eq(ACTOR_ID), eq("jublawoma.donation"), eq(false), eq(false), any(OffsetDateTime.class));
     }
 
     @Test
     void adminCanUpdateAnotherAccountsPreferenceWhenThatAccountManagesTheSite() {
         when(accounts.permissionNames(OTHER_ID)).thenReturn(List.of("jublawoma.manage"));
-        when(preferences.findById(new AccountNotificationId(OTHER_ID, "jublawoma.donation")))
-                .thenReturn(Optional.empty());
 
         service.set(
                 actor("studio.admin"), new NotificationPreferenceRequest(OTHER_ID, "jublawoma.donation", true, false));
 
-        var captor = ArgumentCaptor.forClass(AccountNotificationEntity.class);
-        verify(preferences).save(captor.capture());
-        assertThat(captor.getValue().getAccountId()).isEqualTo(OTHER_ID);
-        assertThat(captor.getValue().isInApp()).isTrue();
-        assertThat(captor.getValue().isEmailEnabled()).isFalse();
+        verify(accounts).requireExists(OTHER_ID);
+        verify(preferences)
+                .upsert(eq(OTHER_ID), eq("jublawoma.donation"), eq(true), eq(false), any(OffsetDateTime.class));
     }
 
     @Test
@@ -213,7 +207,7 @@ class NotificationPreferencesServiceTest {
                 .isInstanceOfSatisfying(ApiException.class, exception -> {
                     assertThat(exception.status()).isEqualTo(HttpStatus.FORBIDDEN);
                 });
-        verify(preferences, never()).save(any());
+        verify(preferences, never()).upsert(any(), anyString(), anyBoolean(), anyBoolean(), any());
     }
 
     @Test
@@ -225,6 +219,6 @@ class NotificationPreferencesServiceTest {
                     assertThat(exception.status()).isEqualTo(HttpStatus.FORBIDDEN);
                 });
         verifyNoInteractions(accounts);
-        verify(preferences, never()).save(any());
+        verify(preferences, never()).upsert(any(), anyString(), anyBoolean(), anyBoolean(), any());
     }
 }

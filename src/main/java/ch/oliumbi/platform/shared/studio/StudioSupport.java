@@ -1,6 +1,7 @@
 package ch.oliumbi.platform.shared.studio;
 
 import ch.oliumbi.platform.shared.web.ApiException;
+import ch.oliumbi.platform.shared.web.Timestamps;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.sql.SQLException;
@@ -29,6 +30,9 @@ public final class StudioSupport {
     public static final int DEFAULT_PAGE_SIZE = 30;
     public static final int MAX_PAGE_SIZE = 100;
     public static final int MAX_SEARCH_LENGTH = 240;
+    // Same shape as the web's Zod email contract (trim + lowercase first).
+    public static final String EMAIL_PATTERN =
+            "^(?:[A-Za-z0-9_'\\-]+\\.)*[A-Za-z0-9_'\\-]*[A-Za-z0-9_+\\-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$";
 
     private static final Set<String> ALLOWED_LINK_SCHEMES = Set.of("http", "https", "mailto");
 
@@ -138,7 +142,11 @@ public final class StudioSupport {
         var orders = new java.util.ArrayList<Sort.Order>();
         orders.add(descending ? Sort.Order.desc(property) : Sort.Order.asc(property));
         if (tieBreakerProperty != null && !tieBreakerProperty.isBlank()) {
-            orders.add(Sort.Order.asc(tieBreakerProperty));
+            for (var tieBreaker : tieBreakerProperty.split(",")) {
+                if (!tieBreaker.isBlank()) {
+                    orders.add(Sort.Order.asc(tieBreaker.trim()));
+                }
+            }
         }
         return PageRequest.of(pageNumber, pageSize, Sort.by(orders));
     }
@@ -261,7 +269,19 @@ public final class StudioSupport {
         try {
             var uri = URI.create(link);
             var scheme = uri.getScheme();
-            return scheme != null && ALLOWED_LINK_SCHEMES.contains(scheme.toLowerCase(Locale.ROOT));
+            if (scheme == null || !ALLOWED_LINK_SCHEMES.contains(scheme.toLowerCase(Locale.ROOT))) {
+                return false;
+            }
+            if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) {
+                if (uri.isOpaque()) {
+                    return !uri.getRawSchemeSpecificPart().isEmpty();
+                }
+                var ssp = uri.getRawSchemeSpecificPart();
+                // Reject empty authorities such as http://?x or http://#f,
+                // which the browser URL parser rejects as well.
+                return !(ssp.equals("//") || ssp.startsWith("//?") || ssp.startsWith("//#"));
+            }
+            return true;
         } catch (IllegalArgumentException exception) {
             return false;
         }
@@ -284,7 +304,7 @@ public final class StudioSupport {
     }
 
     public static String timestamp(OffsetDateTime value) {
-        return value == null ? null : value.toString();
+        return Timestamps.iso(value);
     }
 
     public static String date(LocalDate value) {

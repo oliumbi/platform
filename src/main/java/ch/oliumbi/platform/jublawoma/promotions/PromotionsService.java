@@ -1,7 +1,7 @@
 package ch.oliumbi.platform.jublawoma.promotions;
 
 import ch.oliumbi.platform.assets.api.AssetsService;
-import java.time.OffsetDateTime;
+import ch.oliumbi.platform.shared.studio.DatabaseClock;
 import java.util.List;
 import java.util.Objects;
 import org.springframework.data.domain.PageRequest;
@@ -16,15 +16,17 @@ public class PromotionsService {
 
     private final PromotionRepository promotions;
     private final AssetsService assets;
+    private final DatabaseClock clock;
 
-    public PromotionsService(PromotionRepository promotions, AssetsService assets) {
+    public PromotionsService(PromotionRepository promotions, AssetsService assets, DatabaseClock clock) {
         this.promotions = promotions;
         this.assets = assets;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
     public List<PromotionSummary> current() {
-        var now = OffsetDateTime.now();
+        var now = clock.now();
         var page = promotions.findByStartsAtLessThanEqualAndEndsAtGreaterThanEqual(
                 now, now, PageRequest.of(0, PAGE_SIZE, Sort.by(Sort.Order.desc("createdAt"), Sort.Order.asc("id"))));
         var images = assets.publicImages(page.getContent().stream()

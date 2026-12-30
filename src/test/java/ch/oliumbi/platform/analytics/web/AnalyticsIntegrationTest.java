@@ -1,5 +1,6 @@
 package ch.oliumbi.platform.analytics.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -56,7 +57,7 @@ class AnalyticsIntegrationTest {
         }
         mvc.perform(post("/api/v1/public/analytics/views")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"site\":\"jublawoma\",\"route\":\"/stories\"}"))
+                        .content("{\"site\":\"jublawoma\",\"route\":\"/stories/\"}"))
                 .andExpect(status().isNoContent());
 
         jdbc.update("""
@@ -69,6 +70,14 @@ class AnalyticsIntegrationTest {
                         .content("{\"site\":\"bad\",\"route\":\"/\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"));
+        mvc.perform(post("/api/v1/public/analytics/views")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"site\":\"jublawoma\",\"route\":\"/not-a-route\"}"))
+                .andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject(
+                        "SELECT views FROM analytics.view_daily WHERE site = 'jublawoma' AND day = current_date AND route = 'other'",
+                        Integer.class))
+                .isEqualTo(1);
 
         mvc.perform(get("/api/v1/studio/traffic").param("site", "jublawoma"))
                 .andExpect(status().isUnauthorized())
@@ -77,8 +86,8 @@ class AnalyticsIntegrationTest {
         var token = login();
         mvc.perform(get("/api/v1/studio/traffic").param("site", "jublawoma").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.today").value(4))
-                .andExpect(jsonPath("$.total").value(9))
+                .andExpect(jsonPath("$.today").value(5))
+                .andExpect(jsonPath("$.total").value(10))
                 .andExpect(jsonPath("$.days.length()").value(30))
                 .andExpect(jsonPath("$.routes[0].route").value("/events"))
                 .andExpect(jsonPath("$.routes[0].views").value(8));

@@ -19,6 +19,17 @@ public interface ShowcaseRepository
 
     Page<ShowcaseEntity> findByPublishedTrueAndPublishedOnLessThanEqual(LocalDate publishedOn, Pageable pageable);
 
+    // List payloads only need the bounded excerpt source, not the full body.
+    @Query("""
+            select s.id as id, s.slug as slug, s.title as title, s.location as location,
+                   s.guestCount as guestCount, s.imageId as imageId,
+                   substring(coalesce(s.body, ''), 1, 800) as bodyExcerpt
+            from ShowcaseEntity s
+            where s.published = true and s.publishedOn <= :publishedOn
+            """)
+    Page<ShowcaseExcerptProjection> findPublishedExcerpts(
+            @Param("publishedOn") LocalDate publishedOn, Pageable pageable);
+
     Optional<ShowcaseEntity> findBySlugAndPublishedTrueAndPublishedOnLessThanEqual(String slug, LocalDate publishedOn);
 
     // Lock the row before comparing updatedAt so concurrent Studio writes cannot
@@ -26,4 +37,20 @@ public interface ShowcaseRepository
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from ShowcaseEntity s where s.id = :id")
     Optional<ShowcaseEntity> findForUpdate(@Param("id") UUID id);
+
+    interface ShowcaseExcerptProjection {
+        UUID getId();
+
+        String getSlug();
+
+        String getTitle();
+
+        String getLocation();
+
+        int getGuestCount();
+
+        UUID getImageId();
+
+        String getBodyExcerpt();
+    }
 }

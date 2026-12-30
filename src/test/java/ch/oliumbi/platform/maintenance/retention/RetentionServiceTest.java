@@ -61,6 +61,18 @@ class RetentionServiceTest {
     }
 
     @Test
+    void purgeSessionsLocksAndDeletesOnlyExpiredSessions() {
+        when(cleanup.deleteSessions(30)).thenReturn(4);
+
+        var result = service.purgeSessions();
+
+        assertThat(result).isEqualTo(4);
+        InOrder order = inOrder(cleanup);
+        order.verify(cleanup).lock();
+        order.verify(cleanup).deleteSessions(30);
+    }
+
+    @Test
     void runUsesDefaultRetentionDays() {
         service.run();
 

@@ -4,6 +4,7 @@ import ch.oliumbi.platform.identity.api.ActorResponse;
 import ch.oliumbi.platform.identity.api.SessionCreateRequest;
 import ch.oliumbi.platform.identity.api.SessionCreateResponse;
 import ch.oliumbi.platform.identity.api.SessionService;
+import ch.oliumbi.platform.shared.web.BearerTokens;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -31,19 +32,12 @@ public class SessionController {
 
     @GetMapping("/session")
     public ActorResponse current(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        return sessions.validate(bearerToken(authorization));
+        return sessions.validate(BearerTokens.token(authorization));
     }
 
     @DeleteMapping("/session")
     public ResponseEntity<Void> logout(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        sessions.revoke(bearerToken(authorization));
+        sessions.revoke(BearerTokens.token(authorization));
         return ResponseEntity.noContent().build();
-    }
-
-    private static String bearerToken(String authorization) {
-        if (authorization == null || !authorization.startsWith("Bearer ")) {
-            return null;
-        }
-        return authorization.substring("Bearer ".length()).trim();
     }
 }

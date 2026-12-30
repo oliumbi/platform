@@ -157,7 +157,7 @@ public class StudioImageController {
             @PathVariable UUID id,
             @RequestParam(required = false) String site) {
         this.authorization.requireManager(authorization, site);
-        AssetRequests.requireSite(site);
-        return usage.imageUsage(id);
+        var scope = AssetRequests.requireSite(site);
+        return usage.imageUsage(scope, id);
     }
 }

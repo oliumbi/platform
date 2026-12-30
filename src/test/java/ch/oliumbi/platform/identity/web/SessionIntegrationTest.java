@@ -1,5 +1,6 @@
 package ch.oliumbi.platform.identity.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -74,6 +75,9 @@ class SessionIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("admin"))
                 .andExpect(jsonPath("$.permissions[0]").value("studio.admin"));
+        mvc.perform(get("/api/v1/auth/session").header("Authorization", "bEaReR " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("admin"));
 
         insertPermission(accountId, "jublawoma.manage");
         mvc.perform(get("/api/v1/auth/session").header("Authorization", "Bearer " + token))
@@ -113,6 +117,37 @@ class SessionIntegrationTest {
                         .content("{\"name\":\"disabled\",\"password\":\"" + PASSWORD + "\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("auth.unauthorized"));
+    }
+
+    @Test
+    void loginAndTokenInputsStayWithinLegacyBounds() throws Exception {
+        mvc.perform(post("/api/v1/auth/sessions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"" + "n".repeat(256) + "\",\"password\":\"Password123\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"));
+        mvc.perform(post("/api/v1/auth/sessions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"admin\",\"password\":\"" + "p".repeat(73) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"));
+        mvc.perform(get("/api/v1/auth/session").header("Authorization", "Bearer " + "t".repeat(65)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("auth.unauthorized"));
+        mvc.perform(delete("/api/v1/auth/session").header("Authorization", "Bearer " + "t".repeat(65)))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void sessionValidityDoesNotWriteStaleColumnsAndLoginLocksTheAccountRow() throws Exception {
+        assertThat(ch.oliumbi.platform.identity.data.AccountSessionEntity.class.isAnnotationPresent(
+                        org.hibernate.annotations.DynamicUpdate.class))
+                .isTrue();
+        var method = ch.oliumbi.platform.identity.data.AccountRepository.class.getMethod(
+                "findByNameAndEnabledTrue", String.class);
+        var lock = method.getAnnotation(org.springframework.data.jpa.repository.Lock.class);
+        assertThat(lock).isNotNull();
+        assertThat(lock.value()).isEqualTo(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
     }
 
     @Test

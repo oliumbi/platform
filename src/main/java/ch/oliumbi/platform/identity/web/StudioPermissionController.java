@@ -5,6 +5,7 @@ import ch.oliumbi.platform.identity.api.IdentityAuthorization;
 import ch.oliumbi.platform.identity.api.PermissionGrantRequest;
 import ch.oliumbi.platform.identity.api.PermissionRevokeRequest;
 import ch.oliumbi.platform.identity.api.PermissionService;
+import ch.oliumbi.platform.shared.web.ApiException;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -58,6 +59,12 @@ public class StudioPermissionController {
             @PathVariable UUID accountId,
             @Valid @RequestBody PermissionRevokeRequest request) {
         var actor = this.authorization.requireAdmin(authorization);
+        if (actor.id().equals(accountId)
+                && request.permission() != null
+                && request.permission().trim().equalsIgnoreCase("studio.admin")) {
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN, "auth.forbidden", "Cannot remove your own administrator permission");
+        }
         permissions.revoke(accountId, request);
         audits.record(
                 actor,

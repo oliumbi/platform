@@ -56,6 +56,13 @@ public class AccountService {
     }
 
     @Transactional(readOnly = true)
+    public void requireExists(UUID id) {
+        if (!accounts.existsById(id)) {
+            throw notFound();
+        }
+    }
+
+    @Transactional(readOnly = true)
     public List<String> permissionNames(UUID id) {
         return permissions.findPermissionNames(id);
     }

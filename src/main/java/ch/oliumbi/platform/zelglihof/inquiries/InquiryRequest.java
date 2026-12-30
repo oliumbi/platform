@@ -1,5 +1,7 @@
 package ch.oliumbi.platform.zelglihof.inquiries;
 
+import ch.oliumbi.platform.shared.studio.StudioSupport;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -23,12 +25,28 @@ public record InquiryRequest(
         @Size(max = 3000) String website) {
 
     public InquiryRequest {
+        if (email == null) {
+            throw new IllegalArgumentException("Email is required");
+        }
+        if (!email.isEmpty()) {
+            email = normalizeEmail(email);
+        }
         name = trim(name);
-        email = email == null || email.isBlank() ? null : email.trim().toLowerCase(Locale.ROOT);
         phone = trim(phone);
-        subject = subject == null ? null : subject.trim().toLowerCase(Locale.ROOT);
         message = trim(message);
-        website = website == null ? null : website.trim();
+    }
+
+    private static String normalizeEmail(String value) {
+        var normalized = value.trim().toLowerCase(Locale.ROOT);
+        if (normalized.isEmpty() || !java.util.regex.Pattern.matches(StudioSupport.EMAIL_PATTERN, normalized)) {
+            throw new IllegalArgumentException("Invalid email");
+        }
+        return normalized;
+    }
+
+    @JsonAnySetter
+    public void rejectUnknown(String name, Object value) {
+        throw new IllegalArgumentException("Unknown field: " + name);
     }
 
     private static String trim(String value) {

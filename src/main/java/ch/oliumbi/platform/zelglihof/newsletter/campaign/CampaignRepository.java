@@ -25,6 +25,7 @@ public class CampaignRepository {
     private static final String EFFECTIVE_STATUS = """
             CASE
                 WHEN c.status <> 'queued' THEN c.status
+                WHEN c.recipient_count = 0 THEN 'queued'
                 WHEN (
                     SELECT count(*) FILTER (WHERE m.status IN ('SENT', 'FAILED'))
                     FROM messaging.message m
@@ -136,6 +137,7 @@ public class CampaignRepository {
                     WHERE status = 'active'
                     ORDER BY id ASC
                     LIMIT ?
+                    FOR SHARE
                     """, (resultSet, row) -> recipient(resultSet), limit);
         }
         return jdbc.query("""
@@ -144,6 +146,7 @@ public class CampaignRepository {
                 WHERE status = 'active' AND id > ?
                 ORDER BY id ASC
                 LIMIT ?
+                FOR SHARE
                 """, (resultSet, row) -> recipient(resultSet), afterId, limit);
     }
 
@@ -184,7 +187,7 @@ public class CampaignRepository {
                 SELECT id, recipient, subject, attempt_count, finished_at
                 FROM messaging.message
                 WHERE correlation_id = ? AND status = 'FAILED'
-                ORDER BY created_at DESC, id ASC
+                ORDER BY created_at DESC, id DESC
                 LIMIT ?
                 """,
                 (resultSet, row) -> new FailedMessageRow(

@@ -87,6 +87,29 @@ class ShowcasesIntegrationTest {
     }
 
     @Test
+    void showcaseDetailHidesNonPublicGalleryImagesAndNegativePagesAreRejected() throws Exception {
+        var now = OffsetDateTime.now();
+        var coverId = insertImage("Cover alt", true);
+        var publicGalleryId = insertImage("Public gallery", true);
+        var privateGalleryId = insertImage("Private gallery", false);
+        var showcaseId = insertShowcase("filtered-showcase", "Filtered", LocalDate.now(), true, coverId, "Body", now);
+        insertShowcaseImage(showcaseId, publicGalleryId, "Public description", now);
+        insertShowcaseImage(showcaseId, privateGalleryId, "Private description", now);
+
+        mvc.perform(get("/api/v1/public/unclet/showcases/filtered-showcase"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.gallery.length()").value(1))
+                .andExpect(jsonPath("$.gallery[0].id").value(publicGalleryId.toString()));
+
+        mvc.perform(get("/api/v1/public/unclet/showcases").param("page", "-1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"));
+        mvc.perform(get("/api/v1/public/unclet/reviews").param("page", "-1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"));
+    }
+
+    @Test
     void showcaseDetailWithoutBodyOrImageUsesEmptyDefaults() throws Exception {
         insertShowcase("plain-showcase", "Plain", LocalDate.now(), true, null, null, OffsetDateTime.now());
 

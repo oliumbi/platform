@@ -327,6 +327,26 @@ class DonationIntegrationTest {
                         .content(body(UUID.randomUUID(), donationId, itemId, "not-a-number", "", "")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"));
+
+        var missingDonation = """
+                {"submissionId":"%s","itemId":"%s","name":"Anna Muster",
+                 "phone":"+41 79 123 45 67","quantity":"1","note":"","website":""}
+                """.formatted(UUID.randomUUID(), itemId);
+        mvc.perform(post("/api/v1/public/jublawoma/donation-commitments")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(missingDonation))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"));
+
+        var unknownField = """
+                {"submissionId":"%s","donationId":"%s","itemId":"%s","name":"Anna Muster",
+                 "phone":"+41 79 123 45 67","quantity":"1","note":"","website":"","extra":1}
+                """.formatted(UUID.randomUUID(), donationId, itemId);
+        mvc.perform(post("/api/v1/public/jublawoma/donation-commitments")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(unknownField))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"));
     }
 
     private int count(String sql) {

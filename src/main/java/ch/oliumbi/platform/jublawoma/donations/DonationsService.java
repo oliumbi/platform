@@ -1,5 +1,6 @@
 package ch.oliumbi.platform.jublawoma.donations;
 
+import ch.oliumbi.platform.shared.web.Timestamps;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -81,8 +82,8 @@ public class DonationsService {
                 donation.title(),
                 donation.description(),
                 donation.contact(),
-                donation.startsAt().toString(),
-                donation.endsAt().toString());
+                Timestamps.iso(donation.startsAt()),
+                Timestamps.iso(donation.endsAt()));
     }
 
     private record DonationRow(

@@ -8,6 +8,7 @@ import ch.oliumbi.platform.identity.api.AccountService;
 import ch.oliumbi.platform.identity.api.AccountUpdateRequest;
 import ch.oliumbi.platform.identity.api.AuditRecorder;
 import ch.oliumbi.platform.identity.api.IdentityAuthorization;
+import ch.oliumbi.platform.shared.web.ApiException;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
@@ -79,6 +80,9 @@ public class StudioAccountController {
             @PathVariable UUID accountId,
             @Valid @RequestBody AccountUpdateRequest request) {
         var actor = this.authorization.requireAdmin(authorization);
+        if (actor.id().equals(accountId) && !Boolean.TRUE.equals(request.enabled())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "auth.forbidden", "Cannot disable your own account");
+        }
         var updated = accounts.update(accountId, request);
         audits.record(
                 actor,
@@ -107,6 +111,9 @@ public class StudioAccountController {
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable UUID accountId) {
         var actor = this.authorization.requireAdmin(authorization);
+        if (actor.id().equals(accountId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "auth.forbidden", "Cannot delete your own account");
+        }
         accounts.delete(accountId);
         audits.record(actor, AUDIT_SITE, "account.delete", "account", accountId.toString(), null);
     }

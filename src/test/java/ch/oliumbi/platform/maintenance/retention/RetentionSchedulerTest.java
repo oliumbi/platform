@@ -39,4 +39,19 @@ class RetentionSchedulerTest {
         verify(metrics, never()).recordSuccess(any(Instant.class));
         verify(metrics).recordFailure();
     }
+
+    @Test
+    void hourlySessionPurgeRunsIndependentlyAndLogsFailures() {
+        var retention = mock(RetentionService.class);
+        var metrics = mock(RetentionMetrics.class);
+        var scheduler = new RetentionScheduler(retention, metrics);
+        doThrow(new IllegalStateException("database unavailable"))
+                .when(retention)
+                .purgeSessions();
+
+        assertThatCode(scheduler::purgeSessions).doesNotThrowAnyException();
+
+        verify(retention).purgeSessions();
+        verify(metrics, never()).recordFailure();
+    }
 }

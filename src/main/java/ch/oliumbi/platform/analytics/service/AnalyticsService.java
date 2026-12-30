@@ -2,7 +2,9 @@ package ch.oliumbi.platform.analytics.service;
 
 import ch.oliumbi.platform.shared.web.ApiException;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
@@ -15,8 +17,69 @@ public class AnalyticsService {
 
     private static final Logger log = LoggerFactory.getLogger(AnalyticsService.class);
     private static final Set<String> SITES = Set.of("jublawoma", "unclet", "zelglihof", "oliumbi");
+    private static final String OTHER_ROUTE = "other";
+    private static final int MAX_ROUTE_LENGTH = 120;
+    private static final long FAILURE_LOG_INTERVAL_MS = 60_000;
+    // Mirror of each site's generated route ids: unknown or blank route
+    // values collapse into "other" exactly like the former web normalizer.
+    private static final Map<String, Set<String>> SITE_ROUTES = Map.of(
+            "jublawoma",
+            Set.of(
+                    "__root__",
+                    "/",
+                    "/about",
+                    "/donations",
+                    "/events",
+                    "/join",
+                    "/legal",
+                    "/privacy",
+                    "/sitemap.xml",
+                    "/documents/$slot",
+                    "/stories/",
+                    "/stories/$slug",
+                    "/api/analytics/view",
+                    "/api/assets/$id"),
+            "unclet",
+            Set.of(
+                    "__root__",
+                    "/",
+                    "/about",
+                    "/inquiry",
+                    "/legal",
+                    "/privacy",
+                    "/review",
+                    "/services",
+                    "/sitemap.xml",
+                    "/terms",
+                    "/showcases/",
+                    "/showcases/$slug",
+                    "/api/analytics/view",
+                    "/api/assets/$id"),
+            "zelglihof",
+            Set.of(
+                    "__root__",
+                    "/",
+                    "/about",
+                    "/contact",
+                    "/crops",
+                    "/legal",
+                    "/privacy",
+                    "/sitemap.xml",
+                    "/terms",
+                    "/latest/",
+                    "/latest/$slug",
+                    "/products/",
+                    "/products/$productId",
+                    "/api/analytics/view",
+                    "/api/assets/$id",
+                    "/newsletter/confirm/$token",
+                    "/newsletter/unsubscribe/$token",
+                    "/api/newsletter/unsubscribe/$token"),
+            "oliumbi",
+            Set.of("__root__", "/", "/api/analytics/view"));
 
     private final JdbcTemplate jdbc;
+    private final AtomicLong lastFailureLoggedAt = new AtomicLong();
 
     public AnalyticsService(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
@@ -24,9 +87,10 @@ public class AnalyticsService {
 
     public void record(String site, String route) {
         validateSite(site);
-        if (route == null || route.isBlank() || route.length() > 120) {
+        if (route == null || route.length() > MAX_ROUTE_LENGTH) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation.failed", "Invalid route");
         }
+        var normalized = normalizeRoute(site, route);
         try {
             // Daily view counts are an upsert aggregate; PostgreSQL handles the
             // conflict atomically without a read-modify-write race.
@@ -35,8 +99,21 @@ public class AnalyticsService {
                     VALUES (?, current_date, ?, 1)
                     ON CONFLICT (site, day, route)
                     DO UPDATE SET views = analytics.view_daily.views + 1
-                    """, site, route);
+                    """, site, normalized);
         } catch (DataAccessException exception) {
+            logFailure(exception);
+        }
+    }
+
+    static String normalizeRoute(String site, String route) {
+        var allowed = SITE_ROUTES.get(site);
+        return route != null && allowed != null && allowed.contains(route) ? route : OTHER_ROUTE;
+    }
+
+    private void logFailure(DataAccessException exception) {
+        var now = System.currentTimeMillis();
+        var previous = lastFailureLoggedAt.get();
+        if (now - previous >= FAILURE_LOG_INTERVAL_MS && lastFailureLoggedAt.compareAndSet(previous, now)) {
             log.error("analytics view not recorded", exception);
         }
     }

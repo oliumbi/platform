@@ -23,7 +23,6 @@ public final class ArticleStudioModels {
             @Pattern(regexp = "^\\d{4}-\\d{2}-\\d{2}$") String publishedOn) {
 
         public ArticleInput {
-            slug = StudioSupport.trim(slug);
             title = StudioSupport.trim(title);
             description = StudioSupport.trim(description);
             imageId = StudioSupport.trim(imageId);

@@ -20,6 +20,16 @@ public class RetentionService {
     }
 
     @Transactional
+    public int purgeSessions() {
+        cleanup.lock();
+        var deleted = cleanup.deleteSessions(properties.getDays().getSession());
+        if (deleted > 0) {
+            log.info("session purge deleted {} expired sessions", deleted);
+        }
+        return deleted;
+    }
+
+    @Transactional
     public RetentionResult run() {
         cleanup.lock();
         var days = properties.getDays();

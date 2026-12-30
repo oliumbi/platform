@@ -1,6 +1,7 @@
 package ch.oliumbi.platform.notifications.api;
 
 import ch.oliumbi.platform.notifications.data.NotificationEntity;
+import ch.oliumbi.platform.shared.web.Timestamps;
 import java.util.List;
 
 public record NotificationResponse(
@@ -23,8 +24,8 @@ public record NotificationResponse(
                 entity.getEntityId() == null ? null : entity.getEntityId().toString(),
                 entity.getTitle(),
                 entity.getBody(),
-                entity.getCreatedAt().toString(),
-                entity.getReadAt() == null ? null : entity.getReadAt().toString());
+                Timestamps.iso(entity.getCreatedAt()),
+                Timestamps.iso(entity.getReadAt()));
     }
 
     public record ListResponse(List<NotificationResponse> items) {}

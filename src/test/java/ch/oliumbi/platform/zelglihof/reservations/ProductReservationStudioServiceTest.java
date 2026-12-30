@@ -183,13 +183,13 @@ class ProductReservationStudioServiceTest {
         assertThat(response.quantity()).isEqualTo(4);
         assertThat(response.note()).isEqualTo("Abholung am Samstag");
         assertThat(response.status()).isEqualTo("cancelled");
-        assertThat(response.cancelledAt()).isEqualTo(now.toString());
+        assertThat(response.cancelledAt()).isEqualTo("2026-12-01T10:00:00Z");
         assertThat(response.cancelledBy()).isEqualTo("manager");
         assertThat(response.cancellationReason()).isEqualTo("Nicht abgeholt");
         assertThat(response.stockRestored()).isTrue();
         assertThat(response.submissionId()).isEqualTo(submissionId.toString());
-        assertThat(response.createdAt()).isEqualTo(now.toString());
-        assertThat(response.updatedAt()).isEqualTo(now.toString());
+        assertThat(response.createdAt()).isEqualTo("2026-12-01T10:00:00Z");
+        assertThat(response.updatedAt()).isEqualTo("2026-12-01T10:00:00Z");
     }
 
     @Test

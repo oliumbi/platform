@@ -91,4 +91,47 @@ class ReviewSubmissionIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"));
     }
+
+    @Test
+    void trimsBeforeLengthChecksAndDropsWhitespaceHoneypot() throws Exception {
+        var trimmedTooShort = """
+                {"submissionId":"%s","stars":5,"name":" A ","description":"     a","website":""}
+                """.formatted(UUID.randomUUID());
+        mvc.perform(post("/api/v1/public/unclet/reviews")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(trimmedTooShort))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"));
+
+        var whitespaceHoneypot = """
+                {"submissionId":"%s","stars":5,"name":"Bot","description":"Spam review","website":"   "}
+                """.formatted(UUID.randomUUID());
+        mvc.perform(post("/api/v1/public/unclet/reviews")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(whitespaceHoneypot))
+                .andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("select count(*) from unclet.review", Integer.class))
+                .isZero();
+
+        var unknownField = """
+                {"submissionId":"%s","stars":5,"name":"Guest","description":"Great catering","website":"","extra":1}
+                """.formatted(UUID.randomUUID());
+        mvc.perform(post("/api/v1/public/unclet/reviews")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(unknownField))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"));
+
+        var trimmed = """
+                {"submissionId":"%s","stars":5,"name":" Guest ","description":"  Great catering  ","website":""}
+                """.formatted(UUID.randomUUID());
+        mvc.perform(post("/api/v1/public/unclet/reviews")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(trimmed))
+                .andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("select name from unclet.review", String.class))
+                .isEqualTo("Guest");
+        assertThat(jdbc.queryForObject("select description from unclet.review", String.class))
+                .isEqualTo("Great catering");
+    }
 }

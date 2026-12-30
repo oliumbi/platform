@@ -9,6 +9,7 @@ import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,11 +23,13 @@ public class NotificationsService {
     private static final Logger log = LoggerFactory.getLogger(NotificationsService.class);
     private static final int TITLE_MAX = 240;
     private static final int BODY_MAX = 4000;
+    private static final long NO_RECIPIENT_LOG_INTERVAL_MS = 60_000;
 
     private final JdbcTemplate jdbc;
     private final QueueService queue;
     private final NotificationRepository notifications;
     private final AccountNotificationRepository preferences;
+    private final ConcurrentHashMap<String, Long> lastNoRecipientLoggedAt = new ConcurrentHashMap<>();
 
     public NotificationsService(
             JdbcTemplate jdbc,
@@ -43,15 +46,11 @@ public class NotificationsService {
     public void dispatch(NotificationContent content, Function<NotificationRecipient, EmailMessage> emailFactory) {
         var recipients = recipients(content);
         if (recipients.isEmpty()) {
-            log.warn(
-                    "notification skipped: no eligible recipients site={} event={} entity={} entityId={}",
-                    content.site(),
-                    content.event(),
-                    content.entity(),
-                    content.entityId());
+            logNoRecipients(content);
             return;
         }
-        var title = bound(content.title().trim().isEmpty() ? content.event() : content.title(), TITLE_MAX);
+        var trimmedTitle = content.title() == null ? "" : content.title().trim();
+        var title = bound(trimmedTitle.isEmpty() ? content.event() : trimmedTitle, TITLE_MAX);
         var body = bound(content.body(), BODY_MAX);
         var now = OffsetDateTime.now();
         for (var recipient : recipients) {
@@ -70,6 +69,22 @@ public class NotificationsService {
                 queue.enqueue(emailFactory.apply(recipient));
             }
         }
+    }
+
+    private void logNoRecipients(NotificationContent content) {
+        var key = content.site() + ":" + content.event();
+        var now = System.currentTimeMillis();
+        var previous = lastNoRecipientLoggedAt.get(key);
+        if (previous != null && now - previous < NO_RECIPIENT_LOG_INTERVAL_MS) {
+            return;
+        }
+        lastNoRecipientLoggedAt.put(key, now);
+        log.warn(
+                "notification skipped: no eligible recipients site={} event={} entity={} entityId={}",
+                content.site(),
+                content.event(),
+                content.entity(),
+                content.entityId());
     }
 
     private List<NotificationRecipient> recipients(NotificationContent content) {

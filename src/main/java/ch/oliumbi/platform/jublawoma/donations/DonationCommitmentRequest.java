@@ -1,5 +1,7 @@
 package ch.oliumbi.platform.jublawoma.donations;
 
+import com.fasterxml.jackson.annotation.JsonAnySetter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -13,7 +15,7 @@ public record DonationCommitmentRequest(
         @NotBlank @Size(min = 2, max = 120) String name,
         @NotBlank @Size(min = 3, max = 40) String phone,
 
-        @NotBlank @Size(max = 120) @Pattern(regexp = "^(?!0+(?:\\.0*)?$)\\d+(?:\\.\\d+)?$")
+        @NotNull @Schema(minLength = 0, maxLength = 120) @Pattern(regexp = "^(?!0+(?:\\.0*)?$)\\d+(?:\\.\\d+)?$")
         String quantity,
 
         @Size(max = 3000) String note,
@@ -24,6 +26,14 @@ public record DonationCommitmentRequest(
         phone = trim(phone);
         quantity = trim(quantity);
         note = note == null ? "" : note.trim();
+        if (donationId == null || quantity == null || quantity.isEmpty()) {
+            throw new IllegalArgumentException("Request failed validation");
+        }
+    }
+
+    @JsonAnySetter
+    public void rejectUnknown(String name, Object value) {
+        throw new IllegalArgumentException("Unknown field: " + name);
     }
 
     private static String trim(String value) {

@@ -1,5 +1,1 @@
-Deine Anfrage bei Uncle-T
-
-Vielen Dank für deine Anfrage. Wir melden uns bei dir.
-
-Referenz: {{reference}}
+Danke für deine Anfrage. Wir melden uns persönlich bei dir. Referenz: {{reference}}

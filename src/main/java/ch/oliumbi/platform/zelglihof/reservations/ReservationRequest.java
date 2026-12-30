@@ -1,5 +1,7 @@
 package ch.oliumbi.platform.zelglihof.reservations;
 
+import ch.oliumbi.platform.shared.studio.StudioSupport;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -24,10 +26,31 @@ public record ReservationRequest(
         @Size(max = 3000) String website) {
 
     public ReservationRequest {
+        if (email == null) {
+            throw new IllegalArgumentException("Email is required");
+        }
+        if (!email.isEmpty()) {
+            email = normalizeEmail(email);
+        }
+        if (note == null) {
+            throw new IllegalArgumentException("Note is required");
+        }
         name = trim(name);
-        email = email == null ? null : email.trim().toLowerCase(Locale.ROOT);
         phone = trim(phone);
-        note = note == null ? "" : note.trim();
+        note = note.trim();
+    }
+
+    private static String normalizeEmail(String value) {
+        var normalized = value.trim().toLowerCase(Locale.ROOT);
+        if (normalized.isEmpty() || !java.util.regex.Pattern.matches(StudioSupport.EMAIL_PATTERN, normalized)) {
+            throw new IllegalArgumentException("Invalid email");
+        }
+        return normalized;
+    }
+
+    @JsonAnySetter
+    public void rejectUnknown(String name, Object value) {
+        throw new IllegalArgumentException("Unknown field: " + name);
     }
 
     private static String trim(String value) {

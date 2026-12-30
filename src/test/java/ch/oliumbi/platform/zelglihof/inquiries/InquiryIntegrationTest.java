@@ -203,6 +203,87 @@ class InquiryIntegrationTest {
         assertThat(count("SELECT count(*) FROM zelglihof.inquiry")).isZero();
     }
 
+    @Test
+    void enforcesLegacyEmailEnumTrimAndStrictFields() throws Exception {
+        var invalidEmailCases = new String[] {"   ", "a@b"};
+        for (var email : invalidEmailCases) {
+            mvc.perform(post("/api/v1/public/zelglihof/inquiries")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body(
+                                    UUID.randomUUID(),
+                                    "Anna Muster",
+                                    email,
+                                    "hofladen",
+                                    "Nachricht mit genug Zeichen.",
+                                    "")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("validation.failed"));
+        }
+        mvc.perform(post("/api/v1/public/zelglihof/inquiries")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(
+                                UUID.randomUUID(),
+                                "Anna Muster",
+                                "anna@example.test",
+                                " Hofladen ",
+                                "Nachricht mit genug Zeichen.",
+                                "")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"));
+        mvc.perform(post("/api/v1/public/zelglihof/inquiries")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"submissionId":"%s","name":"Anna Muster","phone":"+41 79 123 45 67",
+                                 "subject":"hofladen","message":"Nachricht mit genug Zeichen."}
+                                """.formatted(UUID.randomUUID())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"));
+        mvc.perform(post("/api/v1/public/zelglihof/inquiries")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"submissionId":"%s","name":"Anna Muster","email":"anna@example.test",
+                                 "phone":"+41 79 123 45 67","subject":"hofladen",
+                                 "message":"Nachricht mit genug Zeichen.","website":"","extra":true}
+                                """.formatted(UUID.randomUUID())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"));
+
+        insertRecipient("team@example.test");
+        var honeypotSubmission = UUID.randomUUID();
+        mvc.perform(post("/api/v1/public/zelglihof/inquiries")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(
+                                honeypotSubmission,
+                                "Bot",
+                                "bot@example.test",
+                                "hofladen",
+                                "Nachricht mit genug Zeichen.",
+                                "   ")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("accepted"));
+        assertThat(count("SELECT count(*) FROM zelglihof.inquiry")).isZero();
+        assertThat(count("SELECT count(*) FROM queue.message")).isZero();
+
+        var submissionId = UUID.randomUUID();
+        mvc.perform(post("/api/v1/public/zelglihof/inquiries")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(
+                                submissionId,
+                                "  Anna Muster  ",
+                                " ANNA@Example.Test ",
+                                "hofladen",
+                                "  Nachricht mit genug Zeichen.  ",
+                                "")))
+                .andExpect(status().isOk());
+        var stored = jdbc.queryForMap(
+                "SELECT name, email, subject, message FROM zelglihof.inquiry WHERE submission_id = ?", submissionId);
+        assertThat(stored)
+                .containsEntry("name", "Anna Muster")
+                .containsEntry("email", "anna@example.test")
+                .containsEntry("subject", "hofladen")
+                .containsEntry("message", "Nachricht mit genug Zeichen.");
+    }
+
     private int count(String sql) {
         var value = jdbc.queryForObject(sql, Integer.class);
         return value == null ? 0 : value;

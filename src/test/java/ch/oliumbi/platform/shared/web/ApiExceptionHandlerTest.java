@@ -85,6 +85,30 @@ class ApiExceptionHandlerTest {
     }
 
     @Test
+    void missingMultipartPartsAreValidationErrors() throws Exception {
+        mvc.perform(multipart("/require-part"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"))
+                .andExpect(jsonPath("$.error.fields[0].path").value("metadata"));
+    }
+
+    @Test
+    void persistenceAndConcurrencyFailuresAreMappedToClientFacingStatuses() throws Exception {
+        mvc.perform(get("/integrity"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("resource.conflict"));
+        mvc.perform(get("/concurrency"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("resource.conflict"));
+        mvc.perform(get("/transient"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.error.code").value("internal.unavailable"));
+        mvc.perform(get("/storage-down"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.error.code").value("internal.unavailable"));
+    }
+
+    @Test
     void frameworkClientErrorsKeepTheirHttpStatusAndEnvelope() throws Exception {
         mvc.perform(get("/missing-resource"))
                 .andExpect(status().isNotFound())
@@ -141,6 +165,31 @@ class ApiExceptionHandlerTest {
         @PostMapping("/upload-too-large")
         String uploadTooLarge() {
             throw new org.springframework.web.multipart.MaxUploadSizeExceededException(50L * 1024 * 1024);
+        }
+
+        @PostMapping(value = "/require-part", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+        String requirePart(@org.springframework.web.bind.annotation.RequestPart("metadata") String metadata) {
+            return metadata;
+        }
+
+        @GetMapping("/integrity")
+        String integrity() {
+            throw new org.springframework.dao.DataIntegrityViolationException("duplicate");
+        }
+
+        @GetMapping("/concurrency")
+        String concurrency() {
+            throw new org.springframework.dao.CannotAcquireLockException("locked");
+        }
+
+        @GetMapping("/transient")
+        String transientFailure() {
+            throw new org.springframework.dao.TransientDataAccessException("transient") {};
+        }
+
+        @GetMapping("/storage-down")
+        String storageDown() {
+            throw new org.springframework.dao.DataAccessResourceFailureException("down");
         }
 
         @GetMapping("/missing-resource")

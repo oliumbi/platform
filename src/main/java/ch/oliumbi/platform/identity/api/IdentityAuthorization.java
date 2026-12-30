@@ -1,6 +1,7 @@
 package ch.oliumbi.platform.identity.api;
 
 import ch.oliumbi.platform.shared.web.ApiException;
+import ch.oliumbi.platform.shared.web.BearerTokens;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -17,7 +18,7 @@ public class IdentityAuthorization {
     }
 
     public ActorResponse requireActor(String authorization) {
-        return sessions.validate(bearerToken(authorization));
+        return sessions.validate(BearerTokens.token(authorization));
     }
 
     public ActorResponse requireAdmin(String authorization) {
@@ -44,12 +45,5 @@ public class IdentityAuthorization {
                     "Missing required permission: " + sitePermission + " or " + ADMIN_PERMISSION);
         }
         return actor;
-    }
-
-    private static String bearerToken(String authorization) {
-        if (authorization == null || !authorization.startsWith("Bearer ")) {
-            return null;
-        }
-        return authorization.substring("Bearer ".length()).trim();
     }
 }

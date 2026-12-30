@@ -73,7 +73,9 @@ class AssetsIntegrationTest {
 
     @BeforeEach
     void clean() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).build();
+        mvc = MockMvcBuilders.webAppContextSetup(context)
+                .addFilters(context.getBean(ch.oliumbi.platform.shared.web.ApiHeadersFilter.class))
+                .build();
         jdbc.update("DELETE FROM jublawoma.document_slot");
         jdbc.update("DELETE FROM jublawoma.story_image");
         jdbc.update("DELETE FROM jublawoma.story");
@@ -147,6 +149,68 @@ class AssetsIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.variants.length()").value(7));
+        mvc.perform(get("/api/v1/public/assets/image-meta").param("ids", imageId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"));
+        mvc.perform(get("/api/v1/studio/assets/images")
+                        .param("site", "jublawoma")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"));
+    }
+
+    @Test
+    void usageIsScopedToTheRequestedSite() throws Exception {
+        var zelglihofToken = token("zelglihof-manager", "zelglihof.manage");
+        var upload = mvc.perform(multipart(HttpMethod.POST, "/api/v1/studio/assets/images")
+                        .file(imageFile("photo.jpg", jpeg()))
+                        .part(jsonPart("metadata", "{\"visible\":true,\"alt\":\"Hof\"}"))
+                        .param("site", "zelglihof")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + zelglihofToken))
+                .andExpect(status().isCreated())
+                .andReturn();
+        var imageId = UUID.fromString(JsonPath.read(upload.getResponse().getContentAsString(), "$.image.id"));
+        var now = OffsetDateTime.now();
+        jdbc.update("""
+                INSERT INTO zelglihof.promotion (id, title, description, link, image_id, starts_at, ends_at, created_at, updated_at)
+                VALUES (?, 'Hofaktion', 'Description', 'https://example.test', ?, ?, ?, ?, ?)
+                """, UUID.randomUUID(), imageId, now.minusDays(1), now.plusDays(1), now, now);
+
+        mvc.perform(get("/api/v1/studio/assets/images/" + imageId + "/usage")
+                        .param("site", "zelglihof")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + zelglihofToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].label").value("Hofaktion"));
+
+        var jublawomaToken = token("jublawoma-manager", "jublawoma.manage");
+        mvc.perform(get("/api/v1/studio/assets/images/" + imageId + "/usage")
+                        .param("site", "jublawoma")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + jublawomaToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void duplicateDocumentSlugReturnsConflictAndUnknownSlotKeyIsRejected() throws Exception {
+        var token = token("manager", "jublawoma.manage");
+        uploadDocument(token, "guide", true);
+        mvc.perform(multipart(HttpMethod.POST, "/api/v1/studio/assets/documents")
+                        .file(new MockMultipartFile("file", "other.pdf", MediaType.APPLICATION_PDF_VALUE, pdf()))
+                        .part(jsonPart("metadata", "{\"slug\":\"guide\",\"visible\":true}"))
+                        .param("site", "jublawoma")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("resource.conflict"));
+        mvc.perform(post("/api/v1/studio/assets/document-slots/arbitrary-slot")
+                        .param("site", "jublawoma")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"documentId\":\"" + UUID.randomUUID() + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("validation.failed"));
     }
 
     @Test
@@ -314,7 +378,7 @@ class AssetsIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.visible").value(false));
         mvc.perform(get("/api/v1/public/assets/documents/" + documentId)).andExpect(status().isNotFound());
-        mvc.perform(get("/api/v1/public/jublawoma/documents/join-registration")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/public/jublawoma/documents/join-registration")).andExpect(status().isGone());
         mvc.perform(post("/api/v1/studio/assets/document-slots/events-calendar")
                         .param("site", "jublawoma")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)

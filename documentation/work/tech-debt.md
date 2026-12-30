@@ -4,7 +4,7 @@ Structural debt and accepted trade-offs for `platform`.
 
 | ID | Area | Severity | Next action |
 | --- | --- | --- | --- |
-| PTD-01 | Cross-schema SQL | Medium | Cross-module SQL is declared in `ModuleTableOwnershipTest` allowlist (`AssetUsageService`, `RetentionCleanupRepository`, `NotificationsService`, `CampaignRepository`); promote these to explicit read-model/contract APIs when the schema cleanup project starts. |
+| PTD-01 | Cross-schema SQL | Medium | Cross-module SQL is declared in `ModuleTableOwnershipTest` allowlist (`AssetUsageService`, `DocumentSlotRepository`, `RetentionCleanupRepository`, `NotificationsService`, `AccountNotificationRepository`, `CampaignRepository`); promote these to explicit read-model/contract APIs when the schema cleanup project starts. |
 | PTD-02 | Legacy DB roles/RLS | Medium | Split runtime/migrator roles are decided (2026-12-23); runtime is DML-only, migrator owns DDL. V001/V013 NOLOGIN site roles and RLS policies remain in the frozen baseline until the later schema-cleanup project retires them with a recorded migration plan. |
 | PTD-03 | Web/platform validation duplication | Low | Content/form validation exists in web Zod and platform Java for UX parity; keep platform authoritative and add the parity regression check tracked in `open-work.md`. |
 | PTD-04 | Mutation testing integration gap | Low | Default PIT run excludes `*IntegrationTest` (fast unit mutation baseline); integration-gated classes are sampled explicitly. Consider a periodic full integration mutation run for critical flows. |

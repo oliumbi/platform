@@ -45,6 +45,10 @@ class StudioSupportTest {
                     assertThat(request.getPageSize()).isEqualTo(20);
                     assertThat(request.getSort()).isEqualTo(Sort.by(Sort.Order.desc("name"), Sort.Order.asc("id")));
                 });
+        assertThat(StudioSupport.pageRequest("0", "30", null, SORTS, "createdAt", true, "id.articleId,id.imageId")
+                        .getSort())
+                .isEqualTo(Sort.by(
+                        Sort.Order.desc("createdAt"), Sort.Order.asc("id.articleId"), Sort.Order.asc("id.imageId")));
         assertThat(StudioSupport.pageRequest(null, null, null, SORTS, "createdAt", true, null)
                         .getSort())
                 .isEqualTo(Sort.by(Sort.Order.desc("createdAt")));
@@ -167,6 +171,10 @@ class StudioSupportTest {
         assertThat(StudioSupport.validLink("/a b")).isFalse();
         assertThat(StudioSupport.validLink("/a\\b")).isFalse();
         assertThat(StudioSupport.validLink("http://[bad")).isFalse();
+        assertThat(StudioSupport.validLink("http://?x")).isFalse();
+        assertThat(StudioSupport.validLink("http://#f")).isFalse();
+        assertThat(StudioSupport.validLink("http:foo")).isTrue();
+        assertThat(StudioSupport.validLink("https://example.test/a?b=1")).isTrue();
     }
 
     @Test
@@ -180,6 +188,10 @@ class StudioSupportTest {
         assertThat(StudioSupport.trim("  x ")).isEqualTo("x");
         assertThat(StudioSupport.trim(null)).isNull();
         assertThat(StudioSupport.timestamp(instant)).isEqualTo(instant.toString());
+        assertThat(StudioSupport.timestamp(OffsetDateTime.of(2026, 2, 3, 4, 5, 0, 0, ZoneOffset.UTC)))
+                .isEqualTo("2026-02-03T04:05:00Z");
+        assertThat(StudioSupport.timestamp(OffsetDateTime.of(2026, 2, 3, 4, 5, 0, 0, ZoneOffset.ofHours(2))))
+                .isEqualTo("2026-02-03T04:05:00+02:00");
         assertThat(StudioSupport.timestamp(null)).isNull();
         assertThat(StudioSupport.date(LocalDate.of(2026, 2, 3))).isEqualTo("2026-02-03");
         assertThat(StudioSupport.date(null)).isNull();

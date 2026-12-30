@@ -9670,7 +9670,6 @@
           "quantity": {
             "type": "string",
             "maxLength": 120,
-            "minLength": 0,
             "pattern": "^(?!0+(?:\\.0*)?$)\\d+(?:\\.\\d+)?$"
           },
           "note": {

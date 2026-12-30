@@ -15,7 +15,7 @@ public record WorkerProperties(
         @Min(1) @DefaultValue("10") int batchSize,
         @Min(1) @DefaultValue("1000") long acceptPollDelayMs,
         @Min(1) @DefaultValue("1000") long deliverPollDelayMs,
-        @Min(1) @DefaultValue("30000") long initialDelayMs,
+        @Min(0) @DefaultValue("0") long initialDelayMs,
         @NotNull @DefaultValue("10m") Duration leaseDuration,
         @NotNull @DefaultValue("2m,4m,8m,16m") List<@NotNull Duration> retryDelays) {
 

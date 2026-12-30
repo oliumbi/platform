@@ -64,7 +64,7 @@ public class InquiryService {
                 input.subject(),
                 input.name(),
                 input.phone(),
-                input.email(),
+                input.email() == null || input.email().isEmpty() ? null : input.email(),
                 input.message(),
                 input.submissionId(),
                 now,

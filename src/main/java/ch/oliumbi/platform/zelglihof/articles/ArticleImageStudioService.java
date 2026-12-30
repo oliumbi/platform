@@ -39,7 +39,8 @@ public class ArticleImageStudioService {
     public PagedModel<ArticleImageResponse> list(
             String articleId, String page, String size, String search, String sort) {
         var parent = StudioSupport.parseUuid(articleId, "articleId");
-        var pageRequest = StudioSupport.pageRequest(page, size, sort, SORTS, "createdAt", true, "id.articleId");
+        var pageRequest =
+                StudioSupport.pageRequest(page, size, sort, SORTS, "createdAt", true, "id.articleId,id.imageId");
         var searchValue = StudioSupport.search(search);
         var result = articleImages.findAll(scopeSpec(parent, searchValue), pageRequest);
         return new PagedModel<>(result.map(ArticleImageStudioService::response));

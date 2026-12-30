@@ -20,6 +20,7 @@ public class SessionService {
 
     private static final int SESSION_EXPIRATION_DAYS = 7;
     private static final int LAST_SEEN_WRITE_INTERVAL_MINUTES = 5;
+    private static final int MAX_TOKEN_LENGTH = 64;
 
     private final AccountRepository accounts;
     private final AccountPermissionRepository permissions;
@@ -42,7 +43,13 @@ public class SessionService {
 
     @Transactional
     public SessionCreateResponse create(SessionCreateRequest request) {
+        if ((request.name() != null && request.name().length() > 255)
+                || (request.password() != null && request.password().length() > 72)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "validation.failed", "Invalid login request");
+        }
         var name = request.name() == null ? "" : request.name().trim().toLowerCase(Locale.ROOT);
+        // The account row lock serializes login with password change/disable
+        // (which lock the same row and revoke sessions in the same transaction).
         var account = accounts.findByNameAndEnabledTrue(name);
         if (account.isEmpty()) {
             passwords.matchesDummy(request.password());
@@ -61,7 +68,7 @@ public class SessionService {
 
     @Transactional
     public ActorResponse validate(String token) {
-        if (token == null || token.isBlank()) {
+        if (token == null || token.isBlank() || token.length() > MAX_TOKEN_LENGTH) {
             throw unauthorized();
         }
         var now = Instant.now();
@@ -74,7 +81,7 @@ public class SessionService {
 
     @Transactional
     public void revoke(String token) {
-        if (token == null || token.isBlank()) {
+        if (token == null || token.isBlank() || token.length() > MAX_TOKEN_LENGTH) {
             return;
         }
         sessions.revokeByTokenHash(tokens.hash(token), Instant.now());

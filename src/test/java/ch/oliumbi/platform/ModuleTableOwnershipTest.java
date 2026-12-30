@@ -41,9 +41,11 @@ class ModuleTableOwnershipTest {
             "maintenance", Set.of());
 
     private static final Set<String> CROSS_MODULE_SQL_ALLOWLIST = Set.of(
+            "assets/data/DocumentSlotRepository.java",
             "assets/service/AssetUsageService.java",
             "maintenance/retention/RetentionCleanupRepository.java",
             "notifications/api/NotificationsService.java",
+            "notifications/data/AccountNotificationRepository.java",
             "zelglihof/newsletter/campaign/CampaignRepository.java");
 
     @Test

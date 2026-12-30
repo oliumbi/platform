@@ -287,6 +287,53 @@ public final class EmailHtml {
         return String.join("", blocks);
     }
 
+    /** Plain-text projection of the same simple-Markdown dialect (legacy bodyText). */
+    public static String markdownText(String source) {
+        if (source == null || source.isBlank()) {
+            return "";
+        }
+        var blocks = new ArrayList<String>();
+        var paragraphLines = new ArrayList<String>();
+        var listLines = new ArrayList<String>();
+        var lines = source.replace("\r\n", "\n").replace('\r', '\n').split("\n", -1);
+        for (var rawLine : lines) {
+            var line = rawLine.stripTrailing();
+            if (line.isBlank()) {
+                flushTextParagraph(blocks, paragraphLines);
+                continue;
+            }
+            if (line.trim().equals("---")) {
+                flushTextParagraph(blocks, paragraphLines);
+                flushTextList(blocks, listLines);
+                blocks.add("---");
+                continue;
+            }
+            var heading = heading(line);
+            if (heading != null) {
+                flushTextParagraph(blocks, paragraphLines);
+                flushTextList(blocks, listLines);
+                blocks.add(inlineText(line.substring(heading.level() + 1)));
+                continue;
+            }
+            if (line.startsWith("- ")) {
+                flushTextParagraph(blocks, paragraphLines);
+                listLines.add("- " + inlineText(line.substring(2)));
+                continue;
+            }
+            if (line.startsWith("> ")) {
+                flushTextParagraph(blocks, paragraphLines);
+                flushTextList(blocks, listLines);
+                blocks.add("> " + inlineText(line.substring(2)));
+                continue;
+            }
+            flushTextList(blocks, listLines);
+            paragraphLines.add(inlineText(line));
+        }
+        flushTextParagraph(blocks, paragraphLines);
+        flushTextList(blocks, listLines);
+        return String.join("\n\n", blocks);
+    }
+
     public static String escape(String value) {
         if (value == null) {
             return "";
@@ -537,6 +584,22 @@ public final class EmailHtml {
         items.clear();
     }
 
+    private static void flushTextParagraph(List<String> blocks, List<String> lines) {
+        if (lines.isEmpty()) {
+            return;
+        }
+        blocks.add(String.join("\n", lines));
+        lines.clear();
+    }
+
+    private static void flushTextList(List<String> blocks, List<String> items) {
+        if (items.isEmpty()) {
+            return;
+        }
+        blocks.add(String.join("\n", items));
+        items.clear();
+    }
+
     private static Heading heading(String line) {
         var level = 0;
         while (level < 3 && level < line.length() && line.charAt(level) == '#') {
@@ -608,6 +671,70 @@ public final class EmailHtml {
             output.append(escape(value.substring(textStart)));
         }
         return output.toString();
+    }
+
+    private static String inlineText(String value) {
+        var output = new StringBuilder();
+        var cursor = 0;
+        var textStart = 0;
+        while (cursor < value.length()) {
+            var token = inlineTextToken(value, cursor);
+            if (token == null) {
+                cursor += 1;
+                continue;
+            }
+            if (cursor > textStart) {
+                output.append(value, textStart, cursor);
+            }
+            output.append(token.text());
+            cursor = token.end();
+            textStart = cursor;
+        }
+        if (value.length() > textStart) {
+            output.append(value.substring(textStart));
+        }
+        return output.toString();
+    }
+
+    private static TextToken inlineTextToken(String value, int start) {
+        if (value.startsWith("**", start) || value.startsWith("__", start)) {
+            return new TextToken(value.substring(start, start + 2), start + 2);
+        }
+        if (value.charAt(start) == '*') {
+            return wrappedTextToken(value, start, "*");
+        }
+        if (value.charAt(start) == '_') {
+            return wrappedTextToken(value, start, "_");
+        }
+        if (value.charAt(start) == '`') {
+            return wrappedTextToken(value, start, "`");
+        }
+        if (value.charAt(start) != '[') {
+            return null;
+        }
+        var labelEnd = value.indexOf("](", start + 1);
+        if (labelEnd < 0) {
+            return null;
+        }
+        var hrefEnd = value.indexOf(')', labelEnd + 2);
+        if (hrefEnd < 0) {
+            return null;
+        }
+        var href = safeLinkHref(value.substring(labelEnd + 2, hrefEnd));
+        if (href == null) {
+            return null;
+        }
+        var label = value.substring(start + 1, labelEnd);
+        return new TextToken(label + " (" + href + ")", hrefEnd + 1);
+    }
+
+    private static TextToken wrappedTextToken(String value, int start, String marker) {
+        var contentStart = start + 1;
+        var end = value.indexOf(marker, contentStart);
+        if (end <= contentStart) {
+            return null;
+        }
+        return new TextToken(value.substring(contentStart, end), end + 1);
     }
 
     private static InlineToken inlineToken(Site site, String value, int start) {
@@ -704,4 +831,6 @@ public final class EmailHtml {
     private record Heading(int level) {}
 
     private record InlineToken(String html, int end) {}
+
+    private record TextToken(String text, int end) {}
 }

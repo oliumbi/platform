@@ -126,15 +126,28 @@ public class UncletSubmissionService {
     private void notifyInquiry(InquirySubmissionRequest request, UUID inquiryId, String reference) {
         var values = inquiryValues(request, reference);
         var notificationText = templates.render("unclet.inquiry.notification@v1", values);
+        var notificationBody = java.util.stream.Stream.of(
+                        request.email().trim(),
+                        request.phone().trim(),
+                        request.date() == null ? "" : request.date(),
+                        request.guests() + " G\u00e4ste",
+                        blankToEmpty(request.note()))
+                .filter(value -> !value.isEmpty())
+                .collect(java.util.stream.Collectors.joining(" \u00b7 "));
         notifications.dispatch(
                 new NotificationContent(
-                        "unclet.inquiry", "unclet", "inquiry", inquiryId, "Neue Eventanfrage", notificationText),
+                        "unclet.inquiry",
+                        "unclet",
+                        "inquiry",
+                        inquiryId,
+                        "Neue Anfrage von " + request.name().trim(),
+                        notificationBody),
                 recipient -> new EmailMessage(
                         "unclet",
                         sender,
                         recipient.email(),
                         blankToNull(request.email()),
-                        "Neue Eventanfrage",
+                        "Neue Anfrage",
                         notificationText,
                         EmailHtml.transactional(EmailHtml.Site.STUDIO, notificationText),
                         "default",
@@ -157,7 +170,7 @@ public class UncletSubmissionService {
     }
 
     static boolean isHoneypot(String website) {
-        return website != null && !website.isBlank();
+        return website != null && !website.isEmpty();
     }
 
     static Map<String, Object> inquiryValues(InquirySubmissionRequest request, String reference) {

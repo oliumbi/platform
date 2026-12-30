@@ -5,7 +5,6 @@ import ch.oliumbi.platform.identity.api.ActorResponse;
 import ch.oliumbi.platform.notifications.api.NotificationPreferenceRequest;
 import ch.oliumbi.platform.notifications.api.NotificationPreferenceResponse;
 import ch.oliumbi.platform.notifications.data.AccountNotificationEntity;
-import ch.oliumbi.platform.notifications.data.AccountNotificationId;
 import ch.oliumbi.platform.notifications.data.AccountNotificationRepository;
 import ch.oliumbi.platform.shared.web.ApiException;
 import java.time.OffsetDateTime;
@@ -60,16 +59,7 @@ public class NotificationPreferencesService {
         if (!NotificationAccess.canManage(targetPermissions, NotificationAccess.eventSite(request.event()))) {
             throw new ApiException(HttpStatus.FORBIDDEN, "auth.forbidden", "Not authorized");
         }
-        var now = OffsetDateTime.now();
-        var id = new AccountNotificationId(target, request.event());
-        var preference = preferences
-                .findById(id)
-                .map(existing -> {
-                    existing.update(inApp, email, now);
-                    return existing;
-                })
-                .orElseGet(() -> new AccountNotificationEntity(target, request.event(), inApp, email, now));
-        preferences.save(preference);
+        preferences.upsert(target, request.event(), inApp, email, OffsetDateTime.now());
     }
 
     private List<String> targetPermissions(ActorResponse actor, UUID target) {
@@ -80,6 +70,7 @@ public class NotificationPreferencesService {
         if (!actorPermissions.contains(NotificationAccess.STUDIO_ADMIN)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "auth.forbidden", "Not authorized");
         }
+        accounts.requireExists(target);
         return accounts.permissionNames(target);
     }
 }

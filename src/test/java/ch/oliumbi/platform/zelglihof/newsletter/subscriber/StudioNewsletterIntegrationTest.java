@@ -504,8 +504,8 @@ class StudioNewsletterIntegrationTest {
                         .content("""
                                 {"subject":"Nope","body":"Nope","updatedAt":"%s"}
                                 """.formatted(campaign.updatedAt())))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.error.code").value("auth.forbidden"));
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("conflict.stale"));
         mvc.perform(delete("/api/v1/studio/zelglihof/campaigns/{id}", campaignId)
                         .header("Authorization", "Bearer " + manager))
                 .andExpect(status().isForbidden())
@@ -606,6 +606,46 @@ class StudioNewsletterIntegrationTest {
     }
 
     @Test
+    void zeroRecipientAndLegacyQueuedCampaignsStayQueued() throws Exception {
+        var manager = loginAccount("manager", "manager@example.test", "zelglihof.manage");
+        var campaignId = createCampaign(manager, "Hofpost", "Neu im Laden");
+        var campaign = getCampaign(manager, campaignId);
+        mvc.perform(post("/api/v1/studio/zelglihof/campaigns/{id}/send", campaignId)
+                        .header("Authorization", "Bearer " + manager)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"updatedAt":"%s"}
+                                """.formatted(campaign.updatedAt())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("queued"))
+                .andExpect(jsonPath("$.count").value(0));
+        assertThat(getCampaign(manager, campaignId).status()).isEqualTo("queued");
+        mvc.perform(get("/api/v1/studio/zelglihof/campaigns")
+                        .param("status", "queued")
+                        .header("Authorization", "Bearer " + manager))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].id").value(campaignId.toString()));
+
+        // Pre-V015 queued rows have recipient_count = 0 and no correlation id.
+        var legacyId = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO zelglihof.campaign (
+                    id, subject, body, status, recipient_count, created_at, updated_at
+                )
+                VALUES (?, 'Alt', 'Alt', 'queued', 0, now(), now())
+                """, legacyId);
+        mvc.perform(get("/api/v1/studio/zelglihof/campaigns/{id}", legacyId)
+                        .header("Authorization", "Bearer " + manager))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("queued"));
+        mvc.perform(get("/api/v1/studio/zelglihof/campaigns/{id}/delivery", legacyId)
+                        .header("Authorization", "Bearer " + manager))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.recipientCount").value(0))
+                .andExpect(jsonPath("$.pending").value(0));
+    }
+
+    @Test
     void campaignDeliverySummarizesMessagingRowsAndHidesAdminFlagForManagers() throws Exception {
         var manager = loginAccount("manager", "manager@example.test", "zelglihof.manage");
         var admin = loginAccount("admin", "admin@example.test", "studio.admin");
@@ -641,6 +681,23 @@ class StudioNewsletterIntegrationTest {
         mvc.perform(get("/api/v1/studio/zelglihof/campaigns/{id}/delivery", UUID.randomUUID())
                         .header("Authorization", "Bearer " + manager))
                 .andExpect(status().isNotFound());
+
+        // After retention deletes all message rows, the campaign reverts to the
+        // documented queued fallback but delivery must not report all recipients
+        // as pending.
+        jdbc.update("UPDATE zelglihof.campaign SET status = 'queued', recipient_count = 5 WHERE id = ?", campaignId);
+        jdbc.update("DELETE FROM messaging.message WHERE correlation_id = ?", campaignId);
+        mvc.perform(get("/api/v1/studio/zelglihof/campaigns/{id}", campaignId)
+                        .header("Authorization", "Bearer " + manager))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("queued"));
+        mvc.perform(get("/api/v1/studio/zelglihof/campaigns/{id}/delivery", campaignId)
+                        .header("Authorization", "Bearer " + manager))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.recipientCount").value(5))
+                .andExpect(jsonPath("$.sent").value(0))
+                .andExpect(jsonPath("$.failed").value(0))
+                .andExpect(jsonPath("$.pending").value(0));
     }
 
     private UUID insertAccount(String name, String email, String... permissions) {

@@ -125,6 +125,47 @@ class EmailHtmlTest {
     }
 
     @Test
+    void markdownTextProjectsLegacyPlainTextWithoutMarkupMarkers() {
+        var source = """
+                # Ueberschrift
+
+                *Frisch* vom Hof mit _Saison_ und `Code`
+                zweite Zeile
+
+                - Eier
+                - Mehl
+
+                [Zum Hofladen](https://example.ch/hofladen)
+
+                > Direkt vom Feld
+
+                ---
+
+                **Literal**
+                """;
+
+        assertThat(EmailHtml.markdownText(source)).isEqualTo("""
+                        Ueberschrift
+
+                        Frisch vom Hof mit Saison und Code
+                        zweite Zeile
+
+                        - Eier
+                        - Mehl
+
+                        Zum Hofladen (https://example.ch/hofladen)
+
+                        > Direkt vom Feld
+
+                        ---
+
+                        **Literal**""");
+        assertThat(EmailHtml.markdownText("<script>x</script> [bad](javascript:alert(1))"))
+                .isEqualTo("<script>x</script> [bad](javascript:alert(1))");
+        assertThat(EmailHtml.markdownText("")).isEmpty();
+    }
+
+    @Test
     void linksButtonsAndFooterHelpersEscapeLabelsAndAllowOnlySafeTargets() {
         assertThat(EmailHtml.paragraph(Site.STUDIO, "Hofpost")).contains("Hofpost");
         assertThat(EmailHtml.link(Site.ZELGLIHOF, "//evil.example", "Bad")).isEqualTo("Bad");

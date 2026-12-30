@@ -133,7 +133,7 @@ class MessageWorkerTest {
 
         assertThat(accept.fixedDelayString()).isEqualTo("${messaging.worker.accept-poll-delay-ms:1000}");
         assertThat(deliver.fixedDelayString()).isEqualTo("${messaging.worker.deliver-poll-delay-ms:1000}");
-        assertThat(accept.initialDelayString()).isEqualTo("${messaging.worker.initial-delay-ms:30000}");
-        assertThat(deliver.initialDelayString()).isEqualTo("${messaging.worker.initial-delay-ms:30000}");
+        assertThat(accept.initialDelayString()).isEqualTo("${messaging.worker.initial-delay-ms:0}");
+        assertThat(deliver.initialDelayString()).isEqualTo("${messaging.worker.initial-delay-ms:0}");
     }
 }

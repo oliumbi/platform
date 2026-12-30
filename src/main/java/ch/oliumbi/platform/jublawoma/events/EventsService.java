@@ -1,10 +1,12 @@
 package ch.oliumbi.platform.jublawoma.events;
 
 import ch.oliumbi.platform.assets.api.AssetsService;
-import java.time.LocalDate;
+import ch.oliumbi.platform.shared.studio.DatabaseClock;
+import ch.oliumbi.platform.shared.web.ApiException;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,16 +17,21 @@ public class EventsService {
 
     private final EventRepository events;
     private final AssetsService assets;
+    private final DatabaseClock clock;
 
-    public EventsService(EventRepository events, AssetsService assets) {
+    public EventsService(EventRepository events, AssetsService assets, DatabaseClock clock) {
         this.events = events;
         this.assets = assets;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
     public EventsResponse page(int page) {
+        if (page < 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "validation.failed", "page must not be negative");
+        }
         var result = events.findByEndsOnGreaterThanEqual(
-                LocalDate.now(), PageRequest.of(page, PAGE_SIZE, Sort.by("startsOn", "id")));
+                clock.currentDate(), PageRequest.of(page, PAGE_SIZE, Sort.by("startsOn", "id")));
         var images = assets.publicImages(result.getContent().stream()
                 .map(EventEntity::getImageId)
                 .filter(java.util.Objects::nonNull)
@@ -37,8 +44,8 @@ public class EventsService {
 
     @Transactional(readOnly = true)
     public EventSummary next() {
-        var result =
-                events.findByEndsOnGreaterThanEqual(LocalDate.now(), PageRequest.of(0, 1, Sort.by("startsOn", "id")));
+        var result = events.findByEndsOnGreaterThanEqual(
+                clock.currentDate(), PageRequest.of(0, 1, Sort.by("startsOn", "id")));
         if (result.isEmpty()) {
             return null;
         }

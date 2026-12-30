@@ -96,10 +96,14 @@ public class CampaignService {
         if (current == null) {
             throw notFound();
         }
+        // Legacy checked the optimistic token before the draft guard.
+        if (!current.updatedAt().equals(expectedUpdatedAt)) {
+            throw new ApiException(HttpStatus.CONFLICT, "conflict.stale", "Record changed since it was loaded");
+        }
         if (!"draft".equals(current.status())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "auth.forbidden", "Only draft campaigns can be edited");
         }
-        throw new ApiException(HttpStatus.CONFLICT, "conflict.stale", "Campaign was modified");
+        throw new ApiException(HttpStatus.CONFLICT, "conflict.stale", "Record changed since it was loaded");
     }
 
     @Transactional
@@ -114,7 +118,7 @@ public class CampaignService {
         if (!"draft".equals(current.status())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "auth.forbidden", "Only draft campaigns can be deleted");
         }
-        throw new ApiException(HttpStatus.CONFLICT, "conflict.stale", "Campaign was modified");
+        throw new ApiException(HttpStatus.CONFLICT, "conflict.stale", "Record changed since it was loaded");
     }
 
     @Transactional
@@ -161,7 +165,11 @@ public class CampaignService {
         var summary = campaigns.deliveryCounts(id);
         var failedMessages = failedMessages(id);
         var total = Math.max(campaign.recipientCount(), summary.total());
-        var pending = Math.max(0, total - summary.sent() - summary.failed());
+        // Retention removes terminal messages after 180 days; the stored
+        // recipient_count survives but says nothing about still-pending work, so
+        // an empty message set must not be reported as all recipients pending.
+        var purged = summary.total() == 0 && campaign.recipientCount() > 0;
+        var pending = purged ? 0 : Math.max(0, total - summary.sent() - summary.failed());
         return new CampaignDeliveryResponse(
                 total, summary.sent(), summary.failed(), pending, failedMessages, canViewMessages);
     }

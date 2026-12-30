@@ -30,7 +30,7 @@ public class MessageWorker {
 
     @Scheduled(
             fixedDelayString = "${messaging.worker.accept-poll-delay-ms:1000}",
-            initialDelayString = "${messaging.worker.initial-delay-ms:30000}")
+            initialDelayString = "${messaging.worker.initial-delay-ms:0}")
     public void accept() {
         var skipped = new HashSet<UUID>();
         for (int count = 0; count < batchSize; count++) {
@@ -46,7 +46,7 @@ public class MessageWorker {
 
     @Scheduled(
             fixedDelayString = "${messaging.worker.deliver-poll-delay-ms:1000}",
-            initialDelayString = "${messaging.worker.initial-delay-ms:30000}")
+            initialDelayString = "${messaging.worker.initial-delay-ms:0}")
     public void deliver() {
         var skipped = new HashSet<UUID>();
         for (int count = 0; count < batchSize; count++) {

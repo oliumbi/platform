@@ -158,6 +158,20 @@ class NotificationsIntegrationTest {
                         .content("{\"event\":\"unknown.event\",\"inApp\":true,\"email\":true}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("validation.failed"));
+
+        var missing = UUID.randomUUID();
+        mvc.perform(get("/api/v1/account/notification-preferences")
+                        .param("accountId", missing.toString())
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("identity.not_found"));
+        mvc.perform(put("/api/v1/account/notification-preferences")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"accountId\":\"" + missing
+                                + "\",\"event\":\"jublawoma.donation\",\"inApp\":true,\"email\":true}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("identity.not_found"));
     }
 
     private UUID insertAccount(String name, String permission) {

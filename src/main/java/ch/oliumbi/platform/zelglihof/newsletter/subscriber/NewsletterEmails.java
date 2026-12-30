@@ -88,10 +88,7 @@ public class NewsletterEmails {
             UUID campaignId, String subject, String body, String recipient, String unsubscribeToken) {
         var unsubscribeUrl = url("/newsletter/unsubscribe/" + unsubscribeToken);
         var text = templates.render(
-                CAMPAIGN_TEMPLATE,
-                Map.of(
-                        "body", body,
-                        "unsubscribeUrl", unsubscribeUrl));
+                CAMPAIGN_TEMPLATE, Map.of("body", EmailHtml.markdownText(body), "unsubscribeUrl", unsubscribeUrl));
         var html = page(EmailHtml.markdown(Site.ZELGLIHOF, body), unsubscribeUrl, null);
         return new EmailMessage(
                 SITE, sender, recipient, replyTo, subject, text, html, MAILBOX, campaignId, unsubscribeUrl);
@@ -101,10 +98,7 @@ public class NewsletterEmails {
         var unsubscribeUrl = unsubscribeToken == null ? null : url("/newsletter/unsubscribe/" + unsubscribeToken);
         var footerText = unsubscribeUrl == null ? TEST_NOTE : UNSUBSCRIBE_LABEL + ": " + unsubscribeUrl;
         var text = templates.render(
-                CAMPAIGN_TEST_TEMPLATE,
-                Map.of(
-                        "body", body,
-                        "footer", footerText));
+                CAMPAIGN_TEST_TEMPLATE, Map.of("body", EmailHtml.markdownText(body), "footer", footerText));
         var html = page(
                 EmailHtml.markdown(Site.ZELGLIHOF, body), unsubscribeUrl, unsubscribeUrl == null ? TEST_NOTE : null);
         return new EmailMessage(

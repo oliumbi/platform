@@ -37,12 +37,14 @@ class AnalyticsServiceTest {
             assertThat(exception.code()).isEqualTo("validation.failed");
         });
         assertThatThrownBy(() -> service.record(null, "/")).isInstanceOf(ApiException.class);
-        assertThatThrownBy(() -> service.record("jublawoma", " "))
-                .isInstanceOfSatisfying(ApiException.class, exception -> {
-                    assertThat(exception.status()).isEqualTo(HttpStatus.BAD_REQUEST);
-                    assertThat(exception.code()).isEqualTo("validation.failed");
-                });
         assertThatThrownBy(() -> service.record("jublawoma", "x".repeat(121))).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> service.record("jublawoma", null)).isInstanceOf(ApiException.class);
+        assertThat(AnalyticsService.normalizeRoute("jublawoma", " ")).isEqualTo("other");
+        assertThat(AnalyticsService.normalizeRoute("jublawoma", "/arbitrary/path"))
+                .isEqualTo("other");
+        assertThat(AnalyticsService.normalizeRoute("jublawoma", "/events")).isEqualTo("/events");
+        assertThat(AnalyticsService.normalizeRoute("zelglihof", "/products/$productId"))
+                .isEqualTo("/products/$productId");
         assertThatThrownBy(() -> service.summary("bad", 30, 5))
                 .isInstanceOfSatisfying(ApiException.class, exception -> {
                     assertThat(exception.status()).isEqualTo(HttpStatus.BAD_REQUEST);

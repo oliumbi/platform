@@ -35,7 +35,8 @@ class UncletSubmissionServiceTest {
     @Test
     void honeypotAndInquiryValuesTrimAndNormalizeOptionalFields() {
         assertThat(UncletSubmissionService.isHoneypot(null)).isFalse();
-        assertThat(UncletSubmissionService.isHoneypot("   ")).isFalse();
+        assertThat(UncletSubmissionService.isHoneypot("")).isFalse();
+        assertThat(UncletSubmissionService.isHoneypot("   ")).isTrue();
         assertThat(UncletSubmissionService.isHoneypot("spam")).isTrue();
 
         var request = new InquirySubmissionRequest(
@@ -59,8 +60,8 @@ class UncletSubmissionServiceTest {
                 .containsEntry("note", "note")
                 .containsEntry("reference", "ABC123");
 
-        var empty = new InquirySubmissionRequest(
-                UUID.randomUUID(), "Bob", "bob@example.test", "+41", null, " ", 1, null, null);
+        var empty =
+                new InquirySubmissionRequest(UUID.randomUUID(), "Bob", "bob@example.test", "+41", "", " ", 1, "", null);
         assertThat(UncletSubmissionService.inquiryValues(empty, "REF"))
                 .containsEntry("date", "")
                 .containsEntry("location", "")

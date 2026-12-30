@@ -1,5 +1,6 @@
 package ch.oliumbi.platform.zelglihof.newsletter.subscriber;
 
+import ch.oliumbi.platform.shared.studio.StudioSupport;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -10,5 +11,8 @@ public record SubscriberEmailRequest(
 
     public SubscriberEmailRequest {
         email = email == null ? null : email.trim().toLowerCase(Locale.ROOT);
+        if (email != null && !email.isEmpty() && !java.util.regex.Pattern.matches(StudioSupport.EMAIL_PATTERN, email)) {
+            throw new IllegalArgumentException("Invalid email");
+        }
     }
 }

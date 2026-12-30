@@ -91,6 +91,11 @@ class RateLimitFilterTest {
         request.addHeader("X-Forwarded-For", "198.51.100.1, 10.0.0.1");
         trusted.doFilter(request, response, chain);
         assertThat(response.getStatus()).isEqualTo(200);
+        var sameClient = request("POST", "/api/v1/auth/sessions", "203.0.113.40");
+        sameClient.addHeader("X-Forwarded-For", "198.51.100.1, 10.0.0.2");
+        var throttled = new MockHttpServletResponse();
+        trusted.doFilter(sameClient, throttled, chain);
+        assertThat(throttled.getStatus()).isEqualTo(429);
         var differentForwarded = request("POST", "/api/v1/auth/sessions", "203.0.113.40");
         differentForwarded.addHeader("X-Forwarded-For", "198.51.100.2, 10.0.0.1");
         var other = new MockHttpServletResponse();
