@@ -8,7 +8,7 @@ Assumptions made while starting Phase 3 autonomously; review and adjust as neede
 - Schema is frozen at the V001–V017 baseline copied from `apps`; platform migrations are the same baseline and Flyway owns future changes.
 - Restore drill remains a prerequisite before any production database cutover/schema cleanup; the test-host archive drill and a production-backup offline drill (restored only on a disposable local target) passed on 2026-12-23 (see `../infrastructure/documentation/runbooks/restore.md`), while full from-zero-host acceptance remains open.
 - New repos (`standards`, `platform`, `web`, `infrastructure`) are siblings; `standards` remains the handbook, and `infrastructure/compose.local.yaml` is the local workspace entry point for now (no separate workspace/bootstrap repo).
-- Release tags use `vMAJOR.MINOR.PATCH`; once published a tag is immutable. `v0.1.0` is pre-release validation only; platform `v1.0.0` remains immutable and the cutover release line is platform `v1.0.1`, infrastructure/Caddy `v1.0.2`, web `v1.0.0` (2026-12-31 cross-review/counter-review hardening).
+- Release tags use `vMAJOR.MINOR.PATCH`; once published a tag is immutable. `v0.1.0` is pre-release validation only; platform `v1.0.0` remains immutable and the cutover release line is platform `v1.0.1`, infrastructure/Caddy `v1.0.3`, web `v1.0.0` (2026-12-31 cross-review/counter-review hardening).
 
 ## Current implementation boundaries
 
