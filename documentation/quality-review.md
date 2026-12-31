@@ -8,7 +8,7 @@
 
 | Check | Result |
 | --- | --- |
-| Maven test suite | **386 tests, 0 failures, 0 errors, 0 skipped** (with PostgreSQL 18 env; parity-audit regression tests included) |
+| Maven test suite | **388 tests, 0 failures, 0 errors, 0 skipped** (with PostgreSQL 18 env; parity-audit regression tests and real concurrent session race tests included) |
 | Spotless (Palantir Java Format) | **clean** (470 Java files) |
 | Checkstyle | **0 violations** |
 | PMD (low-noise default ruleset) | **0 violations** |
@@ -16,8 +16,8 @@
 | Module table ownership fitness | **passed** (`ModuleTableOwnershipTest`) |
 | OpenAPI drift gate | **passed** (`OpenApiContractIntegrationTest`) |
 | Flyway baseline | V001–V017 applied from zero on PostgreSQL 18; one-shot `--migrate` applies then no-ops idempotently |
-| JaCoCo line coverage | **94.8%** (6830 / 7206 lines) |
-| JaCoCo branch coverage | **78.7%** (1548 / 1966 branches) |
+| JaCoCo line coverage | **94.7%** (6835 / 7218 lines) |
+| JaCoCo branch coverage | **78.5%** (1548 / 1972 branches) |
 | OpenAPI | checked in at `openapi/openapi-v1.json`; web client regenerated from it |
 
 JaCoCo report: `target/site/jacoco/index.html` after `mvn test`.
@@ -104,9 +104,12 @@ notification preferences and audit rows also use JPA.
   purge; Pageable max size 100; validated notification preference request; Unclet
   mail config through Spring properties; springdoc dev-profile only; OpenAPI drift
   gate; module table ownership fitness test.
-- Split-parity audit fixes (2026-12-30): stable ISO timestamp formatting and API
-  header filter; session `@DynamicUpdate` and login pessimistic lock; bearer token
-  bounds/case-insensitive scheme; self-protection guards; trusted per-client rate
+- Split-parity audit fixes (2026-12-30, session race tests 2026-12-31): stable
+  ISO timestamp formatting and API header filter; session `@DynamicUpdate` and
+  login pessimistic lock with real concurrent transaction tests (stale update
+  after revoke and blocking row lock); Flyway connection retries for the
+  one-shot boot-order migrator; bearer token bounds/case-insensitive scheme;
+  self-protection guards; trusted per-client rate
   limiting; hidden slot `410`; site-scoped asset usage; campaign locking/status/
   delivery and Markdown plain-text parity; atomic notification upsert/404/trim/
   throttled logs; legacy request validation and strict unknown fields; database
@@ -125,7 +128,7 @@ notification preferences and audit rows also use JPA.
   some null/forbidden branches remain.
 - Storage edge cases in `LocalBlobStorage`, `StorageFiles` and `OrphanCleanup` cover main
   flows and bounded cleanup, but not link/permission failure paths.
-- Branch coverage is 78.7% vs 94.8% line coverage; remaining gaps are mostly defensive
+- Branch coverage is 78.5% vs 94.7% line coverage; remaining gaps are mostly defensive
   error branches. Mutation survivors concentrate in integration-gated classes not run by
   the fast unit suite, JPA entity getter/mapping boilerplate and image-encoder quality
   retry branches.

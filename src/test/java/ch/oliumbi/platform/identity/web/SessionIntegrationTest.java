@@ -7,8 +7,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ch.oliumbi.platform.identity.data.AccountRepository;
+import ch.oliumbi.platform.identity.data.AccountSessionEntity;
+import ch.oliumbi.platform.identity.data.AccountSessionRepository;
+import ch.oliumbi.platform.identity.security.TokenService;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,6 +32,8 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
 
 @SpringBootTest
@@ -46,6 +57,18 @@ class SessionIntegrationTest {
 
     @Autowired
     private PasswordEncoder passwords;
+
+    @Autowired
+    private AccountRepository accounts;
+
+    @Autowired
+    private AccountSessionRepository sessions;
+
+    @Autowired
+    private TokenService tokens;
+
+    @Autowired
+    private PlatformTransactionManager transactions;
 
     private MockMvc mvc;
 
@@ -140,14 +163,104 @@ class SessionIntegrationTest {
 
     @Test
     void sessionValidityDoesNotWriteStaleColumnsAndLoginLocksTheAccountRow() throws Exception {
-        assertThat(ch.oliumbi.platform.identity.data.AccountSessionEntity.class.isAnnotationPresent(
-                        org.hibernate.annotations.DynamicUpdate.class))
+        assertThat(AccountSessionEntity.class.isAnnotationPresent(org.hibernate.annotations.DynamicUpdate.class))
                 .isTrue();
-        var method = ch.oliumbi.platform.identity.data.AccountRepository.class.getMethod(
-                "findByNameAndEnabledTrue", String.class);
+        var method = AccountRepository.class.getMethod("findByNameAndEnabledTrue", String.class);
         var lock = method.getAnnotation(org.springframework.data.jpa.repository.Lock.class);
         assertThat(lock).isNotNull();
         assertThat(lock.value()).isEqualTo(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+    }
+
+    @Test
+    void staleSessionUpdateDoesNotResurrectConcurrentlyRevokedSession() throws Exception {
+        insertAccount("race", true);
+        var token = "race-token-" + UUID.randomUUID();
+        var tokenHash = tokens.hash(token);
+        var now = Instant.now();
+        jdbc.update(
+                """
+                INSERT INTO identity.account_session
+                    (id, account_id, token_hash, expires_at, last_seen_at, created_at, updated_at)
+                SELECT ?, id, ?, ?, ?, ?, ?
+                FROM identity.account WHERE name = ?
+                """,
+                UUID.randomUUID(),
+                tokenHash,
+                OffsetDateTime.ofInstant(now.plusSeconds(3600), ZoneOffset.UTC),
+                OffsetDateTime.ofInstant(now.minusSeconds(600), ZoneOffset.UTC),
+                OffsetDateTime.ofInstant(now.minusSeconds(600), ZoneOffset.UTC),
+                OffsetDateTime.ofInstant(now.minusSeconds(600), ZoneOffset.UTC),
+                "race");
+
+        var transactionsTemplate = new TransactionTemplate(transactions);
+        var executor = Executors.newSingleThreadExecutor();
+        try {
+            transactionsTemplate.executeWithoutResult(status -> {
+                var session =
+                        sessions.findValidSession(tokenHash, Instant.now()).orElseThrow();
+                // Mirrors SessionService.validate(): the entity is loaded before a
+                // concurrent revoke commits, then only last_seen_at is written.
+                session.setLastSeenAt(Instant.now());
+
+                var revoked = executor.submit(() -> new TransactionTemplate(transactions).executeWithoutResult(tx -> {
+                    var updated = sessions.revokeByTokenHash(tokenHash, Instant.now());
+                    if (updated != 1) {
+                        throw new IllegalStateException("expected one concurrently revoked session");
+                    }
+                }));
+                try {
+                    revoked.get(10, TimeUnit.SECONDS);
+                } catch (Exception exception) {
+                    throw new IllegalStateException("concurrent revoke failed", exception);
+                }
+            });
+        } finally {
+            executor.shutdownNow();
+        }
+
+        assertThat(jdbc.queryForObject(
+                        "SELECT revoked_at FROM identity.account_session WHERE token_hash = ?",
+                        OffsetDateTime.class,
+                        tokenHash))
+                .isNotNull();
+    }
+
+    @Test
+    void loginRowLockSerializesConcurrentAccountLookups() throws Exception {
+        insertAccount("locked", true);
+        var locked = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            var first = executor.submit(() -> new TransactionTemplate(transactions).executeWithoutResult(status -> {
+                accounts.findByNameAndEnabledTrue("locked").orElseThrow();
+                locked.countDown();
+                try {
+                    if (!release.await(10, TimeUnit.SECONDS)) {
+                        throw new IllegalStateException("timed out holding the account row lock");
+                    }
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException("interrupted while holding the account row lock", exception);
+                }
+            }));
+            assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
+
+            var second = executor.submit(() -> new TransactionTemplate(transactions).executeWithoutResult(status -> {
+                accounts.findByNameAndEnabledTrue("locked").orElseThrow();
+            }));
+            Thread.sleep(300);
+            assertThat(second.isDone())
+                    .as("second login lookup must wait for the account row lock")
+                    .isFalse();
+
+            release.countDown();
+            first.get(10, TimeUnit.SECONDS);
+            second.get(10, TimeUnit.SECONDS);
+        } finally {
+            release.countDown();
+            executor.shutdownNow();
+        }
     }
 
     @Test
