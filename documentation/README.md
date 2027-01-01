@@ -8,7 +8,7 @@ Index for platform decisions, design, features and operations.
 - [operations.md](operations.md) — local run, database/migrations, CI and environment contract
 - [quality-review.md](quality-review.md) — self-review metrics: coverage, structure, testability, code quality, SOLID and debt
 - [assumptions.md](assumptions.md) — autonomous implementation assumptions, current boundaries and open gaps
-- [work/open-work.md](work/open-work.md) — actionable cutover and follow-up work
+- [work/open-work.md](work/open-work.md) — actionable follow-up and production gates
 - [work/schema-evolution.md](work/schema-evolution.md) — post-cutover schema redesign/consolidation plan
 - [work/tech-debt.md](work/tech-debt.md) — structural debt and accepted trade-offs
 

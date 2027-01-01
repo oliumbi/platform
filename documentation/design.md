@@ -23,9 +23,9 @@ Rules: cross-module Java imports only through named-interface packages (`identit
 
 - PostgreSQL; Flyway migrations in `src/main/resources/db/migration` (V001-V017 baseline copied from `apps`). The one-shot `--migrate` command applies migrations before app startup and retries its initial connection (default 60 retries every 2s) so boot-order startup cannot race PostgreSQL readiness; startup migration is disabled by default (`PLATFORM_FLYWAY_ENABLED` false, tests opt in).
 - JPA/Hibernate with `ddl-auto: validate`; entities map to existing schema; Flyway is the schema source of truth. Standard Studio CRUD and preferences use Spring Data JPA repositories with pessimistic locks and optimistic `updatedAt` checks; `JdbcTemplate` is reserved for aggregate/read-model queries, `ON CONFLICT` idempotency, stock/donation locks, bulk retention cleanup and cross-module usage reads, each with a nearby rationale comment.
-- Split database roles (2026-12-23): `PLATFORM_DATABASE_USER` is runtime DML-only (no DDL/ownership; `studio` membership for `studio.notification_recipient`/legacy RLS compatibility); `PLATFORM_MIGRATION_DATABASE_USER` owns schemas/tables/Flyway history and is used only by one-shot `--migrate`. Legacy site roles/RLS remain frozen until schema cleanup and are retired there; application authorization/tests enforce site scoping. Local compose provisions roles via `platform-migrate` + `platform-roles`; production needs the same contract.
+- Split database roles (2026-12-23): `PLATFORM_DATABASE_USER` is runtime DML-only (no DDL/ownership; `studio` membership for `studio.notification_recipient`/legacy RLS compatibility); `PLATFORM_MIGRATION_DATABASE_USER` owns schemas/tables/Flyway history and is used only by one-shot `--migrate`. Legacy site roles/RLS remain frozen until schema cleanup and are retired there; application authorization/tests enforce site scoping. Local compose provisions roles via `platform-migrate` + `platform-roles`; production provisions the same contract (verified on the test server, restored production backup and 2027-01-01 production cutover).
 - Retention is enabled by default (`PLATFORM_RETENTION_ENABLED` opt-out): weekly sweep plus hourly expired-session purge (`identity.account_session` past `expires_at + 30 days`). Runtime role has `UPDATE` revoked on `studio.audit_event` (append-only); retention keeps `DELETE`.
-- Schema is frozen through the web/platform split.
+- Schema remains at the V001–V017 baseline after the production cutover; schema redesign/cleanup is a separate post-stabilization project.
 
 ## API and errors
 
@@ -40,4 +40,4 @@ Rules: cross-module Java imports only through named-interface packages (`identit
 ## Remaining foundations / gaps
 
 - Accepted post-cutover debt: full template registry/preview/abuse limits, notification email templates, audit labels/translations, self-service/auth audit coverage and full server-side field-error mapping.
-- Production cutover operations and records live in `../infrastructure`; the test-server rehearsal and same-host cutover executed 2027-01-01 (owner acceptance and real-provider SMTP delivery passed; production-domain DNS-01 renewal smoke check and stabilization cleanup remain).
+- Production cutover operations and records live in `../infrastructure`; the test-server rehearsal (2026-12-30) and same-host production cutover (2027-01-01) passed, followed by owner acceptance and real-provider SMTP delivery (production-domain DNS-01 renewal smoke check and stabilization cleanup remain).

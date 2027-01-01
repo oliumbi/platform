@@ -1,9 +1,9 @@
 # Schema redesign and consolidation plan
 
-Status: planned for after the production cutover. The current schema is frozen
-at the V001–V017 baseline through the web/platform split and cutover; no schema
-redesign, destructive rename, table consolidation or legacy role/RLS removal is
-part of cutover work.
+Status: planned after the production cutover. The production cutover executed on
+2027-01-01 (owner acceptance passed) and the schema remains at the V001–V017
+baseline during the stabilization window; no schema redesign, destructive
+rename, table consolidation or legacy role/RLS removal was part of cutover work.
 
 **Decided 2026-12-25:** start the schema project after the post-cutover
 stabilization window; begin with inventory on a restored copy, then decide the
@@ -12,12 +12,12 @@ consolidation) from those findings rather than committing to a redesign now.
 
 ## Why after cutover
 
-Cutover must prove the extracted runtime, roles, restore path and feature
+Cutover needed to prove the extracted runtime, roles, restore path and feature
 parity against the production baseline. Changing table ownership/structure or
 retiring legacy roles/RLS during the same window would mix deployment risk with
-data-migration risk and make rollback to `apps` harder. The V017 baseline stays
-the rollback-compatible contract until the replacement stack has passed
-stabilization.
+data-migration risk and make rollback to `apps` harder. The cutover succeeded on
+2027-01-01 and the V017 baseline stays the rollback-compatible contract until
+the replacement stack has passed stabilization.
 
 ## Design constraints to preserve
 
@@ -59,17 +59,15 @@ stabilization.
    - Drop old roles/policies/tables only after backup, restore and observation
      evidence; keep rollback/restore runbooks current.
 
-## Feature changes during and after the freeze
+## Feature changes during and after stabilization
 
-- **Now through cutover:** no schema redesign; only cutover-blocker fixes
-  (including live SMTP/Mailpit worker verification and public form/upload/CSRF
-  browser checks). Template registry/preview, notification templates, campaign
-  parity, validation parity, field-error mapping and audit labels are accepted
-  as post-cutover debt.
-- **After cutover stabilization:** new features land as normal small changes
-  using additive schema migrations where needed; schema consolidation runs as
-  its own tracked project so feature work is not blocked behind a large schema
-  rewrite.
+- **During stabilization:** no schema redesign; the schema stays at the V017
+  baseline. Template registry/preview, notification templates, campaign parity,
+  validation parity, field-error mapping and audit labels are accepted
+  post-cutover debt.
+- **After stabilization:** new features land as normal small changes using
+  additive schema migrations where needed; schema consolidation runs as its own
+  tracked project so feature work is not blocked behind a large schema rewrite.
 - Breaking API/schema changes require a recorded decision and versioning plan,
   not a silent cleanup change.
 
