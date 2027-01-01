@@ -40,4 +40,4 @@ Rules: cross-module Java imports only through named-interface packages (`identit
 ## Remaining foundations / gaps
 
 - Accepted post-cutover debt: full template registry/preview/abuse limits, notification email templates, audit labels/translations, self-service/auth audit coverage and full server-side field-error mapping.
-- Production cutover gates live in `../infrastructure`: test-server rehearsal (from-zero Ansible host, DNS-01/TLS, restored backup, real-provider SMTP, fresh backup) and same-host cutover.
+- Production cutover operations and records live in `../infrastructure`; the test-server rehearsal and same-host cutover executed 2027-01-01 (owner acceptance and real-provider SMTP delivery passed; production-domain DNS-01 renewal smoke check and stabilization cleanup remain).

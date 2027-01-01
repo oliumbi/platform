@@ -157,10 +157,12 @@ notification preferences and audit rows also use JPA.
 - **Remaining functional gaps:** accepted post-cutover debt is the template
   registry/preview/abuse limits, notification email templates, audit labels and
   full field-error mapping; production infrastructure, local browser smoke and
-  live Mailpit worker delivery are implemented in `../infrastructure`, while the
-  test-server rehearsal (from-zero host, DNS-01/TLS, restored backup,
-  real-provider SMTP, fresh backup) and full from-zero-host restore acceptance
-  remain cutover gates (see `../infrastructure/documentation/runbooks/restore.md`).
+  live Mailpit worker delivery are implemented in `../infrastructure`; the
+  test-server rehearsal, real-provider SMTP delivery and the same-host
+  production cutover (2027-01-01) passed, with owner end-user acceptance and
+  post-test backup verification complete. Remaining are the production-domain
+  DNS-01 renewal smoke check and stabilization cleanup (see
+  `../infrastructure/documentation/runbooks/restore.md` and `cutover.md`).
   Recorded in `features.md`, `assumptions.md` and `work/open-work.md`.
 
 ## Low-noise static analysis and mutation testing
